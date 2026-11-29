@@ -36,6 +36,13 @@
       "when": 1795973472685,
       "tag": "0004_scope_selected_public_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795979160407,
+      "tag": "0005_founder_management_controls",
+      "breakpoints": true
     }
   ]
 }

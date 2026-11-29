@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveAccount as requireSupabaseAuth } from "./account-middleware";
 import { canReadMomentMedia } from "./media-access";
 const inputSchema = z.object({ postId: z.uuid() });
 export const getPublishedMomentMedia = createServerFn({ method: "GET" })

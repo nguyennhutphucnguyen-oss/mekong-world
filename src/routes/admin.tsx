@@ -1,297 +1,552 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+import {
+  ArrowUpRight,
+  RefreshCw,
+  ShieldCheck,
+  LockKeyhole,
+  Clock3,
+  Users,
+  MapPin,
+  MessageSquare,
+  Flag,
+  Image,
+  ChevronRight,
+  Check,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useMekong, usePrivateData } from "@/components/mekong/context";
-import { supabase } from "@/integrations/supabase/client";
-import { moderateMoment, resolveReport, updatePlace } from "@/lib/mekong/data.functions";
-import { MomentMedia } from "@/components/mekong/media";
+import { AdminUsers } from "@/components/mekong/admin-users";
+import { AdminModeration } from "@/components/mekong/admin-moderation";
+import { AdminAudit } from "@/components/mekong/admin-audit";
+import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
+import { getAdminOverview } from "@/lib/mekong/admin.functions";
+import { CONTRIBUTION_POINTS } from "@/lib/mekong/validation";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/admin")({
   head: () =>
     pageHead(
-      "Administration",
-      "Secure community moderation and destination management for MEKONG WORLD.",
+      "Founder management center",
+      "Secure MEKONG WORLD founder management, community moderation, member permissions and administrative audit history.",
     ),
   component: Admin,
 });
 function Admin() {
-  const { t, user, language } = useMekong();
+  const { user, ready, language } = useMekong();
+  const en = language === "en";
   const privateData = usePrivateData();
-  const [tab, setTab] = useState("posts");
-  const [editing, setEditing] = useState<string | null>(null);
-  const client = useQueryClient();
-  const moderate = useServerFn(moderateMoment);
-  const resolve = useServerFn(resolveReport);
-  const placeFn = useServerFn(updatePlace);
-  const query = useQuery({
-    queryKey: ["private", "admin", user?.id],
+  const [module, setModule] = useState<AdminModuleId>("overview");
+  const fetchOverview = useServerFn(getAdminOverview);
+  const overview = useQuery({
+    queryKey: ["private", "admin-overview", user?.id],
     enabled: privateData.data?.isAdmin === true,
-    queryFn: async () => {
-      const [posts, reports, places, profiles] = await Promise.all([
-        supabase
-          .from("posts")
-          .select("*,profiles!posts_user_id_fkey(username)")
-          .order("created_at", { ascending: false })
-          .limit(100),
-        supabase
-          .from("reports")
-          .select("*")
-          .eq("resolved", false)
-          .order("created_at", { ascending: false })
-          .limit(100),
-        supabase.from("places").select("*").order("name").limit(100),
-        supabase.from("profiles").select("*").order("username").limit(100),
-      ]);
-      for (const result of [posts, reports, places, profiles])
-        if (result.error) throw new Error(result.error.message);
-      return {
-        posts: posts.data ?? [],
-        reports: reports.data ?? [],
-        places: places.data ?? [],
-        profiles: profiles.data ?? [],
-      };
-    },
+    queryFn: () => fetchOverview(),
+    staleTime: 15_000,
   });
-  const mutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "published" | "hidden" }) =>
-      moderate({ data: { id, status } }),
-    onSuccess: () => {
-      client.invalidateQueries();
-      toast.success(language === "en" ? "Moderation updated" : "Đã cập nhật kiểm duyệt");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-  const reportMutation = useMutation({
-    mutationFn: (id: string) => resolve({ data: id }),
-    onSuccess: () => client.invalidateQueries(),
-    onError: (e) => toast.error(e.message),
-  });
-  const placeMutation = useMutation({
-    mutationFn: (form: FormData) =>
-      placeFn({
-        data: {
-          id: String(form.get("id")),
-          name: String(form.get("name")),
-          name_vi: String(form.get("name_vi")),
-          address: String(form.get("address")),
-          description: String(form.get("description")),
-          opening_hours: String(form.get("opening_hours")),
-          contact: String(form.get("contact")),
-          featured: form.get("featured") === "on",
-        },
-      }),
-    onSuccess: () => {
-      setEditing(null);
-      client.invalidateQueries();
-    },
-    onError: (e) => toast.error(e.message),
-  });
+  const current = adminModules.find((item) => item.id === module) ?? adminModules[0];
+  function statusLabel(status: string) {
+    return status === "upcoming"
+      ? en
+        ? "Upcoming"
+        : "Sắp có"
+      : status === "disabled"
+        ? en
+          ? "Disabled"
+          : "Tắt"
+        : status === "readonly"
+          ? en
+            ? "Read-only"
+            : "Chỉ xem"
+          : en
+            ? "Live"
+            : "Hoạt động";
+  }
+  if (!ready || (user && privateData.isPending))
+    return (
+      <div className="page-width py-16" aria-busy="true">
+        {en ? "Checking management access…" : "Đang kiểm tra quyền quản lý…"}
+      </div>
+    );
   if (!user)
     return (
       <div className="page-width py-16">
-        <h1 className="section-title">{t.admin}</h1>
+        <LockKeyhole className="text-primary mb-4" />
+        <h1 className="section-title">
+          {en ? "Founder management center" : "Trung tâm quản lý sáng lập"}
+        </h1>
         <p className="muted-note my-4">
-          {language === "en"
-            ? "Sign in with your owner account."
-            : "Đăng nhập bằng tài khoản chủ sở hữu."}
+          {en
+            ? "Sign in with an authorized management account."
+            : "Đăng nhập bằng tài khoản được cấp quyền quản lý."}
         </p>
         <Button asChild>
-          <Link to="/auth">{t.signIn}</Link>
+          <Link to="/auth">{en ? "Sign in" : "Đăng nhập"}</Link>
         </Button>
       </div>
     );
-  if (privateData.isPending) return <div className="page-width py-16">{t.loading}</div>;
+  if (privateData.isError)
+    return (
+      <div className="page-width py-16" role="alert">
+        <h1 className="section-title">
+          {en ? "Access could not be checked" : "Không kiểm tra được quyền"}
+        </h1>
+        <Button className="mt-4" variant="outline" onClick={() => privateData.refetch()}>
+          {en ? "Retry" : "Thử lại"}
+        </Button>
+      </div>
+    );
   if (!privateData.data?.isAdmin)
     return (
       <div className="page-width py-16">
+        <ShieldCheck className="text-primary mb-4" />
         <h1 className="section-title">
-          {language === "en" ? "Owner access required" : "Cần quyền chủ sở hữu"}
+          {en ? "Administrator access required" : "Cần quyền quản trị"}
         </h1>
         <p className="muted-note mt-4">
-          {language === "en"
-            ? "Your signed-in account does not have moderation permissions."
-            : "Tài khoản của bạn không có quyền kiểm duyệt."}
+          {en
+            ? "This account does not have active management permissions."
+            : "Tài khoản này không có quyền quản lý đang hoạt động."}
         </p>
       </div>
     );
+  if (overview.isError)
+    return (
+      <div className="page-width py-16" role="alert">
+        <h1 className="section-title">
+          {en ? "Management is unavailable" : "Không tải được quản lý"}
+        </h1>
+        <p className="muted-note my-4">
+          {en
+            ? "Your permissions may have changed. No management data has been loaded."
+            : "Quyền của bạn có thể đã thay đổi. Chưa tải dữ liệu quản lý."}
+        </p>
+        <Button
+          variant="outline"
+          onClick={() => {
+            privateData.refetch();
+            overview.refetch();
+          }}
+        >
+          {en ? "Retry" : "Thử lại"}
+        </Button>
+      </div>
+    );
+  const data = overview.data;
   return (
-    <div className="page-width">
-      <div className="page-heading">
-        <h1>{t.admin}</h1>
-        <p>
-          {language === "en"
-            ? "Community content and local discovery."
-            : "Nội dung cộng đồng và khám phá địa phương."}
-        </p>
-      </div>
-      <div className="admin-tabs">
-        {["posts", "reports", "places", "users"].map((key) => (
-          <Button
-            key={key}
-            variant={tab === key ? "secondary" : "ghost"}
-            onClick={() => setTab(key)}
-          >
-            {key === "posts"
-              ? t.moderation
-              : key === "reports"
-                ? t.reports
-                : key === "places"
-                  ? t.list
-                  : language === "en"
-                    ? "Members"
-                    : "Thành viên"}
-          </Button>
-        ))}
-      </div>
-      {query.isError && <p role="alert">{query.error.message}</p>}
-      {query.isPending && <p>{t.loading}</p>}
-      {tab === "posts" &&
-        query.data?.posts.map((post) => (
-          <div className="admin-row" key={post.id}>
-            <div>
-              <small>
-                {post.profiles?.username} · {post.status}
-              </small>
-              <p className="mt-2">{post.body}</p>
-              <small>
-                {post.business_name} · {post.rating ?? "—"}/5
-              </small>
-              <div className="admin-media">
-                <MomentMedia
-                  postId={post.id}
-                  path={post.media_path}
-                  type={post.media_type}
-                  alt={post.business_name || "Moment awaiting review"}
-                />
-              </div>
-            </div>
-            <div className="admin-row-actions">
-              <Button
-                size="sm"
-                disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ id: post.id, status: "published" })}
-              >
-                {t.approve}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={() => mutation.mutate({ id: post.id, status: "hidden" })}
-              >
-                {t.hide}
-              </Button>
-            </div>
+    <div className="founder-shell">
+      <aside className="founder-sidebar">
+        <div className="founder-sidebar-brand">
+          <ShieldCheck />
+          <div>
+            <strong>MEKONG WORLD</strong>
+            <small>{en ? "Management center" : "Trung tâm quản lý"}</small>
           </div>
-        ))}
-      {tab === "posts" && query.data?.posts.length === 0 && (
-        <p className="muted-note py-12">{t.noPosts}</p>
-      )}
-      {tab === "reports" &&
-        query.data?.reports.map((report) => (
-          <div className="admin-row" key={report.id}>
-            <div>
-              <p>{report.reason}</p>
-              <small>{report.post_id}</small>
+        </div>
+        <nav aria-label={en ? "Management modules" : "Mục quản lý"}>
+          {adminGroups.map((group) => (
+            <div className="founder-nav-group" key={group.id}>
+              <h2>{group[language]}</h2>
+              {adminModules
+                .filter((item) => item.group === group.id)
+                .map((item) => (
+                  <Button
+                    variant="ghost"
+                    className={`founder-nav-item ${module === item.id ? "founder-nav-active" : ""}`}
+                    aria-current={module === item.id ? "page" : undefined}
+                    onClick={() => setModule(item.id)}
+                    key={item.id}
+                  >
+                    <item.icon size={17} />
+                    <span>{item[language]}</span>
+                    {item.status === "upcoming" ? (
+                      <Clock3 size={12} aria-label={statusLabel(item.status)} />
+                    ) : item.status === "disabled" ? (
+                      <LockKeyhole size={12} aria-label={statusLabel(item.status)} />
+                    ) : null}
+                  </Button>
+                ))}
             </div>
-            <Button
-              size="sm"
-              disabled={reportMutation.isPending}
-              onClick={() => reportMutation.mutate(report.id)}
-            >
-              {t.resolve}
-            </Button>
+          ))}
+        </nav>
+        <div className="founder-sidebar-footer">
+          <LockKeyhole size={14} />
+          {en ? "Pi payments disabled" : "Thanh toán Pi đã tắt"}
+        </div>
+      </aside>
+      <main className="founder-main">
+        <header className="founder-heading">
+          <div>
+            <p className="founder-eyebrow">
+              {en ? "FOUNDER MANAGEMENT CENTER" : "TRUNG TÂM QUẢN LÝ SÁNG LẬP"}
+            </p>
+            <h1>{current[language]}</h1>
           </div>
-        ))}
-      {tab === "reports" && query.data?.reports.length === 0 && (
-        <p className="muted-note py-12">
-          {language === "en" ? "No open reports." : "Không có báo cáo chưa xử lý."}
-        </p>
-      )}
-      {tab === "places" &&
-        query.data?.places.map((place) => (
-          <div className="admin-row" key={place.id}>
-            {editing === place.id ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  placeMutation.mutate(new FormData(e.currentTarget));
-                }}
-              >
-                <input type="hidden" name="id" value={place.id} />
-                {(["name", "name_vi", "address", "opening_hours", "contact"] as const).map(
-                  (key) => (
-                    <div className="field" key={key}>
-                      <label>
-                        {language === "en"
-                          ? key.replaceAll("_", " ")
-                          : {
-                              name: "Tên tiếng Anh",
-                              name_vi: "Tên tiếng Việt",
-                              address: "Địa chỉ",
-                              opening_hours: "Giờ mở cửa",
-                              contact: "Liên hệ",
-                            }[key]}
-                      </label>
-                      <Input
-                        name={key}
-                        aria-label={key}
-                        defaultValue={place[key]}
-                        maxLength={key === "name" || key === "name_vi" ? 120 : 200}
-                      />
-                    </div>
-                  ),
-                )}
-                <div className="field">
-                  <label>{language === "en" ? "Description" : "Mô tả"}</label>
-                  <Textarea name="description" defaultValue={place.description} maxLength={3000} />
-                </div>
-                <label className="evidence-row">
-                  <input type="checkbox" name="featured" defaultChecked={place.featured} />
-                  {language === "en" ? "Featured" : "Nổi bật"}
-                </label>
-                <Button disabled={placeMutation.isPending}>
-                  {language === "en" ? "Save changes" : "Lưu thay đổi"}
-                </Button>
-              </form>
-            ) : (
-              <div>
-                <p>{place.name}</p>
-                <small>
-                  {place.category} · {place.is_demo ? t.demo : t.communityListed}
-                </small>
-              </div>
-            )}
+          <div className="founder-heading-actions">
+            <span className="status-pill">
+              <ShieldCheck size={13} />
+              {data?.isFounder
+                ? en
+                  ? "Founder"
+                  : "Sáng lập"
+                : en
+                  ? "Administrator"
+                  : "Quản trị viên"}
+            </span>
             <Button
+              size="icon"
               variant="outline"
-              size="sm"
-              onClick={() => setEditing(editing === place.id ? null : place.id)}
+              aria-label={en ? "Refresh dashboard" : "Làm mới quản lý"}
+              title={en ? "Refresh dashboard" : "Làm mới"}
+              disabled={overview.isFetching}
+              onClick={() => overview.refetch()}
             >
-              {language === "en" ? "Edit" : "Sửa"}
+              <RefreshCw className={overview.isFetching ? "animate-spin" : ""} />
+            </Button>
+            <Button asChild variant="outline" className="founder-view-site">
+              <Link to="/">
+                {en ? "View site" : "Xem trang"}
+                <ArrowUpRight />
+              </Link>
             </Button>
           </div>
-        ))}
-      {tab === "users" &&
-        query.data?.profiles.map((profile) => (
-          <div className="admin-row" key={profile.id}>
-            <div>
-              <p>{profile.username}</p>
-              <small>
-                {profile.country} · {profile.language}
-              </small>
-            </div>
-          </div>
-        ))}
-      <p className="muted-note py-8">
-        {language === "en"
-          ? "MVP administration: moments, reports, destination details and member directory. Account suspension, events, banners, region management and analytics are not yet implemented."
-          : "Quản trị MVP: khoảnh khắc, báo cáo, chi tiết địa điểm và danh sách thành viên. Khóa tài khoản, sự kiện, banner, khu vực và phân tích chưa được triển khai."}
-      </p>
+        </header>
+        <div className="founder-mobile-nav">
+          <label htmlFor="management-module">{en ? "Module" : "Mục quản lý"}</label>
+          <select
+            className="field-select"
+            id="management-module"
+            value={module}
+            onChange={(e) => {
+              const selected = adminModules.find((item) => item.id === e.target.value);
+              if (selected) setModule(selected.id);
+            }}
+          >
+            {adminModules.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item[language]}
+                {item.status !== "live" ? ` · ${statusLabel(item.status)}` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="founder-module-meta">
+          <span className={`founder-module-status founder-module-${current.status}`}>
+            {statusLabel(current.status)}
+          </span>
+          <span>{en ? "MEKONG WORLD / Management" : "MEKONG WORLD / Quản lý"}</span>
+        </div>
+        {!data && (
+          <p className="muted-note py-10" aria-busy="true">
+            {en ? "Loading management records…" : "Đang tải dữ liệu…"}
+          </p>
+        )}
+        {data && (
+          <>
+            {(module === "overview" || module === "analytics") && (
+              <>
+                <div className="founder-stats">
+                  {[
+                    {
+                      label: en ? "Members" : "Thành viên",
+                      value: data.members,
+                      icon: Users,
+                      target: "users" as const,
+                      tone: "primary",
+                    },
+                    {
+                      label: en ? "Destinations" : "Điểm đến",
+                      value: data.places,
+                      icon: MapPin,
+                      target: "places" as const,
+                      tone: "river",
+                    },
+                    {
+                      label: en ? "Pending posts" : "Bài chờ duyệt",
+                      value: data.pending,
+                      icon: MessageSquare,
+                      target: "posts" as const,
+                      tone: "lotus",
+                    },
+                    {
+                      label: en ? "Open reports" : "Báo cáo mở",
+                      value: data.reports,
+                      icon: Flag,
+                      target: "reports" as const,
+                      tone: "gold",
+                    },
+                  ].map(({ label, value, icon: Icon, target, tone }) => (
+                    <article className={`founder-stat founder-stat-${tone}`} key={target}>
+                      <div>
+                        <Icon size={19} />
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title={label}
+                          aria-label={label}
+                          onClick={() => setModule(target)}
+                        >
+                          <ArrowUpRight size={16} />
+                        </Button>
+                      </div>
+                      <strong>{value.toLocaleString()}</strong>
+                      <p>{label}</p>
+                    </article>
+                  ))}
+                </div>
+                <section className="founder-section">
+                  <div className="founder-section-title">
+                    <h2>{en ? "Community health" : "Tình hình cộng đồng"}</h2>
+                    <span className="muted-note">
+                      {en ? "Current records" : "Dữ liệu hiện tại"}
+                    </span>
+                  </div>
+                  <div className="founder-health">
+                    {[
+                      { label: en ? "Published" : "Đã đăng", value: data.published },
+                      { label: en ? "Awaiting review" : "Chờ duyệt", value: data.pending },
+                      { label: en ? "Hidden" : "Đã ẩn", value: data.hidden },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <span>{item.label}</span>
+                        <meter
+                          min={0}
+                          max={Math.max(1, data.published + data.pending + data.hidden)}
+                          value={item.value}
+                        />
+                        <strong>{item.value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section className="founder-section">
+                  <h2>{en ? "Needs attention" : "Cần xử lý"}</h2>
+                  <div className="founder-queue">
+                    {[
+                      {
+                        label: en ? "Community posts awaiting review" : "Bài cộng đồng chờ duyệt",
+                        value: data.pending,
+                        icon: MessageSquare,
+                        target: "posts" as const,
+                      },
+                      {
+                        label: en ? "Photos & videos awaiting review" : "Ảnh và video chờ duyệt",
+                        value: data.media,
+                        icon: Image,
+                        target: "media" as const,
+                      },
+                      {
+                        label: en ? "Unresolved community reports" : "Báo cáo cộng đồng chưa xử lý",
+                        value: data.reports,
+                        icon: Flag,
+                        target: "reports" as const,
+                      },
+                      {
+                        label: en ? "Suspended accounts" : "Tài khoản tạm khóa",
+                        value: data.suspended,
+                        icon: Users,
+                        target: "users" as const,
+                      },
+                    ].map(({ label, value, icon: Icon, target }) => (
+                      <Button key={target} variant="ghost" onClick={() => setModule(target)}>
+                        <Icon size={18} />
+                        <span>{label}</span>
+                        <strong>{value}</strong>
+                        <ChevronRight size={16} />
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+                {module === "overview" ? (
+                  <section className="founder-section">
+                    <h2>{en ? "Recent administrative changes" : "Thay đổi quản trị gần đây"}</h2>
+                    <AdminAudit />
+                  </section>
+                ) : (
+                  <p className="founder-notice">
+                    <Clock3 size={16} />
+                    {en
+                      ? "Operational counts only. Visitor tracking, revenue analytics and historical trend reports are not implemented."
+                      : "Chỉ có số liệu hoạt động. Chưa có theo dõi khách truy cập, doanh thu và xu hướng lịch sử."}
+                  </p>
+                )}
+              </>
+            )}
+            {module === "users" && <AdminUsers founder={data.isFounder} />}
+            {(module === "posts" ||
+              module === "media" ||
+              module === "reports" ||
+              module === "places") && <AdminModeration key={module} module={module} />}
+            {module === "audit" && <AdminAudit />}
+            {module === "security" && (
+              <>
+                <section className="founder-section">
+                  <h2>{en ? "Access permissions" : "Quyền truy cập"}</h2>
+                  <div className="founder-permissions">
+                    {[
+                      [
+                        en ? "Verified founder" : "Chủ sáng lập đã xác minh",
+                        en
+                          ? "Manage members, roles and suspensions; moderate all content; view audit history."
+                          : "Quản lý thành viên, quyền, khóa tài khoản; kiểm duyệt nội dung; xem nhật ký.",
+                      ],
+                      [
+                        en ? "Administrator" : "Quản trị viên",
+                        en
+                          ? "Moderate posts, media and reports; edit destinations; view management records. No account or permission changes."
+                          : "Kiểm duyệt bài, ảnh/video, báo cáo; sửa điểm đến; xem dữ liệu. Không thay đổi tài khoản hay quyền.",
+                      ],
+                      [
+                        en ? "Member" : "Thành viên",
+                        en
+                          ? "Manage own profile and contributions. No administration access."
+                          : "Quản lý hồ sơ và đóng góp của mình. Không có quyền quản trị.",
+                      ],
+                      [
+                        en ? "Suspended account" : "Tài khoản tạm khóa",
+                        en
+                          ? "Sign-in and existing read access remain available. Contributions, uploads and administrative actions are blocked."
+                          : "Vẫn đăng nhập và xem dữ liệu được phép. Chặn đóng góp, tải lên và thao tác quản trị.",
+                      ],
+                    ].map(([role, permissions]) => (
+                      <div key={role}>
+                        <ShieldCheck size={18} />
+                        <strong>{role}</strong>
+                        <p>{permissions}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section className="founder-section">
+                  <h2>{en ? "Enforced safeguards" : "Biện pháp bảo vệ"}</h2>
+                  <ul className="founder-safeguards">
+                    {[
+                      en
+                        ? "Server-side authorization on every management request"
+                        : "Kiểm tra quyền trên máy chủ cho mọi yêu cầu",
+                      en
+                        ? "Founder and self-account protections"
+                        : "Bảo vệ tài khoản sáng lập và tài khoản hiện tại",
+                      en ? "Read-only administrative audit history" : "Nhật ký quản trị chỉ đọc",
+                      en
+                        ? "Private, owner-only direct media access; authorized expiring previews"
+                        : "Tệp riêng tư chỉ chủ sở hữu truy cập trực tiếp; bản xem được cấp phép có thời hạn",
+                      en
+                        ? "Public discovery limited to published records"
+                        : "Khám phá công khai chỉ gồm dữ liệu đã xuất bản",
+                      en ? "Real Pi payments remain disabled" : "Thanh toán Pi thật vẫn bị tắt",
+                    ].map((label) => (
+                      <li key={label}>
+                        <Check size={16} />
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section className="founder-section">
+                  <h2>{en ? "Audit history" : "Nhật ký quản trị"}</h2>
+                  <AdminAudit />
+                </section>
+              </>
+            )}
+            {module === "points" && (
+              <section className="founder-section">
+                <h2>{en ? "Contribution points" : "Điểm đóng góp"}</h2>
+                <div className="founder-point-total">
+                  <strong>{(data.published * CONTRIBUTION_POINTS).toLocaleString()}</strong>
+                  <span>
+                    {en ? "points across published moments" : "điểm từ khoảnh khắc đã xuất bản"}
+                  </span>
+                </div>
+                <dl className="founder-facts">
+                  <div>
+                    <dt>{en ? "Published moments" : "Khoảnh khắc đã xuất bản"}</dt>
+                    <dd>{data.published}</dd>
+                  </div>
+                  <div>
+                    <dt>{en ? "Points per published moment" : "Điểm mỗi khoảnh khắc xuất bản"}</dt>
+                    <dd>{CONTRIBUTION_POINTS}</dd>
+                  </div>
+                  <div>
+                    <dt>{en ? "Cash / Pi conversion" : "Quy đổi tiền / Pi"}</dt>
+                    <dd>{en ? "Not available" : "Không có"}</dd>
+                  </div>
+                </dl>
+                <p className="muted-note mt-5">
+                  {en
+                    ? "Points are non-monetary. Manual adjustments and rewards are not implemented."
+                    : "Điểm không có giá trị tiền. Chưa có điều chỉnh thủ công và phần thưởng."}
+                </p>
+              </section>
+            )}
+            {module === "languages" && (
+              <section className="founder-section">
+                <h2>{en ? "Current languages" : "Ngôn ngữ hiện tại"}</h2>
+                <div className="founder-language-row">
+                  <LanguagesLabel label="English" code="EN" />
+                  <LanguagesLabel label="Tiếng Việt" code="VI" />
+                </div>
+                <p className="founder-notice">
+                  <Clock3 size={16} />
+                  {en
+                    ? "Translation management and additional languages are not implemented."
+                    : "Chưa có quản lý bản dịch và ngôn ngữ bổ sung."}
+                </p>
+              </section>
+            )}
+            {(current.status === "upcoming" || current.status === "disabled") && (
+              <section className="founder-unfinished">
+                <current.icon size={42} />
+                <span className="founder-module-status">{statusLabel(current.status)}</span>
+                <h2>{current[language]}</h2>
+                <p>
+                  {module === "pi"
+                    ? en
+                      ? "Pi rewards are not active. No real payments, wallet transactions or point-to-Pi conversion are enabled."
+                      : "Phần thưởng Pi chưa hoạt động. Không bật thanh toán thật, giao dịch ví hay quy đổi điểm sang Pi."
+                    : en
+                      ? "This module is not implemented yet. No management actions are available."
+                      : "Mục này chưa được triển khai. Chưa có thao tác quản lý."}
+                </p>
+                {module === "businesses" && (
+                  <Button variant="outline" onClick={() => setModule("places")}>
+                    {en ? "Existing destination guides" : "Hướng dẫn điểm đến hiện tại"}
+                    <ChevronRight />
+                  </Button>
+                )}
+              </section>
+            )}
+          </>
+        )}
+        <footer className="founder-workspace-footer">
+          <ShieldCheck size={14} />
+          <span>
+            {en
+              ? "Existing data preserved · No live Pi payments"
+              : "Giữ nguyên dữ liệu · Không thanh toán Pi thật"}
+          </span>
+          {overview.dataUpdatedAt > 0 && (
+            <time>
+              {en ? "Updated" : "Cập nhật"}{" "}
+              {new Date(overview.dataUpdatedAt).toLocaleTimeString(en ? "en-GB" : "vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </time>
+          )}
+        </footer>
+      </main>
+    </div>
+  );
+}
+function LanguagesLabel({ label, code }: { label: string; code: string }) {
+  const { language } = useMekong();
+  return (
+    <div>
+      <strong>{code}</strong>
+      <span>{label}</span>
+      <span className="status-pill">{language === "en" ? "Active" : "Hoạt động"}</span>
     </div>
   );
 }

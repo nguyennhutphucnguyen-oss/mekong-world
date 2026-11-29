@@ -14,6 +14,68 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_controls: {
+        Row: {
+          reason: string
+          suspended: boolean
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          reason?: string
+          suspended?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          reason?: string
+          suspended?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_controls_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
+          entity_id: string | null
+          entity_type: string
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
       comments: {
         Row: {
           body: string
@@ -356,9 +418,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_is_active: { Args: never; Returns: boolean }
+      admin_members: {
+        Args: { _filter?: string; _offset?: number; _search?: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_founder: { Args: never; Returns: boolean }
+      manage_member: {
+        Args: {
+          _action: string
+          _profile?: Json
+          _reason: string
           _user_id: string
         }
         Returns: boolean

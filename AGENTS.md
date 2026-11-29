@@ -34,3 +34,6 @@ use the editor.
 - Keep public discovery in loader-primed TanStack Query and validated authenticated writes in `src/lib/mekong/*.functions.ts`; this preserves SSR and secure account boundaries.
 - Keep direct private-storage reads owner-only; authorize each post through public or member-scoped server functions before signing five-minute media URLs, preserving public approved photos and moderator previews without broad bucket access.
 - Keep non-commercial feature flags and contribution calculation in the shared validation module; points derive from published posts, not editable profile fields.
+- Founder account changes use authenticated transactional database RPCs with immutable audit records and protected founder/self targets; delegated administrators moderate content but cannot manage accounts.
+- Enforce suspension in application middleware and restrictive database/storage write policies so existing sessions and direct requests cannot bypass account controls.
+- Keep founder modules in a shared admin workspace with server-authorized paginated reads; upcoming modules remain explicitly unavailable rather than simulated.
