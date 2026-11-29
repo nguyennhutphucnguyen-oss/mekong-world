@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795972218109,
+      "tag": "0000_mekong_community_mvp",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795972326591,
+      "tag": "0001_verified_owner_assignment",
+      "breakpoints": true
+    }
+  ]
+}

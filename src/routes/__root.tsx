@@ -10,6 +10,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { MekongProvider } from "@/components/mekong/context";
+import { Header, Footer } from "@/components/mekong/shell";
+import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -81,16 +84,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "MEKONG WORLD" },
+      { name: "description", content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta." },
+      { name: "author", content: "MEKONG WORLD" },
+      { property: "og:title", content: "MEKONG WORLD" },
+      { property: "og:description", content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      
     ],
     links: [
+      {rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap"},
       {
         rel: "stylesheet",
         href: appCss,
@@ -124,7 +128,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <MekongProvider><Header /><main><Outlet /></main><Footer /><Toaster /></MekongProvider>
     </QueryClientProvider>
   );
 }

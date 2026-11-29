@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Use flat TanStack content routes with a shared Mekong provider and shell in the root; each route has its own metadata.
+- Keep public discovery in loader-primed TanStack Query and validated authenticated writes in `src/lib/mekong/*.functions.ts`; this preserves SSR and secure account boundaries.
+- Use private Cloud storage for user media and short-lived signed URLs with owner/published-post read policies because workspace rules block public buckets.
+- Keep non-commercial feature flags and contribution calculation in the shared validation module; points derive from published posts, not editable profile fields.
