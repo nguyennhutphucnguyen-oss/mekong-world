@@ -16,10 +16,10 @@
 Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 
 ## Founder management center
-- [ ] Organized desktop/mobile navigation for all requested modules, with unfinished status.
-- [ ] Server-authorized member management, permissions and account suspension.
-- [ ] Reports, moderation, audit history and real operational counts.
-- [ ] Regression tests and signed-in end-to-end verification; no publication or Pi payments.
+- [x] Organized desktop/mobile navigation for all requested modules, with unfinished status.
+- [x] Server-authorized member management, permissions and account suspension.
+- [x] Reports, moderation, audit history and real operational counts.
+- [x] Regression tests and signed-in end-to-end verification; no publication or Pi payments.
 
 ## Selected security fixes
 - [x] Scope profile and destination visibility; restrict direct storage reads to owners.

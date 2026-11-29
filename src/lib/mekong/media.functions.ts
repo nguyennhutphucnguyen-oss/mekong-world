@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { requireActiveAccount as requireSupabaseAuth } from "./account-middleware";
+import { requireActiveAccount } from "./account-middleware";
 import { canReadMomentMedia } from "./media-access";
 const inputSchema = z.object({ postId: z.uuid() });
 export const getPublishedMomentMedia = createServerFn({ method: "GET" })
@@ -35,7 +35,7 @@ export const getPublishedMomentMedia = createServerFn({ method: "GET" })
     return signAuthorizedMedia(post.media_path);
   });
 export const getMemberMomentMedia = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: post, error } = await context.supabase

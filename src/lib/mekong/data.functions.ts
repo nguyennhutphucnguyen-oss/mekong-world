@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { requireActiveAccount as requireSupabaseAuth } from "./account-middleware";
+import { requireActiveAccount } from "./account-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { momentSchema, profileSchema, commentSchema } from "./validation";
 const postSelect =
@@ -36,7 +36,7 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
   return { places: places.data, posts: posts.data };
 });
 export const createMoment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => momentSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { evidence, ...values } = data;
@@ -49,7 +49,7 @@ export const createMoment = createServerFn({ method: "POST" })
     return result.data;
   });
 export const saveProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => profileSchema.parse(input))
   .handler(async ({ data, context }) => {
     const result = await context.supabase.from("profiles").update(data).eq("id", context.userId);
@@ -57,7 +57,7 @@ export const saveProfile = createServerFn({ method: "POST" })
     return true;
   });
 export const deleteMoment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.uuid().parse(input))
   .handler(async ({ data, context }) => {
     const post = await context.supabase
@@ -82,7 +82,7 @@ export const deleteMoment = createServerFn({ method: "POST" })
     return true;
   });
 export const addComment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => commentSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (data.parent_id) {
@@ -101,7 +101,7 @@ export const addComment = createServerFn({ method: "POST" })
     return true;
   });
 export const toggleLike = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.object({ post_id: z.uuid(), liked: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     const result = data.liked
@@ -117,7 +117,7 @@ export const toggleLike = createServerFn({ method: "POST" })
     return true;
   });
 export const toggleFavorite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.object({ place_id: z.uuid(), saved: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     const result = data.saved
@@ -133,7 +133,7 @@ export const toggleFavorite = createServerFn({ method: "POST" })
     return true;
   });
 export const reportMoment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) =>
     z.object({ post_id: z.uuid(), reason: z.string().trim().min(3).max(500) }).parse(input),
   )
@@ -145,7 +145,7 @@ export const reportMoment = createServerFn({ method: "POST" })
     return true;
   });
 export const moderateMoment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) =>
     z.object({ id: z.uuid(), status: z.enum(["published", "hidden"]) }).parse(input),
   )
@@ -163,7 +163,7 @@ export const moderateMoment = createServerFn({ method: "POST" })
     return true;
   });
 export const resolveReport = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.uuid().parse(input))
   .handler(async ({ data, context }) => {
     const role = await context.supabase.rpc("has_role", {
@@ -176,7 +176,7 @@ export const resolveReport = createServerFn({ method: "POST" })
     return true;
   });
 export const updatePlace = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireActiveAccount])
   .inputValidator((input) =>
     z
       .object({

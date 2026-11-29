@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { memberActionAllowed, memberActionSchema, memberListSchema } from "@/lib/mekong/admin-validation";
+import {
+  memberActionAllowed,
+  memberActionSchema,
+  memberListSchema,
+} from "@/lib/mekong/admin-validation";
 const member = { id: "00000000-0000-4000-8000-000000000002", protected: false, suspended: false };
 const actor = "00000000-0000-4000-8000-000000000001";
 describe("Founder management rules", () => {
@@ -12,22 +16,44 @@ describe("Founder management rules", () => {
     expect(memberActionAllowed(true, actor, member, "grant_admin")).toBe(true);
   });
   it("protects the founder account from changes", () => {
-    expect(memberActionAllowed(true, actor, { ...member, protected: true }, "revoke_admin")).toBe(false);
+    expect(memberActionAllowed(true, actor, { ...member, protected: true }, "revoke_admin")).toBe(
+      false,
+    );
   });
   it("prevents changing the current actor", () => {
     expect(memberActionAllowed(true, member.id, member, "suspend")).toBe(false);
   });
   it("requires restoration before granting suspended members administrator access", () => {
-    expect(memberActionAllowed(true, actor, { ...member, suspended: true }, "grant_admin")).toBe(false);
+    expect(memberActionAllowed(true, actor, { ...member, suspended: true }, "grant_admin")).toBe(
+      false,
+    );
     expect(memberActionAllowed(true, actor, { ...member, suspended: true }, "restore")).toBe(true);
   });
   it("requires a reason for auditable changes", () => {
-    expect(memberActionSchema.safeParse({ user_id: member.id, action: "suspend", reason: "" }).success).toBe(false);
-    expect(memberActionSchema.parse({ user_id: member.id, action: "suspend", reason: "Review report" }).reason).toBe("Review report");
+    expect(
+      memberActionSchema.safeParse({ user_id: member.id, action: "suspend", reason: "" }).success,
+    ).toBe(false);
+    expect(
+      memberActionSchema.parse({ user_id: member.id, action: "suspend", reason: "Review report" })
+        .reason,
+    ).toBe("Review report");
   });
   it("validates member profile changes", () => {
-    expect(memberActionSchema.safeParse({ user_id: member.id, action: "edit_profile", reason: "Correction" }).success).toBe(false);
-    expect(memberActionSchema.safeParse({ user_id: member.id, action: "edit_profile", reason: "Correction", profile: { username: "", country: "Vietnam", bio: "" } }).success).toBe(false);
+    expect(
+      memberActionSchema.safeParse({
+        user_id: member.id,
+        action: "edit_profile",
+        reason: "Correction",
+      }).success,
+    ).toBe(false);
+    expect(
+      memberActionSchema.safeParse({
+        user_id: member.id,
+        action: "edit_profile",
+        reason: "Correction",
+        profile: { username: "", country: "Vietnam", bio: "" },
+      }).success,
+    ).toBe(false);
   });
   it("rejects negative pagination offsets", () => {
     expect(memberListSchema.safeParse({ search: "", page: -1, filter: "all" }).success).toBe(false);

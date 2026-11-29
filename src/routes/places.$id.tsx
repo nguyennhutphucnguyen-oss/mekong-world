@@ -18,6 +18,7 @@ export const Route = createFileRoute("/places/$id")({
     pageHead(
       loaderData?.name ?? "Place unavailable",
       loaderData?.description ?? "Discover a local Mekong destination.",
+      loaderData ? (images[loaderData.image_key] ?? images["flowers"]) : undefined,
     ),
   component: Place,
 });

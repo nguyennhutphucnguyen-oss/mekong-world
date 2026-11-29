@@ -227,7 +227,7 @@ export const words = {
     updatePassword: "Cập nhật mật khẩu",
   },
 };
-export function pageHead(title: string, description: string) {
+export function pageHead(title: string, description: string, image?: string) {
   return {
     meta: [
       { title: `${title} · MEKONG WORLD` },
@@ -236,6 +236,12 @@ export function pageHead(title: string, description: string) {
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...(image?.startsWith("https://")
+        ? [
+            { property: "og:image", content: image },
+            { name: "twitter:image", content: image },
+          ]
+        : []),
     ],
   };
 }

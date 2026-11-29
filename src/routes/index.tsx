@@ -13,6 +13,7 @@ export const Route = createFileRoute("/")({
     pageHead(
       "Local Stories. Global Connections.",
       "Discover the food, flower villages, coffee and authentic community stories of Vietnam’s Mekong Delta.",
+      heroImage,
     ),
   loader: ({ context }) => {
     return context.queryClient.ensureQueryData(discoveryQuery);
