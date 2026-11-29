@@ -16,7 +16,7 @@
 - Pi SDK authentication, Pi Browser/PiNet verification, domain verification await actual public URL and official validation key.
 - No `/validation-key.txt` placeholder is served. Supply the official value to create it.
 - Automatic Vietnamese–English post translation, follows, avatar uploads, achievement badges and individual stamp gallery are not implemented.
-- Business ownership claims, verified menu management and full region/category/event/banner administration are not implemented. Founder account suspension and current operational counts are implemented; visitor tracking and historical analytics remain unfinished.
+- Events, banners, live currency conversion, Pi pricing and checkout are not implemented. Visitor tracking and historical analytics remain unfinished.
 - Advanced automated spam/fake-review detection is not implemented; authenticated first-hand declaration and pre-publication moderation are active.
 - Member directory and moderation exist; no ability to read account emails from public profiles.
 - Payments, advertisements, commercial vouchers and service bookings remain disabled.
@@ -42,6 +42,15 @@ The specified owner email receives an admin role only after email confirmation. 
 - No publication, data reset, account deletion, GitHub reconnection or real Pi payment activation was performed.
 
 ## Pi manual setup
+
+## Task 02 — Places and business management
+- Public categories are Food, Coffee, Local Specialties, Flower Villages, Traditional Craft Villages, Hotels, Homestays, Culture, Festivals, Experiences and Services. Tourism and Shopping are blocked from public categories.
+- The verified founder manages bilingual categories and nested geographic regions; inactive entries are hidden publicly while existing links remain.
+- Administrators create/edit places and businesses, hide/restore, recoverably delete/restore, feature, verify businesses, check duplicates and open community feedback.
+- Places support private real cover photos, up to 12 ordered gallery photos, English/Vietnamese plus additional-language content, address, GPS, secure Google Maps links, hours and contacts.
+- Menu, product and service items store individual original amounts and fiat currency codes. Future fiat/Pi conversion is prepared only by preserving source price data; no rates, Pi prices, checkout or payments are active.
+- Members privately claim published businesses. Approval atomically assigns one owner and verifies the business; rejection retains the review note.
+- Verification: 14 new rule tests passed. Signed-in founder created and edited a temporary business, uploaded 3 real JPEGs, saved and reordered gallery photos, added multilingual content and USD/VND/EUR catalog prices, published, hid, restored, trashed, restored and featured it. Public pages rendered photos, French content, catalog, Maps and feedback on desktop/phone. A temporary member submitted a claim; direct verification, taxonomy, private-media and approval attempts were denied; founder approval was read back by the member. Founder category and region changes persisted, and hidden categories disappeared publicly. Temporary place data, photos, category and region were removed; audit history was preserved.
 1. Publish public HTTPS and register the exact application URL in the existing Testnet console.
 2. Provide the official domain-validation text, then add `/validation-key.txt`.
 3. Add official SDK authentication and backend token verification, then test in Pi Browser and follow current PiNet console requirements.

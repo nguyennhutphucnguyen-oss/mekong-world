@@ -27,8 +27,8 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Mark only the four selected findings fixed.
 
 ## Task 02 — Places and business management
-- [ ] Editable founder categories/regions and updated public categories.
-- [ ] Place/business creation, full editing, visibility, recoverable deletion and duplicate checks.
-- [ ] Private real cover/gallery uploads and public authorized display; bilingual details, maps and contacts.
-- [ ] Catalog items with original fiat prices; business verification and ownership claim approval.
-- [ ] Public feedback links, security/regression tests and signed-in desktop/mobile verification; no payments/publication.
+- [x] Editable founder categories/regions and updated public categories.
+- [x] Place/business creation, full editing, visibility, recoverable deletion and duplicate checks.
+- [x] Private real cover/gallery uploads and public authorized display; bilingual details, maps and contacts.
+- [x] Catalog items with original fiat prices; business verification and ownership claim approval.
+- [x] Public feedback links, security/regression tests and signed-in desktop/mobile verification; no payments/publication.
