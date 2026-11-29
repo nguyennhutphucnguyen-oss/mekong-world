@@ -1,0 +1,21 @@
+import { describe, it, expect } from "vitest";
+import { PUBLIC_CATEGORY_SLUGS, isPublicCategory, validMapsUrl, placeSchema, itemSchema, claimSchema, isDuplicatePlace, originalPrice } from "@/lib/mekong/place-validation";
+const id = "00000000-0000-4000-8000-000000000001";
+const place = { id: null, name: "Local place", name_vi: "Địa điểm", category_id: id, region_id: null, city: "Sa Dec", province: "Dong Thap", description: "", description_vi: "", address: "", opening_hours: "", contact: "", google_maps_url: "", latitude: null, longitude: null, cover_path: null, gallery_paths: [], translations: {}, is_business: false, is_published: false, is_demo: false, featured: false, duplicate_acknowledged: false };
+const item = { id: null, place_id: id, kind: "menu", name: "Soup", name_vi: "", description: "", description_vi: "", price_amount: 25000, currency_code: "VND", active: true, sort_order: 0 };
+describe("Place and business management", () => {
+  it("keeps exactly the requested eleven baseline categories", () => { expect([...PUBLIC_CATEGORY_SLUGS]).toEqual(["food", "coffee", "specialties", "flowers", "crafts", "hotels", "homestays", "culture", "festivals", "experiences", "services"]); });
+  it("excludes Tourism from public categories", () => { expect(isPublicCategory("tourism", true)).toBe(false); expect(isPublicCategory("crafts", true)).toBe(true); });
+  it("excludes Shopping from public categories", () => { expect(isPublicCategory("shopping", true)).toBe(false); });
+  it("hides inactive categories", () => { expect(isPublicCategory("food", false)).toBe(false); });
+  it("validates paired real GPS coordinates", () => { expect(placeSchema.safeParse({ ...place, latitude: 10.3 }).success).toBe(false); expect(placeSchema.safeParse({ ...place, latitude: 10.3, longitude: 105.7 }).success).toBe(true); expect(placeSchema.safeParse({ ...place, latitude: 91, longitude: 105.7 }).success).toBe(false); });
+  it("accepts secure Google Maps URLs only", () => { expect(validMapsUrl("https://www.google.com/maps/search/?api=1&query=10,105")).toBe(true); expect(validMapsUrl("https://maps.app.goo.gl/abc")).toBe(true); expect(validMapsUrl("javascript:alert(1)")).toBe(false); expect(validMapsUrl("https://google.com.evil.test/maps")).toBe(false); });
+  it("supports multiple gallery images with a bounded size", () => { expect(placeSchema.safeParse({ ...place, gallery_paths: ["a.jpg", "b.jpg"] }).success).toBe(true); expect(placeSchema.safeParse({ ...place, gallery_paths: Array.from({ length: 13 }, (_, i) => `${i}.jpg`) }).success).toBe(false); });
+  it("supports additional multilingual descriptions", () => { expect(placeSchema.parse({ ...place, translations: { fr: { name: "Village", description: "Une visite locale" } } }).translations["fr"]?.description).toBe("Une visite locale"); });
+  it("preserves original fiat prices without conversion", () => { expect(itemSchema.parse(item).price_amount).toBe(25000); expect(itemSchema.parse({ ...item, price_amount: 12.5, currency_code: "USD" }).currency_code).toBe("USD"); expect(originalPrice(12.5, "USD")).toBe("12.5 USD"); });
+  it("rejects negative item prices", () => { expect(itemSchema.safeParse({ ...item, price_amount: -1 }).success).toBe(false); });
+  it("rejects Pi and crypto as original fiat currency", () => { expect(itemSchema.safeParse({ ...item, currency_code: "PI" }).success).toBe(false); expect(itemSchema.safeParse({ ...item, currency_code: "BTC" }).success).toBe(false); });
+  it("supports menu product and service items", () => { for (const kind of ["menu", "product", "service"]) expect(itemSchema.safeParse({ ...item, kind }).success).toBe(true); expect(itemSchema.safeParse({ ...item, kind: "payment" }).success).toBe(false); });
+  it("detects normalized duplicate names", () => { const a = { name: "Sa Đéc Coffee", address: "", latitude: null, longitude: null }; expect(isDuplicatePlace(a, { ...a, name: "sa dec coffee" })).toBe(true); expect(isDuplicatePlace(a, { ...a, name: "River Food" })).toBe(false); });
+  it("requires private claim evidence and contact", () => { expect(claimSchema.safeParse({ place_id: id, evidence: "", contact: "" }).success).toBe(false); expect(claimSchema.safeParse({ place_id: id, evidence: "I operate this business and can provide registration evidence.", contact: "Business phone" }).success).toBe(true); });
+});

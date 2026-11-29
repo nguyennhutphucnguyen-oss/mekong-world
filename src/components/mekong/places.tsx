@@ -16,21 +16,25 @@ import {
   Camera,
   ArrowRight,
   BookOpen,
+  Hammer,
+  Hotel,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { images } from "@/lib/mekong/content";
 import { toggleFavorite } from "@/lib/mekong/data.functions";
 import type { Place } from "@/lib/mekong/queries";
+import { discoveryQuery } from "@/lib/mekong/queries";
 import { useMekong, usePrivateData } from "./context";
-export const categories = [
+export const categoryIcons = [
   { key: "food", icon: Utensils },
   { key: "coffee", icon: Coffee },
   { key: "specialties", icon: ShoppingBag },
-  { key: "tourism", icon: Compass },
   { key: "flowers", icon: Flower2 },
+  { key: "crafts", icon: Hammer },
+  { key: "hotels", icon: Hotel },
   { key: "experiences", icon: Ship },
   { key: "homestays", icon: House },
   { key: "culture", icon: Landmark },
@@ -38,19 +42,23 @@ export const categories = [
   { key: "services", icon: Store },
 ] as const;
 export function Categories() {
-  const { t } = useMekong();
+  const { language } = useMekong();
+  const { data } = useSuspenseQuery(discoveryQuery);
   return (
     <div className="category-strip">
-      {categories.map(({ key, icon: Icon }) => (
-        <Button asChild variant="ghost" className="category-item" key={key}>
-          <Link to="/explore" search={{ category: key }}>
-            <span className="category-icon">
-              <Icon />
-            </span>
-            {t[key]}
-          </Link>
-        </Button>
-      ))}
+      {data.categories.map((category) => {
+        const Icon = categoryIcons.find((c) => c.key === category.slug)?.icon ?? Compass;
+        return (
+          <Button asChild variant="ghost" className="category-item" key={category.id}>
+            <Link to="/explore" search={{ category: category.slug }}>
+              <span className="category-icon">
+                <Icon />
+              </span>
+              {language === "vi" ? category.name_vi : category.name}
+            </Link>
+          </Button>
+        );
+      })}
     </div>
   );
 }
@@ -65,21 +73,22 @@ export function PlaceCard({ place }: { place: Place }) {
     onSuccess: () => client.invalidateQueries({ queryKey: ["private"] }),
     onError: (e) => toast.error(e.message),
   });
-  const cat = categories.find((c) => c.key === place.category);
-  const Icon = cat?.icon ?? Compass;
+  const { data } = useSuspenseQuery(discoveryQuery);
+  const cat = data.categories.find((c) => c.id === place.category_id);
+  const Icon = categoryIcons.find((c) => c.key === cat?.slug)?.icon ?? Compass;
   return (
     <article className="place-card">
       <div className="place-image">
         <Link to="/places/$id" params={{ id: place.id }}>
           <img
-            src={images[place.image_key] ?? images["flowers"]}
+            src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
             alt={language === "vi" ? place.name_vi : place.name}
             loading="lazy"
           />
         </Link>
         <span className="place-category">
           <Icon size={11} />
-          {cat ? t[cat.key] : place.category}
+          {cat ? (language === "vi" ? cat.name_vi : cat.name) : place.category}
         </span>
         <Button
           variant="ghost"

@@ -4,6 +4,7 @@ export const discoveryQuery = queryOptions({
   queryKey: ["discovery"],
   queryFn: () => getDiscovery(),
   staleTime: 30_000,
+  refetchInterval: 240_000,
 });
 export type Discovery = Awaited<ReturnType<typeof getDiscovery>>;
 export type Place = Discovery["places"][number];

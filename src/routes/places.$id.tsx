@@ -1,32 +1,108 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Camera, MapPin, Clock, Phone, ShieldCheck } from "lucide-react";
+import { useQuery, useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  Camera,
+  MapPin,
+  Clock,
+  Phone,
+  ShieldCheck,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useMekong } from "@/components/mekong/context";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { EmptyMoments } from "@/components/mekong/places";
-import { discoveryQuery } from "@/lib/mekong/queries";
+import { BusinessClaim } from "@/components/mekong/business-claim";
+import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions";
+import { originalPrice } from "@/lib/mekong/place-validation";
 import { images, pageHead } from "@/lib/mekong/content";
+const detailQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["place-detail", id],
+    queryFn: () => getPublicPlace({ data: id }),
+    staleTime: 30000,
+    refetchInterval: 240000,
+  });
+const feedbackQuery = (id: string, page: number) =>
+  queryOptions({
+    queryKey: ["place-feedback", id, page],
+    queryFn: () => getPlaceFeedback({ data: { placeId: id, page } }),
+    staleTime: 30000,
+  });
 export const Route = createFileRoute("/places/$id")({
   loader: async ({ context, params }) => {
-    const data = await context.queryClient.ensureQueryData(discoveryQuery);
-    const place = data.places.find((p) => p.id === params.id);
-    if (!place) throw notFound();
-    return place;
+    const [detail] = await Promise.all([
+      context.queryClient.ensureQueryData(detailQuery(params.id)),
+      context.queryClient.ensureQueryData(feedbackQuery(params.id, 0)),
+    ]);
+    if (!detail) throw notFound();
+    return detail;
   },
   head: ({ loaderData }) =>
     pageHead(
-      loaderData?.name ?? "Place unavailable",
-      loaderData?.description ?? "Discover a local Mekong destination.",
-      loaderData ? (images[loaderData.image_key] ?? images["flowers"]) : undefined,
+      loaderData?.place.name ?? "Place unavailable",
+      loaderData?.place.description ?? "Discover a local Mekong destination.",
+      loaderData
+        ? (loaderData.place.cover_url ?? images[loaderData.place.image_key] ?? images["flowers"])
+        : undefined,
     ),
   component: Place,
 });
 function Place() {
-  const place = Route.useLoaderData();
-  const { data } = useSuspenseQuery(discoveryQuery);
+  const { id } = Route.useParams();
+  const { data: detail } = useSuspenseQuery(detailQuery(id));
   const { t, language } = useMekong();
-  const posts = data.posts.filter((p) => p.place_id === place.id);
+  const en = language === "en";
+  const [page, setPage] = useState(0);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+  const [descriptionLanguage, setDescriptionLanguage] = useState("");
+  const feedback = useQuery(feedbackQuery(id, page));
+  if (!detail)
+    return (
+      <div className="page-width py-16">
+        <h1 className="section-title">{en ? "Place unavailable" : "Địa điểm không khả dụng"}</h1>
+      </div>
+    );
+  const { place, gallery, items } = detail;
+  const translations =
+    place.translations &&
+    typeof place.translations === "object" &&
+    !Array.isArray(place.translations)
+      ? place.translations
+      : {};
+  const translation = descriptionLanguage ? translations[descriptionLanguage] : null;
+  const translated =
+    translation && typeof translation === "object" && !Array.isArray(translation)
+      ? translation
+      : null;
+  const name =
+    translated && typeof translated["name"] === "string" && translated["name"]
+      ? translated["name"]
+      : language === "vi"
+        ? place.name_vi
+        : place.name;
+  const description =
+    translated && typeof translated["description"] === "string"
+      ? translated["description"]
+      : language === "vi"
+        ? place.description_vi
+        : place.description;
+  const photos = [place.cover_url, ...gallery].filter((url): url is string => Boolean(url));
+  const mapLink =
+    place.google_maps_url ||
+    (place.latitude !== null && place.longitude !== null
+      ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`
+      : "");
   return (
     <div className="page-width fade-in">
       <div className="page-heading section-top">
@@ -34,34 +110,134 @@ function Place() {
           <p className="section-eyebrow">
             {place.is_demo ? t.demo : place.verified ? t.verified : t.communityListed}
           </p>
-          <h1>{language === "vi" ? place.name_vi : place.name}</h1>
+          <h1>{name}</h1>
           <p className="flex gap-1 items-center">
             <MapPin size={13} />
             {place.city}, {place.province}
           </p>
         </div>
         <Button asChild size="sm">
-          <Link
-            to="/create"
-            search={{ place: place.id, name: language === "vi" ? place.name_vi : place.name }}
-          >
+          <Link to="/create" search={{ place: place.id, name }}>
             <Camera />
             {t.review}
           </Link>
         </Button>
       </div>
       <img
-        src={images[place.image_key] ?? images["flowers"]}
+        src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
-        alt={place.name}
+        alt={name}
       />
+      {photos.length > 1 && (
+        <div className="place-public-gallery">
+          {photos.map((url, index) => (
+            <Button
+              variant="ghost"
+              className="place-gallery-thumb"
+              key={url}
+              aria-label={`${en ? "Open photo" : "Mở ảnh"} ${index + 1}`}
+              onClick={() => setGalleryIndex(index)}
+            >
+              <img src={url} alt={`${name} · ${index + 1}`} />
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="detail-layout">
         <section>
-          <h2>{language === "en" ? "The local story" : "Câu chuyện địa phương"}</h2>
-          <p>{language === "vi" ? place.description_vi : place.description}</p>
+          <div className="place-description-heading">
+            <h2>{en ? "The local story" : "Câu chuyện địa phương"}</h2>
+            {Object.keys(translations).length > 0 && (
+              <select
+                className="field-select"
+                aria-label={en ? "Description language" : "Ngôn ngữ mô tả"}
+                value={descriptionLanguage}
+                onChange={(e) => setDescriptionLanguage(e.target.value)}
+              >
+                <option value="">{en ? "English" : "Tiếng Việt"}</option>
+                {Object.keys(translations).map((code) => (
+                  <option key={code} value={code}>
+                    {code.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <p className="whitespace-pre-wrap">{description}</p>
           {place.is_demo && <p className="guide-note mt-3">{t.guideNote}</p>}
-          <h2>{t.moments}</h2>
-          {posts.length ? posts.map((p) => <MomentCard key={p.id} moment={p} />) : <EmptyMoments />}
+          {(["menu", "product", "service"] as const).map((kind) => {
+            const rows = items.filter((item) => item.kind === kind);
+            if (!rows.length) return null;
+            return (
+              <section className="place-public-catalog" key={kind}>
+                <h2>
+                  {kind === "menu"
+                    ? en
+                      ? "Menu"
+                      : "Thực đơn"
+                    : kind === "product"
+                      ? en
+                        ? "Products"
+                        : "Sản phẩm"
+                      : en
+                        ? "Services"
+                        : "Dịch vụ"}
+                </h2>
+                {rows.map((item) => (
+                  <article key={item.id}>
+                    <div>
+                      <h3>{language === "vi" && item.name_vi ? item.name_vi : item.name}</h3>
+                      <p>
+                        {language === "vi" && item.description_vi
+                          ? item.description_vi
+                          : item.description}
+                      </p>
+                    </div>
+                    <strong>
+                      {originalPrice(item.price_amount, item.currency_code, language)}
+                    </strong>
+                  </article>
+                ))}
+              </section>
+            );
+          })}
+          <h2>{en ? "Community feedback" : "Phản hồi cộng đồng"}</h2>
+          {feedback.isPending ? (
+            <p>{t.loading}</p>
+          ) : feedback.isError ? (
+            <p role="alert">{en ? "Feedback could not be loaded." : "Không tải được phản hồi."}</p>
+          ) : feedback.data?.posts.length ? (
+            feedback.data.posts.map((post) => <MomentCard key={post.id} moment={post} />)
+          ) : (
+            <EmptyMoments />
+          )}
+          {feedback.data && feedback.data.total > 20 && (
+            <div className="founder-pagination">
+              <span>
+                {page + 1}/{Math.ceil(feedback.data.total / 20)}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={en ? "Previous feedback page" : "Trang trước"}
+                  disabled={page === 0}
+                  onClick={() => setPage(page - 1)}
+                >
+                  <ChevronLeft />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={en ? "Next feedback page" : "Trang sau"}
+                  disabled={(page + 1) * 20 >= feedback.data.total}
+                  onClick={() => setPage(page + 1)}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
         <aside className="detail-facts">
           <div>
@@ -70,9 +246,13 @@ function Place() {
               {place.verified ? t.verified : t.communityListed}
             </strong>
             <p>
-              {language === "en"
-                ? "No verified ownership or partnership is implied."
-                : "Không xác nhận quyền sở hữu hay quan hệ đối tác."}
+              {place.verified
+                ? en
+                  ? "Business verification reviewed by administration."
+                  : "Doanh nghiệp được quản trị xét xác minh."
+                : en
+                  ? "Community-listed information; ownership is not verified."
+                  : "Thông tin cộng đồng; chưa xác minh sở hữu."}
             </p>
           </div>
           <div>
@@ -80,31 +260,80 @@ function Place() {
               <MapPin size={15} />
               {t.address}
             </strong>
-            <p>{place.address || (language === "en" ? "Not yet verified" : "Chưa xác minh")}</p>
+            <p>{place.address || (en ? "Not supplied" : "Chưa cung cấp")}</p>
+            {mapLink && (
+              <Button asChild variant="outline" size="sm" className="mt-3">
+                <a href={mapLink} target="_blank" rel="noopener noreferrer">
+                  Google Maps
+                  <ExternalLink />
+                </a>
+              </Button>
+            )}
+            {place.latitude !== null && place.longitude !== null && (
+              <p>
+                {place.latitude}, {place.longitude}
+              </p>
+            )}
           </div>
           <div>
             <strong className="flex gap-2 items-center">
               <Clock size={15} />
-              {language === "en" ? "Opening hours" : "Giờ mở cửa"}
+              {en ? "Opening hours" : "Giờ mở cửa"}
             </strong>
-            <p>
-              {place.opening_hours || (language === "en" ? "Not yet verified" : "Chưa xác minh")}
+            <p className="whitespace-pre-wrap">
+              {place.opening_hours || (en ? "Not supplied" : "Chưa cung cấp")}
             </p>
           </div>
           <div>
             <strong className="flex gap-2 items-center">
               <Phone size={15} />
-              {language === "en" ? "Contact" : "Liên hệ"}
+              {en ? "Contact" : "Liên hệ"}
             </strong>
-            <p>{place.contact || (language === "en" ? "Not yet verified" : "Chưa xác minh")}</p>
+            <p className="whitespace-pre-wrap">
+              {place.contact || (en ? "Not supplied" : "Chưa cung cấp")}
+            </p>
           </div>
-          <p className="muted-note">
-            {language === "en"
-              ? "Owner claims and verified menus are planned for a future update."
-              : "Yêu cầu sở hữu và thực đơn xác minh sẽ được bổ sung sau."}
-          </p>
+          {place.is_business && (
+            <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />
+          )}
         </aside>
       </div>
+      <Dialog
+        open={galleryIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setGalleryIndex(null);
+        }}
+      >
+        <DialogContent className="place-photo-dialog">
+          <DialogHeader>
+            <DialogTitle>{name}</DialogTitle>
+            <DialogDescription>
+              {en ? "Photo" : "Ảnh"} {(galleryIndex ?? 0) + 1}/{photos.length}
+            </DialogDescription>
+          </DialogHeader>
+          {galleryIndex !== null && <img src={photos[galleryIndex]} alt={name} />}
+          <div className="flex justify-between">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={en ? "Previous photo" : "Ảnh trước"}
+              disabled={galleryIndex === null || galleryIndex === 0}
+              onClick={() => setGalleryIndex((index) => (index === null ? null : index - 1))}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={en ? "Next photo" : "Ảnh sau"}
+              disabled={galleryIndex === null || galleryIndex >= photos.length - 1}
+              onClick={() => setGalleryIndex((index) => (index === null ? null : index + 1))}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

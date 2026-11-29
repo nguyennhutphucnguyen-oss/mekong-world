@@ -37,3 +37,8 @@ use the editor.
 - Founder account changes use authenticated transactional database RPCs with immutable audit records and protected founder/self targets; delegated administrators moderate content but cannot manage accounts.
 - Enforce suspension in application middleware and restrictive database/storage write policies so existing sessions and direct requests cannot bypass account controls.
 - Keep founder modules in a shared admin workspace with server-authorized paginated reads; upcoming modules remain explicitly unavailable rather than simulated.
+- Store editable categories/regions in separate taxonomy tables linked additively to existing places; public discovery uses active database taxonomy rather than hardcoded lists.
+- Place deletion is recoverable trash via deleted_at and publication state to preserve linked feedback and ownership history; public queries and catalog policies exclude trashed places.
+- Keep place photos in a private bucket with uploader-only direct reads; sign cover/gallery URLs only after published-place or administrator authorization.
+- Store catalogs as individual related items with original fiat amount/code; conversion is an inactive future concern, never a fabricated rate or payment flow.
+- Ownership approval uses a row-locked administrator RPC, separate private claims and one approved owner per place; editable public profile metadata cannot confer business verification.

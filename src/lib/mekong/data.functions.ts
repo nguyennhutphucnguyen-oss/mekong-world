@@ -22,18 +22,38 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       },
     },
   });
-  const [places, posts] = await Promise.all([
-    db.from("places").select("*").order("featured", { ascending: false }).order("name").limit(100),
+  const [places, posts, categories, regions] = await Promise.all([
+    db
+      .from("places")
+      .select("*")
+      .eq("is_published", true)
+      .is("deleted_at", null)
+      .order("featured", { ascending: false })
+      .order("name")
+      .limit(100),
     db
       .from("posts")
       .select(postSelect)
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .limit(30),
+    db.from("place_categories").select("*").order("sort_order").order("name").limit(200),
+    db.from("geographic_regions").select("*").order("name").limit(500),
   ]);
   if (places.error) throw new Error(places.error.message);
   if (posts.error) throw new Error(posts.error.message);
-  return { places: places.data, posts: posts.data };
+  if (categories.error || regions.error) throw new Error("Discovery unavailable");
+  const { signPlacePhotos } = await import("./place-media.server");
+  const photos = await signPlacePhotos(places.data.map((place) => place.cover_path));
+  return {
+    places: places.data.map((place) => ({
+      ...place,
+      cover_url: place.cover_path ? (photos[place.cover_path] ?? null) : null,
+    })),
+    posts: posts.data,
+    categories: categories.data,
+    regions: regions.data,
+  };
 });
 export const createMoment = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])

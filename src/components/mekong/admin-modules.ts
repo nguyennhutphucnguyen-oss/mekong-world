@@ -37,7 +37,7 @@ export const adminModules = [
     vi: "Doanh nghiệp",
     group: "discovery",
     icon: Building2,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "places",
@@ -85,7 +85,7 @@ export const adminModules = [
     vi: "Danh mục",
     group: "discovery",
     icon: Tags,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "regions",
@@ -93,7 +93,7 @@ export const adminModules = [
     vi: "Khu vực",
     group: "discovery",
     icon: Map,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "events",

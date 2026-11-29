@@ -6,7 +6,7 @@ import { Search, Map, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMekong } from "@/components/mekong/context";
-import { PlaceCard, categories } from "@/components/mekong/places";
+import { PlaceCard } from "@/components/mekong/places";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 const MekongMap = lazy(() => import("@/components/mekong/map"));
@@ -75,9 +75,9 @@ function Explore() {
           }
         >
           <option value="">{t.all}</option>
-          {categories.map((c) => (
-            <option key={c.key} value={c.key}>
-              {t[c.key]}
+          {data.categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {language === "vi" ? c.name_vi : c.name}
             </option>
           ))}
         </select>
@@ -88,7 +88,9 @@ function Explore() {
           onChange={(e) => setCity(e.target.value)}
         >
           <option value="all">{language === "en" ? "All cities" : "Mọi thành phố"}</option>
-          <option>Sa Dec</option>
+          {[...new Set(data.places.map((place) => place.city))].sort().map((name) => (
+            <option key={name}>{name}</option>
+          ))}
         </select>
         <Button
           variant={view === "list" ? "secondary" : "ghost"}

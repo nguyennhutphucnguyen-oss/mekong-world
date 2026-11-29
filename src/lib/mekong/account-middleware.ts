@@ -18,3 +18,10 @@ export const requireAdministrator = createMiddleware({ type: "function" })
     if (role.error || role.data !== true) throw new Error("Administrator permission required");
     return next();
   });
+export const requireFounder = createMiddleware({ type: "function" })
+  .middleware([requireAdministrator])
+  .server(async ({ context, next }) => {
+    const founder = await context.supabase.rpc("is_founder");
+    if (founder.error || founder.data !== true) throw new Error("Founder permission required");
+    return next();
+  });

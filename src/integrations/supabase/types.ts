@@ -76,6 +76,60 @@ export type Database = {
         }
         Relationships: []
       }
+      business_claims: {
+        Row: {
+          contact: string
+          created_at: string
+          evidence: string
+          id: string
+          place_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          contact: string
+          created_at?: string
+          evidence: string
+          id?: string
+          place_id: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          evidence?: string
+          id?: string
+          place_id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_claims_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comments: {
         Row: {
           body: string
@@ -155,6 +209,41 @@ export type Database = {
           },
         ]
       }
+      geographic_regions: {
+        Row: {
+          active: boolean
+          id: string
+          kind: string
+          name: string
+          name_vi: string
+          parent_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          kind?: string
+          name: string
+          name_vi: string
+          parent_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          kind?: string
+          name?: string
+          name_vi?: string
+          parent_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geographic_regions_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "geographic_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       likes: {
         Row: {
           post_id: string
@@ -185,17 +274,104 @@ export type Database = {
           },
         ]
       }
+      place_categories: {
+        Row: {
+          active: boolean
+          id: string
+          name: string
+          name_vi: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          name: string
+          name_vi: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          name?: string
+          name_vi?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      place_items: {
+        Row: {
+          active: boolean
+          created_at: string
+          currency_code: string
+          description: string
+          description_vi: string
+          id: string
+          kind: string
+          name: string
+          name_vi: string
+          place_id: string
+          price_amount: number | null
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          currency_code?: string
+          description?: string
+          description_vi?: string
+          id?: string
+          kind: string
+          name: string
+          name_vi?: string
+          place_id: string
+          price_amount?: number | null
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          currency_code?: string
+          description?: string
+          description_vi?: string
+          id?: string
+          kind?: string
+          name?: string
+          name_vi?: string
+          place_id?: string
+          price_amount?: number | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_items_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       places: {
         Row: {
           address: string
           category: string
+          category_id: string | null
           city: string
           contact: string
+          cover_path: string | null
+          created_at: string
+          deleted_at: string | null
           description: string
           description_vi: string
           featured: boolean
+          gallery_paths: string[]
+          google_maps_url: string
           id: string
           image_key: string
+          is_business: boolean
           is_demo: boolean
           is_published: boolean
           latitude: number | null
@@ -203,20 +379,31 @@ export type Database = {
           name: string
           name_vi: string
           opening_hours: string
+          owner_id: string | null
           price_vnd: number | null
           province: string
+          region_id: string | null
+          translations: Json
+          updated_at: string
           verified: boolean
         }
         Insert: {
           address?: string
           category: string
+          category_id?: string | null
           city?: string
           contact?: string
+          cover_path?: string | null
+          created_at?: string
+          deleted_at?: string | null
           description?: string
           description_vi?: string
           featured?: boolean
+          gallery_paths?: string[]
+          google_maps_url?: string
           id?: string
           image_key?: string
+          is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
           latitude?: number | null
@@ -224,20 +411,31 @@ export type Database = {
           name: string
           name_vi: string
           opening_hours?: string
+          owner_id?: string | null
           price_vnd?: number | null
           province?: string
+          region_id?: string | null
+          translations?: Json
+          updated_at?: string
           verified?: boolean
         }
         Update: {
           address?: string
           category?: string
+          category_id?: string | null
           city?: string
           contact?: string
+          cover_path?: string | null
+          created_at?: string
+          deleted_at?: string | null
           description?: string
           description_vi?: string
           featured?: boolean
+          gallery_paths?: string[]
+          google_maps_url?: string
           id?: string
           image_key?: string
+          is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
           latitude?: number | null
@@ -245,11 +443,37 @@ export type Database = {
           name?: string
           name_vi?: string
           opening_hours?: string
+          owner_id?: string | null
           price_vnd?: number | null
           province?: string
+          region_id?: string | null
+          translations?: Json
+          updated_at?: string
           verified?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "places_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "place_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "places_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "places_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "geographic_regions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -438,6 +662,26 @@ export type Database = {
           _reason: string
           _user_id: string
         }
+        Returns: boolean
+      }
+      normalize_place_name: { Args: { _text: string }; Returns: string }
+      place_duplicates: {
+        Args: {
+          _address: string
+          _exclude?: string
+          _lat?: number
+          _lng?: number
+          _name: string
+        }
+        Returns: {
+          address: string
+          city: string
+          id: string
+          name: string
+        }[]
+      }
+      review_business_claim: {
+        Args: { _approve: boolean; _id: string; _note: string }
         Returns: boolean
       }
     }

@@ -21,6 +21,8 @@ import { useMekong, usePrivateData } from "@/components/mekong/context";
 import { AdminUsers } from "@/components/mekong/admin-users";
 import { AdminModeration } from "@/components/mekong/admin-moderation";
 import { AdminAudit } from "@/components/mekong/admin-audit";
+import { AdminPlaces } from "@/components/mekong/admin-places";
+import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
 import { getAdminOverview } from "@/lib/mekong/admin.functions";
 import { CONTRIBUTION_POINTS } from "@/lib/mekong/validation";
@@ -374,10 +376,15 @@ function Admin() {
               </>
             )}
             {module === "users" && <AdminUsers founder={data.isFounder} />}
-            {(module === "posts" ||
-              module === "media" ||
-              module === "reports" ||
-              module === "places") && <AdminModeration key={module} module={module} />}
+            {(module === "posts" || module === "media" || module === "reports") && (
+              <AdminModeration key={module} module={module} />
+            )}
+            {(module === "places" || module === "businesses") && (
+              <AdminPlaces key={module} businesses={module === "businesses"} />
+            )}
+            {(module === "categories" || module === "regions") && (
+              <AdminTaxonomy key={module} module={module} founder={data.isFounder} />
+            )}
             {module === "audit" && <AdminAudit />}
             {module === "security" && (
               <>
@@ -509,12 +516,6 @@ function Admin() {
                       ? "This module is not implemented yet. No management actions are available."
                       : "Mục này chưa được triển khai. Chưa có thao tác quản lý."}
                 </p>
-                {module === "businesses" && (
-                  <Button variant="outline" onClick={() => setModule("places")}>
-                    {en ? "Existing destination guides" : "Hướng dẫn điểm đến hiện tại"}
-                    <ChevronRight />
-                  </Button>
-                )}
               </section>
             )}
           </>
