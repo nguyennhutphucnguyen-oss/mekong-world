@@ -3,9 +3,15 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { momentSchema, profileSchema, commentSchema } from "./validation";
+import {
+  momentSchema,
+  profileSchema,
+  commentSchema,
+  profilePhotoSchema,
+  ownsProfilePath,
+} from "./validation";
 const postSelect =
-  "*, profiles!posts_user_id_fkey(username, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, profiles!comments_user_id_fkey(username))" as const;
+  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -51,6 +57,14 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       cover_url: place.cover_path ? (photos[place.cover_path] ?? null) : null,
     })),
     posts: posts.data,
+    avatars: await (
+      await import("./media.server")
+    ).signProfileMedia(
+      posts.data.flatMap((p) => [
+        p.profiles?.avatar_path,
+        ...p.comments.map((c) => c.profiles?.avatar_path),
+      ]),
+    ),
     categories: categories.data,
     regions: regions.data,
   };
@@ -73,7 +87,10 @@ export const saveProfile = createServerFn({ method: "POST" })
   .inputValidator((input) => profileSchema.parse(input))
   .handler(async ({ data, context }) => {
     const result = await context.supabase.from("profiles").update(data).eq("id", context.userId);
-    if (result.error) throw new Error(result.error.message);
+    if (result.error)
+      throw new Error(
+        result.error.code === "23505" ? "This @username is already taken" : result.error.message,
+      );
     return true;
   });
 export const deleteMoment = createServerFn({ method: "POST" })
@@ -219,6 +236,91 @@ export const updatePlace = createServerFn({ method: "POST" })
     if (!role.data) throw new Error("Administrator access required");
     const { id, ...values } = data;
     const result = await context.supabase.from("places").update(values).eq("id", id);
+    if (result.error) throw new Error(result.error.message);
+    return true;
+  });
+
+export const setProfilePhoto = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input) => profilePhotoSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.path && !ownsProfilePath(data.path, context.userId))
+      throw new Error("Invalid photo");
+    const column = data.kind === "avatar" ? "avatar_path" : "cover_path";
+    const result = await context.supabase
+      .from("profiles")
+      .update(column === "avatar_path" ? { avatar_path: data.path } : { cover_path: data.path })
+      .eq("id", context.userId);
+    if (result.error) throw new Error(result.error.message);
+    return true;
+  });
+export const getProfileExtras = createServerFn({ method: "GET" })
+  .middleware([requireActiveAccount])
+  .handler(async ({ context }) => {
+    const db = context.supabase;
+    const uid = context.userId;
+    const [me, followers, following, saved] = await Promise.all([
+      db.from("profiles").select("avatar_path, cover_path").eq("id", uid).single(),
+      db
+        .from("follows")
+        .select("profiles!follows_follower_id_fkey(id, username, handle)")
+        .eq("following_id", uid)
+        .limit(200),
+      db
+        .from("follows")
+        .select("profiles!follows_following_id_fkey(id, username, handle)")
+        .eq("follower_id", uid)
+        .limit(200),
+      db.from("saved_posts").select("post_id").eq("user_id", uid).limit(200),
+    ]);
+    if (me.error || followers.error || following.error || saved.error)
+      throw new Error("Profile unavailable");
+    const ids = saved.data.map((s) => s.post_id);
+    const savedPosts = ids.length
+      ? await db.from("posts").select(postSelect).in("id", ids).eq("status", "published")
+      : { data: [], error: null };
+    if (savedPosts.error) throw new Error(savedPosts.error.message);
+    const { signProfileMedia } = await import("./media.server");
+    const urls = await signProfileMedia([me.data.avatar_path, me.data.cover_path]);
+    return {
+      avatarUrl: me.data.avatar_path ? (urls[me.data.avatar_path] ?? null) : null,
+      coverUrl: me.data.cover_path ? (urls[me.data.cover_path] ?? null) : null,
+      followers: followers.data.flatMap((f) => (f.profiles ? [f.profiles] : [])),
+      following: following.data.flatMap((f) => (f.profiles ? [f.profiles] : [])),
+      savedIds: ids,
+      savedPosts: savedPosts.data,
+    };
+  });
+export const toggleFollow = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input) => z.object({ user_id: z.uuid(), following: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.user_id === context.userId) throw new Error("You cannot follow yourself");
+    const q = data.following
+      ? context.supabase
+          .from("follows")
+          .delete()
+          .eq("follower_id", context.userId)
+          .eq("following_id", data.user_id)
+      : context.supabase
+          .from("follows")
+          .insert({ follower_id: context.userId, following_id: data.user_id });
+    const result = await q;
+    if (result.error) throw new Error(result.error.message);
+    return true;
+  });
+export const toggleSavedPost = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input) => z.object({ post_id: z.uuid(), saved: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const q = data.saved
+      ? context.supabase
+          .from("saved_posts")
+          .delete()
+          .eq("user_id", context.userId)
+          .eq("post_id", data.post_id)
+      : context.supabase.from("saved_posts").insert({ user_id: context.userId, post_id: data.post_id });
+    const result = await q;
     if (result.error) throw new Error(result.error.message);
     return true;
   });

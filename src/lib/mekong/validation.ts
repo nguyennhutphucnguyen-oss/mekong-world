@@ -20,6 +20,12 @@ export const momentSchema = z.object({
 });
 export const profileSchema = z.object({
   username: z.string().trim().min(1).max(60),
+  handle: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_.]{3,30}$/, "Username: 3–30 letters, numbers, _ or ."),
+  is_private: z.boolean(),
   country: z.string().trim().min(1).max(100),
   bio: z.string().trim().max(500),
   language: z.enum(["en", "vi"]),
@@ -43,3 +49,20 @@ export const FEATURES = {
   vouchers: false,
   piAuthentication: false,
 } as const;
+
+export const profilePhotoSchema = z.object({
+  kind: z.enum(["avatar", "cover"]),
+  path: z.string().max(300).nullable(),
+});
+export function ownsProfilePath(path: string, userId: string) {
+  return path.startsWith(`${userId}/`) && !path.includes("..");
+}
+export const PASSPORT_RANKS = [
+  { id: "explorer", min: 0, en: "Explorer", vi: "Nhà khám phá" },
+  { id: "navigator", min: 50, en: "River Navigator", vi: "Người lái đò" },
+  { id: "ambassador", min: 150, en: "Mekong Ambassador", vi: "Đại sứ Mekong" },
+  { id: "legend", min: 300, en: "Delta Legend", vi: "Huyền thoại châu thổ" },
+] as const;
+export function passportRank(points: number) {
+  return [...PASSPORT_RANKS].reverse().find((r) => points >= r.min) ?? PASSPORT_RANKS[0];
+}

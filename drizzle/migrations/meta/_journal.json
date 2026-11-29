@@ -64,6 +64,13 @@
       "when": 1795980563646,
       "tag": "0008_place_management_guardrails",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795981333188,
+      "tag": "0009_profile_social_features",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Heart, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2 } from "lucide-react";
+import { Heart, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MomentMedia } from "./media";
-import { toggleLike, addComment, reportMoment, deleteMoment } from "@/lib/mekong/data.functions";
-import type { Moment } from "@/lib/mekong/queries";
+import {
+  toggleLike,
+  addComment,
+  reportMoment,
+  deleteMoment,
+  toggleFollow,
+  toggleSavedPost,
+} from "@/lib/mekong/data.functions";
+import { discoveryQuery, type Moment } from "@/lib/mekong/queries";
+import { Avatar } from "./avatar";
+import { useProfileExtras } from "./use-profile-extras";
 import { useMekong } from "./context";
 export function MomentCard({ moment }: { moment: Moment }) {
   const { t, user, language } = useMekong();
@@ -26,6 +35,35 @@ export function MomentCard({ moment }: { moment: Moment }) {
     onSuccess: () => {
       refresh();
       toast.success(language === "en" ? "Moment deleted" : "Đã xóa khoảnh khắc");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const { data: discovery } = useQuery(discoveryQuery);
+  const extras = useProfileExtras();
+  const followFn = useServerFn(toggleFollow);
+  const saveFn = useServerFn(toggleSavedPost);
+  const avatarOf = (userId: string, path?: string | null) =>
+    userId === user?.id
+      ? extras.data?.avatarUrl
+      : path
+        ? discovery?.avatars[path]
+        : null;
+  const following = !!extras.data?.following.some((f) => f.id === moment.user_id);
+  const saved = !!extras.data?.savedIds.includes(moment.id);
+  const follow = useMutation({
+    mutationFn: () => followFn({ data: { user_id: moment.user_id, following } }),
+    onSuccess: refresh,
+    onError: (e) => toast.error(e.message),
+  });
+  const save = useMutation({
+    mutationFn: () => saveFn({ data: { post_id: moment.id, saved } }),
+    onSuccess: () => {
+      refresh();
+      toast.success(
+        saved
+          ? language === "en" ? "Removed from saved" : "Đã bỏ lưu"
+          : language === "en" ? "Saved to your profile" : "Đã lưu vào hồ sơ",
+      );
     },
     onError: (e) => toast.error(e.message),
   });
@@ -81,9 +119,13 @@ export function MomentCard({ moment }: { moment: Moment }) {
     <article className="moment-card">
       <header className="moment-header">
         <div className="moment-author">
-          <span className="avatar">{moment.profiles?.username.slice(0, 1) ?? "M"}</span>
-          <div>
+          <Avatar
+            name={moment.profiles?.username}
+            url={avatarOf(moment.user_id, moment.profiles?.avatar_path)}
+          />
+          <div className="min-w-0">
             <strong>{moment.profiles?.username ?? "Explorer"}</strong>
+            {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
             <small>
               {new Date(moment.created_at).toLocaleDateString(
                 language === "vi" ? "vi-VN" : "en-US",
@@ -93,6 +135,21 @@ export function MomentCard({ moment }: { moment: Moment }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {user && user.id !== moment.user_id && (
+            <Button
+              variant={following ? "secondary" : "outline"}
+              size="sm"
+              disabled={follow.isPending}
+              onClick={() => follow.mutate()}
+            >
+              {following ? <UserCheck /> : <UserPlus />}
+              <span className="hidden sm:inline">
+                {following
+                  ? language === "en" ? "Following" : "Đang theo dõi"
+                  : language === "en" ? "Follow" : "Theo dõi"}
+              </span>
+            </Button>
+          )}
           <span className="status-pill">
             {moment.status === "pending"
               ? t.pending
@@ -166,6 +223,17 @@ export function MomentCard({ moment }: { moment: Moment }) {
               <MessageCircle />
               {moment.comments.length}
             </Button>
+            {moment.status === "published" && (
+              <Button
+                variant="ghost"
+                aria-label={language === "en" ? "Save post" : "Lưu bài viết"}
+                title={language === "en" ? "Save post" : "Lưu bài viết"}
+                disabled={save.isPending}
+                onClick={() => requireUser(() => save.mutate())}
+              >
+                <Bookmark className={saved ? "text-gold" : ""} fill={saved ? "currentColor" : "none"} />
+              </Button>
+            )}
             <Button variant="ghost" onClick={share}>
               <Share2 />
               {t.shareAction}
@@ -180,7 +248,8 @@ export function MomentCard({ moment }: { moment: Moment }) {
               <div className="comment-list">
                 {moment.comments.map((c) => (
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
-                    <strong>
+                    <strong className="comment-author">
+                      <Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} />
                       {c.profiles?.username}
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>

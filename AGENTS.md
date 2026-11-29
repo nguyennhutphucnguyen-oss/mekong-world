@@ -42,3 +42,5 @@ use the editor.
 - Keep place photos in a private bucket with uploader-only direct reads; sign cover/gallery URLs only after published-place or administrator authorization.
 - Store catalogs as individual related items with original fiat amount/code; conversion is an inactive future concern, never a fabricated rate or payment flow.
 - Ownership approval uses a row-locked administrator RPC, separate private claims and one approved owner per place; editable public profile metadata cannot confer business verification.
+- Profile photos live in private `profile-media` (uploader-only direct reads); avatars/covers are signed server-side for public post authors or the owner, so images sync without broad bucket access.
+- Unique @handle (case-insensitive index) is separate from the display `username`; follows respect `is_private`, saved posts are owner-only.

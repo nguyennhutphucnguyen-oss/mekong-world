@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { UserRound, LogOut, BookOpen, Settings, ShieldCheck } from "lucide-react";
+import { LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,11 @@ import { useMekong, usePrivateData } from "@/components/mekong/context";
 import { PlaceCard, EmptyMoments } from "@/components/mekong/places";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { supabase } from "@/integrations/supabase/client";
-import { saveProfile } from "@/lib/mekong/data.functions";
-import { passportSummary, profileSchema } from "@/lib/mekong/validation";
+import { saveProfile, setProfilePhoto } from "@/lib/mekong/data.functions";
+import { passportSummary, passportRank, profileSchema } from "@/lib/mekong/validation";
+import { Avatar } from "@/components/mekong/avatar";
+import { PhotoCropper } from "@/components/mekong/photo-cropper";
+import { useProfileExtras } from "@/components/mekong/use-profile-extras";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/profile")({
@@ -37,6 +40,8 @@ function Profile() {
       save({
         data: profileSchema.parse({
           username: form.get("username"),
+          handle: form.get("handle"),
+          is_private: form.get("is_private") === "on",
           country: form.get("country"),
           bio: form.get("bio"),
           language,
@@ -49,6 +54,43 @@ function Profile() {
     },
     onError: (e) => toast.error(e.message),
   });
+  const extras = useProfileExtras();
+  const photoFn = useServerFn(setProfilePhoto);
+  const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; src: string } | null>(null);
+  const upload = useMutation({
+    mutationFn: async ({ kind, blob }: { kind: "avatar" | "cover"; blob: Blob }) => {
+      if (!user || !privateData.data) throw new Error("Sign in required");
+      const path = `${user.id}/${kind}-${Date.now()}.jpg`;
+      const up = await supabase.storage
+        .from("profile-media")
+        .upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw new Error(up.error.message);
+      const old = privateData.data.profile[kind === "avatar" ? "avatar_path" : "cover_path"];
+      try {
+        await photoFn({ data: { kind, path } });
+      } catch (e) {
+        await supabase.storage.from("profile-media").remove([path]);
+        throw e;
+      }
+      if (old && old.startsWith(`${user.id}/`))
+        await supabase.storage.from("profile-media").remove([old]);
+    },
+    onSuccess: () => {
+      setCropping(null);
+      client.invalidateQueries({ queryKey: ["private"] });
+      client.invalidateQueries({ queryKey: ["discovery"] });
+      toast.success(language === "en" ? "Photo updated" : "Đã cập nhật ảnh");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  function pickPhoto(kind: "avatar" | "cover", file?: File) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10_000_000) {
+      toast.error(language === "en" ? "Use a JPG, PNG or WebP under 10 MB" : "Dùng ảnh JPG, PNG hoặc WebP dưới 10 MB");
+      return;
+    }
+    setCropping({ kind, src: URL.createObjectURL(file) });
+  }
   if (!ready) return <div className="page-width py-16">{t.loading}</div>;
   if (!user)
     return (
@@ -75,17 +117,37 @@ function Profile() {
   if (!privateData.data) return <div className="page-width py-16">{t.loading}</div>;
   const { profile, posts, favorites, isAdmin } = privateData.data;
   const summary = passportSummary(posts);
+  const rank = passportRank(summary.points);
+  const ex = extras.data;
+  const en = language === "en";
   const favoritePlaces = discovery.places.filter((p) => favorites.some((f) => f.place_id === p.id));
   return (
     <div className="page-width fade-in">
-      <header className="profile-heading">
+      <section className="profile-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
+        <label className="cover-edit" title={en ? "Change cover photo" : "Đổi ảnh bìa"}>
+          <ImagePlus size={16} />
+          <span>{en ? "Cover" : "Ảnh bìa"}</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </section>
+      <header className="profile-heading profile-heading-cover">
         <div className="profile-identity">
-          <span className="avatar">{profile.username.slice(0, 1)}</span>
+          <label className="avatar-edit" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
+            <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} points={summary.points} />
+            <span className="avatar-edit-badge"><Camera size={14} /></span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
           <div className="min-w-0">
             <h1>{profile.username}</h1>
+            <p className="handle">@{profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
             <p>
               {profile.country} · {profile.bio || t.tagline}
             </p>
+            <div className="profile-stats">
+              <span className={`rank-chip rank-${rank.id}`}>{en ? rank.en : rank.vi}</span>
+              <span><strong>{ex?.followers.length ?? 0}</strong> {en ? "followers" : "người theo dõi"}</span>
+              <span><strong>{ex?.following.length ?? 0}</strong> {en ? "following" : "đang theo dõi"}</span>
+            </div>
           </div>
         </div>
         <div className="flex gap-2">
@@ -112,6 +174,17 @@ function Profile() {
           </Button>
         </div>
       </header>
+      {cropping && (
+        <PhotoCropper
+          src={cropping.src}
+          aspect={cropping.kind === "avatar" ? 1 : 3}
+          title={cropping.kind === "avatar" ? (en ? "Crop profile photo" : "Cắt ảnh đại diện") : (en ? "Crop cover photo" : "Cắt ảnh bìa")}
+          saveLabel={en ? "Save photo" : "Lưu ảnh"}
+          busy={upload.isPending}
+          onCancel={() => setCropping(null)}
+          onSave={(blob) => upload.mutate({ kind: cropping.kind, blob })}
+        />
+      )}
       {edit && (
         <form
           className="form-panel mb-6"
@@ -141,6 +214,16 @@ function Profile() {
                 required
               />
             </div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="profile-handle">{en ? "Unique @username" : "@tên người dùng"}</label>
+              <Input id="profile-handle" name="handle" defaultValue={profile.handle} minLength={3} maxLength={30} pattern="[a-zA-Z0-9_.]{3,30}" required />
+            </div>
+            <label className="privacy-toggle">
+              <input type="checkbox" name="is_private" defaultChecked={profile.is_private} />
+              <span>{en ? "Private profile — hide my followers and following lists" : "Hồ sơ riêng tư — ẩn danh sách theo dõi"}</span>
+            </label>
           </div>
           <div className="field">
             <label htmlFor="bio">{t.bio}</label>
@@ -188,6 +271,12 @@ function Profile() {
           >
             {t.favorites}
           </Button>
+          <Button variant={tab === "saved" ? "secondary" : "ghost"} onClick={() => setTab("saved")}>
+            {en ? "Saved" : "Đã lưu"}
+          </Button>
+          <Button variant={tab === "people" ? "secondary" : "ghost"} onClick={() => setTab("people")}>
+            {en ? "Followers" : "Theo dõi"}
+          </Button>
           {isAdmin && (
             <Button asChild variant="outline">
               <Link to="/admin">
@@ -197,7 +286,31 @@ function Profile() {
             </Button>
           )}
         </div>
-        {tab === "posts" ? (
+        {tab === "saved" ? (
+          ex?.savedPosts.length ? (
+            ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)
+          ) : (
+            <p className="muted-note py-8">{en ? "Bookmark community posts to find them here." : "Lưu bài viết cộng đồng để xem lại tại đây."}</p>
+          )
+        ) : tab === "people" ? (
+          <div className="people-grid">
+            {(["followers", "following"] as const).map((k) => (
+              <div key={k} className="form-panel">
+                <h3>{k === "followers" ? (en ? "Followers" : "Người theo dõi") : (en ? "Following" : "Đang theo dõi")}</h3>
+                {(ex?.[k] ?? []).length ? (
+                  ex?.[k].map((p) => (
+                    <div key={p.id} className="person-row">
+                      <Avatar name={p.username} />
+                      <span className="min-w-0"><strong>{p.username}</strong> <em className="handle">@{p.handle}</em></span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="muted-note">{en ? "No one yet." : "Chưa có ai."}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : tab === "posts" ? (
           posts.length ? (
             posts.map((p) => <MomentCard key={p.id} moment={p} />)
           ) : (
