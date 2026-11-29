@@ -135,6 +135,7 @@ export type Database = {
           id: string
           image_key: string
           is_demo: boolean
+          is_published: boolean
           latitude: number | null
           longitude: number | null
           name: string
@@ -155,6 +156,7 @@ export type Database = {
           id?: string
           image_key?: string
           is_demo?: boolean
+          is_published?: boolean
           latitude?: number | null
           longitude?: number | null
           name: string
@@ -175,6 +177,7 @@ export type Database = {
           id?: string
           image_key?: string
           is_demo?: boolean
+          is_published?: boolean
           latitude?: number | null
           longitude?: number | null
           name?: string

@@ -145,6 +145,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
         </div>
       </div>
       <MomentMedia
+        postId={moment.id}
         path={moment.media_path}
         type={moment.media_type}
         alt={moment.business_name || "Mekong moment"}

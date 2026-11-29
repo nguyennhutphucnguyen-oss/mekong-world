@@ -14,3 +14,8 @@
 - [ ] Activate Pi SDK/domain validation (requires official validation key and public URL).
 
 Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
+
+## Selected security fixes
+- [ ] Scope profile and destination visibility; restrict direct storage reads to owners.
+- [ ] Verify approved public media, owner pending media and moderator previews.
+- [ ] Mark only the four selected findings fixed.

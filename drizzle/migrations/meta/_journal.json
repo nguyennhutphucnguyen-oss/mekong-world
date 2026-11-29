@@ -29,6 +29,13 @@
       "when": 1795973118209,
       "tag": "0003_pending_media_moderator_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795973472685,
+      "tag": "0004_scope_selected_public_reads",
+      "breakpoints": true
     }
   ]
 }

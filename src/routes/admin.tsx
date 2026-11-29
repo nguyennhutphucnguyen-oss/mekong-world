@@ -163,6 +163,7 @@ function Admin() {
               </small>
               <div className="admin-media">
                 <MomentMedia
+                  postId={post.id}
                   path={post.media_path}
                   type={post.media_type}
                   alt={post.business_name || "Moment awaiting review"}

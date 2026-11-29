@@ -1,37 +1,49 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getPublishedMomentMedia, getMemberMomentMedia } from "@/lib/mekong/media.functions";
 import { useMekong } from "./context";
 export function MomentMedia({
   path,
+  postId,
   type,
   alt,
 }: {
   path: string | null;
+  postId: string;
   type: string | null;
   alt: string;
 }) {
-  const { t, language } = useMekong();
+  const { t, language, user, ready } = useMekong();
+  const publicMedia = useServerFn(getPublishedMomentMedia);
+  const memberMedia = useServerFn(getMemberMomentMedia);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!path) return;
+    if (!path || !ready) return;
+    setUrl(null);
+    setFailed(false);
     let active = true;
     async function load() {
-      const { data, error } = await supabase.storage
-        .from("community-media")
-        .createSignedUrl(path ?? "", 3600);
-      if (active) {
-        setUrl(data?.signedUrl ?? null);
-        setFailed(!!error);
+      try {
+        const signedUrl = await (user ? memberMedia : publicMedia)({ data: { postId } });
+        if (active) {
+          setUrl(signedUrl);
+          setFailed(false);
+        }
+      } catch {
+        if (active) {
+          setUrl(null);
+          setFailed(true);
+        }
       }
     }
     load();
-    const timer = setInterval(load, 50 * 60 * 1000);
+    const timer = setInterval(load, 4 * 60 * 1000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [path]);
+  }, [path, postId, user?.id, ready, publicMedia, memberMedia]);
   if (!path) return null;
   if (failed)
     return (
