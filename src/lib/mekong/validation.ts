@@ -1,7 +1,45 @@
-import { z } from 'zod';
-export const momentSchema = z.object({body:z.string().trim().min(10).max(3000),business_name:z.string().trim().max(120),food_name:z.string().trim().max(120),address:z.string().trim().max(300),rating:z.number().int().min(1).max(5).nullable(),price_vnd:z.number().int().min(0).max(2147483647).nullable(),visit_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable(),media_path:z.string().max(300).nullable(),media_type:z.enum(['image','video']).nullable(),place_id:z.uuid().nullable(),language:z.enum(['en','vi']),evidence:z.literal(true)});
-export const profileSchema = z.object({username:z.string().trim().min(1).max(60),country:z.string().trim().min(1).max(100),bio:z.string().trim().max(500),language:z.enum(['en','vi'])});
-export const commentSchema = z.object({post_id:z.uuid(),body:z.string().trim().min(1).max(1000),parent_id:z.uuid().nullable()});
+import { z } from "zod";
+export const momentSchema = z.object({
+  body: z.string().trim().min(10).max(3000),
+  business_name: z.string().trim().max(120),
+  food_name: z.string().trim().max(120),
+  address: z.string().trim().max(300),
+  rating: z.number().int().min(1).max(5).nullable(),
+  price_vnd: z.number().int().min(0).max(2147483647).nullable(),
+  visit_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
+  latitude: z.number().min(-90).max(90).nullable(),
+  longitude: z.number().min(-180).max(180).nullable(),
+  media_path: z.string().max(300).nullable(),
+  media_type: z.enum(["image", "video"]).nullable(),
+  place_id: z.uuid().nullable(),
+  language: z.enum(["en", "vi"]),
+  evidence: z.literal(true),
+});
+export const profileSchema = z.object({
+  username: z.string().trim().min(1).max(60),
+  country: z.string().trim().min(1).max(100),
+  bio: z.string().trim().max(500),
+  language: z.enum(["en", "vi"]),
+});
+export const commentSchema = z.object({
+  post_id: z.uuid(),
+  body: z.string().trim().min(1).max(1000),
+  parent_id: z.uuid().nullable(),
+});
 export const CONTRIBUTION_POINTS = 10;
-export function passportSummary(posts: {status:string; place_id:string|null}[]) { const published=posts.filter(p=>p.status==='published');return {points:published.length*CONTRIBUTION_POINTS,stamps:new Set(published.map(p=>p.place_id).filter(Boolean)).size}; }
-export const FEATURES={payments:false,advertising:false,vouchers:false,piAuthentication:false} as const;
+export function passportSummary(posts: { status: string; place_id: string | null }[]) {
+  const published = posts.filter((p) => p.status === "published");
+  return {
+    points: published.length * CONTRIBUTION_POINTS,
+    stamps: new Set(published.map((p) => p.place_id).filter(Boolean)).size,
+  };
+}
+export const FEATURES = {
+  payments: false,
+  advertising: false,
+  vouchers: false,
+  piAuthentication: false,
+} as const;

@@ -1,10 +1,16 @@
 # MEKONG WORLD MVP
-- [ ] Bilingual home, explore, community, create-post and profile navigation.
-- [ ] Cloud accounts and saved profiles (confirmed by user).
-- [ ] Persistent photo/video moments, ratings, comments, likes and favorites.
-- [ ] Place discovery and interactive map.
-- [ ] Secure moderation dashboard and profile editing.
-- [ ] Passport contribution summary and community/legal policies.
-- [ ] Verify desktop/mobile and signed-in contribution flow.
-- [ ] Document manual Pi setup and progressive modules.
-- [ ] Assign owner access to the confirmed email after verified account creation.
+- [x] Bilingual home, explore, community, create-post and profile navigation.
+- [x] Cloud accounts and saved profiles (confirmed by user).
+- [x] Persistent photo/video moments, ratings, comments, likes and favorites.
+- [x] Place discovery and interactive map.
+- [x] Secure moderation dashboard and profile editing.
+- [x] Passport contribution summary and community/legal policies.
+- [x] Verify desktop/mobile and signed-in contribution flow.
+- [x] Document manual Pi setup and progressive modules.
+- [x] Assign owner access to the confirmed email after verified account creation.
+
+## External steps
+- [ ] Publish HTTPS and connect GitHub (owner-controlled actions).
+- [ ] Activate Pi SDK/domain validation (requires official validation key and public URL).
+
+Progressive modules outside this MVP are listed in IMPLEMENTATION.md.

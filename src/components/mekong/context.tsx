@@ -1,15 +1,98 @@
-import { createContext,useContext,useEffect,useState,type ReactNode } from 'react';
-import { useQuery,useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
-import type { User } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
-import { words,type Language } from '@/lib/mekong/content';
-const Context=createContext<{language:Language;setLanguage:(l:Language)=>void;t:typeof words.en;user:User|null;ready:boolean}>({language:'en',setLanguage:()=>{},t:words.en,user:null,ready:false});
-export function MekongProvider({children}:{children:ReactNode}){
- const [language,setLang]=useState<Language>('en');const [user,setUser]=useState<User|null>(null);const [ready,setReady]=useState(false);const client=useQueryClient();const router=useRouter();
- useEffect(()=>{const stored=localStorage.getItem('mekong-language');if(stored==='vi')setLang('vi');let active=true;const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='USER_UPDATED'){setUser(session?.user??null);setReady(true);}if(event==='SIGNED_IN'||event==='USER_UPDATED'){client.invalidateQueries();router.invalidate();}if(event==='SIGNED_OUT'){client.removeQueries({queryKey:['private']});router.invalidate();}});supabase.auth.getUser().then(({data})=>{if(active){setUser(data.user);setReady(true);}});return()=>{active=false;subscription.unsubscribe();};},[client,router]);
- function setLanguage(l:Language){setLang(l);localStorage.setItem('mekong-language',l);}
- return <Context.Provider value={{language,setLanguage,t:words[language],user,ready}}>{children}</Context.Provider>;
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { words, type Language } from "@/lib/mekong/content";
+const Context = createContext<{
+  language: Language;
+  setLanguage: (l: Language) => void;
+  t: typeof words.en;
+  user: User | null;
+  ready: boolean;
+}>({ language: "en", setLanguage: () => {}, t: words.en, user: null, ready: false });
+export function MekongProvider({ children }: { children: ReactNode }) {
+  const [language, setLang] = useState<Language>("en");
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  const client = useQueryClient();
+  const router = useRouter();
+  useEffect(() => {
+    const stored = localStorage.getItem("mekong-language");
+    if (stored === "vi") setLang("vi");
+    let active = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "USER_UPDATED"
+      ) {
+        setUser(session?.user ?? null);
+        setReady(true);
+      }
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        client.invalidateQueries();
+        router.invalidate();
+      }
+      if (event === "SIGNED_OUT") {
+        client.removeQueries({ queryKey: ["private"] });
+        router.invalidate();
+      }
+    });
+    supabase.auth.getUser().then(({ data }) => {
+      if (active) {
+        setUser(data.user);
+        setReady(true);
+      }
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [client, router]);
+  function setLanguage(l: Language) {
+    setLang(l);
+    localStorage.setItem("mekong-language", l);
+  }
+  return (
+    <Context.Provider value={{ language, setLanguage, t: words[language], user, ready }}>
+      {children}
+    </Context.Provider>
+  );
 }
-export const useMekong=()=>useContext(Context);
-export function usePrivateData(){const {user}=useMekong();return useQuery({queryKey:['private',user?.id],enabled:!!user,queryFn:async()=>{if(!user)throw new Error('Sign in required');const [profile,posts,favorites,role]=await Promise.all([supabase.from('profiles').select('*').eq('id',user.id).single(),supabase.from('posts').select('*, profiles(username, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, profiles(username))').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100),supabase.from('favorites').select('place_id').eq('user_id',user.id).limit(100),supabase.rpc('has_role',{_user_id:user.id,_role:'admin'})]);if(profile.error)throw new Error(profile.error.message);if(posts.error)throw new Error(posts.error.message);if(favorites.error)throw new Error(favorites.error.message);return {profile:profile.data,posts:posts.data,favorites:favorites.data,isAdmin:role.data===true};}});}
+export const useMekong = () => useContext(Context);
+export function usePrivateData() {
+  const { user } = useMekong();
+  return useQuery({
+    queryKey: ["private", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) throw new Error("Sign in required");
+      const [profile, posts, favorites, role] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase
+          .from("posts")
+          .select(
+            "*, profiles!posts_user_id_fkey(username, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, profiles!comments_user_id_fkey(username))",
+          )
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        supabase.from("favorites").select("place_id").eq("user_id", user.id).limit(100),
+        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+      ]);
+      if (profile.error) throw new Error(profile.error.message);
+      if (posts.error) throw new Error(posts.error.message);
+      if (favorites.error) throw new Error(favorites.error.message);
+      return {
+        profile: profile.data,
+        posts: posts.data,
+        favorites: favorites.data,
+        isAdmin: role.data === true,
+      };
+    },
+  });
+}

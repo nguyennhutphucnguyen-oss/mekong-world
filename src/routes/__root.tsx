@@ -85,16 +85,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "MEKONG WORLD" },
-      { name: "description", content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta." },
+      {
+        name: "description",
+        content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta.",
+      },
       { name: "author", content: "MEKONG WORLD" },
       { property: "og:title", content: "MEKONG WORLD" },
-      { property: "og:description", content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta." },
+      {
+        property: "og:description",
+        content: "Local Stories. Global Connections. Discover Vietnam’s Mekong Delta.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      
     ],
     links: [
-      {rel:"stylesheet",href:"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap"},
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -128,7 +136,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <MekongProvider><Header /><main><Outlet /></main><Footer /><Toaster /></MekongProvider>
+      <MekongProvider>
+        <Header />
+        <main>
+          <Outlet />
+        </main>
+        <Footer />
+        <Toaster />
+      </MekongProvider>
     </QueryClientProvider>
   );
 }

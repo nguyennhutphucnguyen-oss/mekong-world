@@ -1,0 +1,3 @@
+DROP POLICY media_read ON storage.objects;
+CREATE POLICY media_public_read ON storage.objects FOR SELECT TO anon USING(bucket_id='community-media' AND EXISTS(SELECT 1 FROM public.posts WHERE media_path=name AND status='published'));
+CREATE POLICY media_member_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='community-media' AND (owner_id=(select auth.uid())::text OR (select public.has_role((select auth.uid()),'admin')) OR EXISTS(SELECT 1 FROM public.posts WHERE media_path=name AND status='published')));

@@ -15,6 +15,20 @@
       "when": 1795972326591,
       "tag": "0001_verified_owner_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795972979814,
+      "tag": "0002_restrict_lifecycle_function_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795973118209,
+      "tag": "0003_pending_media_moderator_access",
+      "breakpoints": true
     }
   ]
 }

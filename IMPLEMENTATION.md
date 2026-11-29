@@ -5,7 +5,7 @@
 - Cloud email/password, Google and Lovable sign-in; email confirmation kept on.
 - Profiles, photo/video moments, optional 1–5 ratings, VND prices, visit details and coordinates.
 - Private media storage; approved moments shared with expiring signed URLs.
-- Pending moderation, owner read-back, comments/replies, likes, favorites, sharing and reports.
+- Pending moderation, owner read-back and deletion including uploaded media, comments/replies, likes, favorites, sharing and reports.
 - Secure role-based owner moderation, report resolution, destination detail editing and member directory.
 - Passport summary from published contributions: 10 non-monetary points per published moment, distinct reviewed destinations as stamps.
 - OSM map shows only stored coordinates. Demo collections intentionally have no unverified map pins.
@@ -32,3 +32,6 @@ The specified owner email receives an admin role only after email confirmation. 
 
 ## Source and deployment
 Changes are saved in the project repository. GitHub linking and public publication are user-controlled Lovable actions; neither is claimed complete automatically.
+
+## Verification
+Desktop and 390px phone discovery rendered without overflow or browser errors. A temporary account verified profile edits, photo/5-star/VND review persistence after reload, approval, media previews, likes, comments/replies, favorite storage, report resolution and owner deletion. Non-admin access was denied. Test content/media and temporary admin privileges were removed. Eight targeted tests passed. Pi and external OAuth round trips were not exercised.
