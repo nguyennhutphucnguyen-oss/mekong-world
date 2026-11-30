@@ -35,6 +35,7 @@ import { Route as InsightsIdRouteImport } from './routes/insights.$id'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
 import { Route as WorldCountryRouteImport } from './routes/world_.$country'
 import { Route as WorldComposeRouteImport } from './routes/world_.compose'
+import { Route as ApiPublicJobsRefreshKnowledgeRouteImport } from './routes/api/public/jobs/refresh-knowledge'
 import { Route as ApiPublicJobsRefreshRatesRouteImport } from './routes/api/public/jobs/refresh-rates'
 import { Route as ApiPublicJobsRefreshSafetyRouteImport } from './routes/api/public/jobs/refresh-safety'
 
@@ -168,6 +169,12 @@ const WorldComposeRoute = WorldComposeRouteImport.update({
   path: '/world/compose',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsRefreshKnowledgeRoute =
+  ApiPublicJobsRefreshKnowledgeRouteImport.update({
+    id: '/api/public/jobs/refresh-knowledge',
+    path: '/api/public/jobs/refresh-knowledge',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsRefreshRatesRoute =
   ApiPublicJobsRefreshRatesRouteImport.update({
     id: '/api/public/jobs/refresh-rates',
@@ -208,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/places/$id': typeof PlacesIdRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
+  '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
   '/api/public/jobs/refresh-safety': typeof ApiPublicJobsRefreshSafetyRoute
 }
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/places/$id': typeof PlacesIdRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
+  '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
   '/api/public/jobs/refresh-safety': typeof ApiPublicJobsRefreshSafetyRoute
 }
@@ -269,6 +278,7 @@ export interface FileRoutesById {
   '/places/$id': typeof PlacesIdRoute
   '/world_/$country': typeof WorldCountryRoute
   '/world_/compose': typeof WorldComposeRoute
+  '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
   '/api/public/jobs/refresh-safety': typeof ApiPublicJobsRefreshSafetyRoute
 }
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/world/$country'
     | '/world/compose'
+    | '/api/public/jobs/refresh-knowledge'
     | '/api/public/jobs/refresh-rates'
     | '/api/public/jobs/refresh-safety'
   fileRoutesByTo: FileRoutesByTo
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/world/$country'
     | '/world/compose'
+    | '/api/public/jobs/refresh-knowledge'
     | '/api/public/jobs/refresh-rates'
     | '/api/public/jobs/refresh-safety'
   id:
@@ -361,6 +373,7 @@ export interface FileRouteTypes {
     | '/places/$id'
     | '/world_/$country'
     | '/world_/compose'
+    | '/api/public/jobs/refresh-knowledge'
     | '/api/public/jobs/refresh-rates'
     | '/api/public/jobs/refresh-safety'
   fileRoutesById: FileRoutesById
@@ -392,6 +405,7 @@ export interface RootRouteChildren {
   PlacesIdRoute: typeof PlacesIdRoute
   WorldCountryRoute: typeof WorldCountryRoute
   WorldComposeRoute: typeof WorldComposeRoute
+  ApiPublicJobsRefreshKnowledgeRoute: typeof ApiPublicJobsRefreshKnowledgeRoute
   ApiPublicJobsRefreshRatesRoute: typeof ApiPublicJobsRefreshRatesRoute
   ApiPublicJobsRefreshSafetyRoute: typeof ApiPublicJobsRefreshSafetyRoute
 }
@@ -580,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldComposeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/refresh-knowledge': {
+      id: '/api/public/jobs/refresh-knowledge'
+      path: '/api/public/jobs/refresh-knowledge'
+      fullPath: '/api/public/jobs/refresh-knowledge'
+      preLoaderRoute: typeof ApiPublicJobsRefreshKnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/refresh-rates': {
       id: '/api/public/jobs/refresh-rates'
       path: '/api/public/jobs/refresh-rates'
@@ -624,6 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlacesIdRoute: PlacesIdRoute,
   WorldCountryRoute: WorldCountryRoute,
   WorldComposeRoute: WorldComposeRoute,
+  ApiPublicJobsRefreshKnowledgeRoute: ApiPublicJobsRefreshKnowledgeRoute,
   ApiPublicJobsRefreshRatesRoute: ApiPublicJobsRefreshRatesRoute,
   ApiPublicJobsRefreshSafetyRoute: ApiPublicJobsRefreshSafetyRoute,
 }

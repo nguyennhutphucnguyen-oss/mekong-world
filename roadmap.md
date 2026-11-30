@@ -201,3 +201,12 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Preserve geography/Mystery, author-only privacy, informed reuse and unique original paths/counts; block Founder earnings.
 - [x] Exercise real isolated photo/video moderation/playback, distribution, comments/saves, privacy/restoration/deletion and non-author access; 328 tests and rollback Founder check passed, no publication.
 - [ ] Positive genuine geotagged-original preservation check: no original with genuine GPS metadata was available; implementation and capture guards are present, limitations documented in TASK17B3-REPORT.md.
+
+## Global Knowledge root-cause fix
+- [x] Licensed entity-matched images and existing guide photo cards.
+- [x] Language/version-aware guide sections with honest fallback.
+- [x] Current currencies, canonical deduplication, efficient source batches and last-good cache.
+- [x] Resumable basic coverage/enrichment and authenticated callback verified.
+- [ ] Automatic hourly delivery remains unverified: no scheduled refresh receipt observed; managed schedule is configured.
+- [x] Live continent/browser evidence, coverage/timing/error report.
+- [ ] Full 249-country enrichment, all-language translation quality and 99% independent factual accuracy remain unverified; provider coverage and independent review required.

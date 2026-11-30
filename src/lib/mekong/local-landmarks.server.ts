@@ -1,4 +1,5 @@
-import { allowedCoverLicense, type CoverTier } from "./cover-selection";
+import { eligibleKnowledgeImage } from "./knowledge-quality";
+import { type CoverTier } from "./cover-selection";
 export type LandmarkCover = { id: string; kind: "landmark"; label: string; author: string; url: string; source: string; license: string; licenseUrl: string; tier: CoverTier };
 const UA = "MEKONG-WORLD/1.0 (nguyennhutphucnguyen@gmail.com)";
 const EXCLUDED = ["Q1248784", "Q644371", "Q695850", "Q18691599", "Q15284", "Q2198484", "Q5"]; // airports, air bases, municipalities, humans
@@ -15,15 +16,15 @@ async function nearbyItems(lat: number, lon: number, km: number) {
   const d = await getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`);
   return (d.results?.bindings ?? []).map((b: any) => ({ item: String(b.item.value), label: String(b.vi?.value ?? b.en?.value ?? ""), file: decodeURIComponent(String(b.img.value).split("/").pop() ?? ""), dist: Number(b.dist.value) }));
 }
-export async function licensed(files: string[]) {
+export async function licensed(files: string[], mode: "hero" | "documentary" = "hero") {
   if (!files.length) return new Map<string, { url: string; author: string; license: string; licenseUrl: string; source: string }>();
   const titles = files.map(f => `File:${f}`).join("|");
-  const d = await getJson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName|LicenseUrl|Artist&titles=${encodeURIComponent(titles)}`);
+  const d = await getJson(`https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url|extmetadata|size|mime&iiurlwidth=1600&iiextmetadatafilter=LicenseShortName|LicenseUrl|Artist|Restrictions&titles=${encodeURIComponent(titles)}`);
   const out = new Map<string, { url: string; author: string; license: string; licenseUrl: string; source: string }>();
   for (const p of d.query?.pages ?? []) {
     const i = p.imageinfo?.[0]; const m = i?.extmetadata ?? {};
     const license = String(m.LicenseShortName?.value ?? "");
-    if (!i || i.mime !== "image/jpeg" || i.width < 1000 || i.width < i.height || !allowedCoverLicense(license)) continue;
+    if (!i || !eligibleKnowledgeImage({ mime: String(i.mime), width: Number(i.width), height: Number(i.height), license }, mode === "hero")) continue;
     const author = String(m.Artist?.value ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 120) || "Wikimedia Commons contributor";
     out.set(String(p.title).replace(/^File:/, "").replace(/_/g, " "), { url: i.thumburl ?? i.url, author, license, licenseUrl: String(m.LicenseUrl?.value ?? i.descriptionurl), source: i.descriptionurl });
   }

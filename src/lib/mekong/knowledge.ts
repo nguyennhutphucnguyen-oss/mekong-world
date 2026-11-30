@@ -6,17 +6,17 @@ export const CARE_TOPICS = ["visa", "transport", "weather", "accommodation", "cu
 export type CareTopic = typeof CARE_TOPICS[number];
 export const sourceSchema = z.object({ name: z.string(), url: z.string(), license: z.string() });
 export const textBlockSchema = z.object({ heading: z.string(), text: z.string(), source: sourceSchema });
-export const photoSchema = z.object({ url: z.string(), label: z.string(), author: z.string(), license: z.string(), licenseUrl: z.string(), source: z.string() });
+export const photoSchema = z.object({ url: z.string(), label: z.string(), author: z.string(), license: z.string(), licenseUrl: z.string(), source: z.string(), entity_id: z.string().optional(), role: z.enum(["hero", "documentary"]).optional() });
 export const referencePlaceSchema = z.object({
   id: z.string().regex(/^(Q\d+|osm:[nwr]\d+)$/), name: z.string(), kind: z.enum(["restaurant", "cafe", "hotel", "attraction", "heritage", "nature", "museum"]),
   latitude: z.number(), longitude: z.number(), distance_km: z.number().nullable(), image: z.string().nullable(), source_url: z.string(),
 });
 export type ReferencePlace = z.infer<typeof referencePlaceSchema>;
 export const countryGuideSchema = z.object({
-  country: z.string(), checked_at: z.string(),
+  country: z.string(), checked_at: z.string(), version: z.string().default("legacy"), language: z.string().default("en"), translation_status: z.enum(["original", "localized", "ai", "unavailable"]).default("original"),
   facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
   sections: z.record(z.string(), z.array(textBlockSchema)),
-  heritage: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })),
+  heritage: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), unesco_url: z.string().optional() })),
   attractions: z.array(referencePlaceSchema), photos: z.array(photoSchema), unavailable: z.array(z.string()),
   // Wikidata (CC0) entities; each links to its source item. Defaults keep older cached guides valid.
   cities: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), latitude: z.number(), longitude: z.number(), population: z.number().nullable() })).default([]),
