@@ -610,7 +610,10 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          metadata: Json
           reason: string
+          reward_key: string | null
+          reward_type: string
           source_id: string | null
           user_id: string
         }
@@ -619,7 +622,10 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          metadata?: Json
           reason: string
+          reward_key?: string | null
+          reward_type?: string
           source_id?: string | null
           user_id: string
         }
@@ -628,7 +634,10 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          metadata?: Json
           reason?: string
+          reward_key?: string | null
+          reward_type?: string
           source_id?: string | null
           user_id?: string
         }
@@ -1095,6 +1104,53 @@ export type Database = {
         }
         Relationships: []
       }
+      redemption_requests: {
+        Row: {
+          created_at: string
+          id: string
+          points: number
+          points_per_pi: number
+          reason: string
+          reference_pi: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          points: number
+          points_per_pi: number
+          reason?: string
+          reference_pi: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          points?: number
+          points_per_pi?: number
+          reason?: string
+          reference_pi?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redemption_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           comment_id: string | null
@@ -1140,6 +1196,113 @@ export type Database = {
           },
           {
             foreignKeyName: "reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_budget_entries: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          planned_pi: number
+          previous_pi: number
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          planned_pi: number
+          previous_pi: number
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          planned_pi?: number
+          previous_pi?: number
+          reason?: string
+        }
+        Relationships: []
+      }
+      reward_settings: {
+        Row: {
+          id: string
+          payouts_enabled: boolean
+          planned_budget_pi: number
+          points_per_pi: number
+          posting_points: number
+          redemption_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          payouts_enabled?: boolean
+          planned_budget_pi?: number
+          points_per_pi?: number
+          posting_points?: number
+          redemption_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          payouts_enabled?: boolean
+          planned_budget_pi?: number
+          points_per_pi?: number
+          posting_points?: number
+          redemption_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reward_share_claims: {
+        Row: {
+          created_at: string
+          evidence_url: string
+          id: string
+          note: string
+          post_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          evidence_url: string
+          id?: string
+          note?: string
+          post_id: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          evidence_url?: string
+          id?: string
+          note?: string
+          post_id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_share_claims_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1208,6 +1371,16 @@ export type Database = {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
       }
+      append_interaction_reward: {
+        Args: {
+          _key: string
+          _metadata: Json
+          _post: string
+          _type: string
+          _user: string
+        }
+        Returns: boolean
+      }
       award_passport_badge: {
         Args: {
           _badge: string
@@ -1224,6 +1397,15 @@ export type Database = {
       }
       configure_passport_ranks: {
         Args: { _ranks: Json; _reason: string }
+        Returns: boolean
+      }
+      configure_rewards: {
+        Args: {
+          _budget: number
+          _posting: number
+          _rate: number
+          _reason: string
+        }
         Returns: boolean
       }
       feedback_payload_valid: {
@@ -1322,6 +1504,7 @@ export type Database = {
         Args: { _id: string; _revision: number; _state: string; _user: string }
         Returns: boolean
       }
+      request_redemption: { Args: { _points: number }; Returns: string }
       review_business_claim: {
         Args: { _approve: boolean; _id: string; _note: string }
         Returns: boolean
@@ -1336,9 +1519,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      review_reward_share: {
+        Args: { _approve: boolean; _id: string; _reason: string }
+        Returns: boolean
+      }
+      reward_reference: { Args: never; Returns: Json }
+      reward_summary: { Args: never; Returns: Json }
       save_business_payment_methods: {
         Args: { _methods: string[]; _note: string; _place: string }
         Returns: boolean
+      }
+      set_reward_like: {
+        Args: { _liked: boolean; _post: string }
+        Returns: boolean
+      }
+      submit_reward_share: {
+        Args: { _note: string; _post: string; _url: string }
+        Returns: string
       }
     }
     Enums: {

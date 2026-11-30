@@ -133,7 +133,7 @@ export const adminModules = [
     vi: "Điểm đóng góp",
     group: "rewards",
     icon: Coins,
-    status: "readonly",
+    status: "live",
   },
   {
     id: "pi",

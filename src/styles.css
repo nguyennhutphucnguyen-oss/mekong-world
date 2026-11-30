@@ -2463,3 +2463,36 @@ select {
   .forum-country-title>span { font-size:28px; }
   .home-world-link { flex-direction:column; align-items:flex-start; }
 }
+
+/* Shared Points and Passport management, using existing emerald/gold tokens. */
+.reward-topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+.reward-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; flex: 1; }
+.reward-totals > div { display: grid; gap: 3px; min-width: 0; }
+.reward-totals strong { font-size: 28px; color: var(--primary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.reward-totals span { font-size: 12px; color: var(--muted-foreground); }
+.reward-settings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.reward-rule-strip { display: flex; flex-wrap: wrap; gap: 12px 24px; padding-block: 16px; border-block: 1px solid var(--border); }
+.reward-rule-strip span { color: var(--muted-foreground); font-size: 13px; }
+.reward-rule-strip strong { color: var(--primary); margin-left: 8px; }
+.reward-history { display: grid; gap: 0; }
+.reward-history > li { padding: 18px 0; border-bottom: 1px solid var(--border); min-width: 0; overflow-wrap: anywhere; }
+.reward-record-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.reward-record-head > div { flex: 1; min-width: 0; }
+.reward-record-head small, .reward-history > li > small { display: block; color: var(--muted-foreground); margin-top: 4px; font-size: 12px; }
+.reward-transaction-details { margin-top: 12px; display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 6px 12px; font-size: 12px; }
+.reward-transaction-details dt { color: var(--muted-foreground); }
+.reward-transaction-details dd { overflow-wrap: anywhere; }
+.reward-reference { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-block: 20px; border-block: 1px solid var(--border); }
+.reward-reference > div:first-child { flex: 1; min-width: 220px; }
+.reward-reference h2 { font-size: 18px; margin-bottom: 8px; }
+.reward-reference strong { color: var(--primary); font-size: 22px; }
+.reward-reference > div:nth-child(2) { display: grid; justify-items: start; }
+.reward-reference > small { width: 100%; color: var(--muted-foreground); }
+.reward-dialog { max-width: min(32rem,calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 8px; }
+.badge-management { padding-block: 20px; border-bottom: 1px solid var(--border); display: grid; gap: 12px; }
+.badge-management h3 { font-size: 17px; }
+.badge-management > button { justify-self: start; }
+.badge-award-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.badge-award-controls > button, .badge-award-controls > p { grid-column: 1/-1; justify-self: start; }
+.badge-award-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media(max-width:640px) { .reward-settings-grid, .badge-award-controls { grid-template-columns: minmax(0,1fr); } .reward-totals { gap: 12px; } .reward-totals strong { font-size: 22px; } .reward-topline { align-items: start; } .reward-transaction-details { grid-template-columns: minmax(0,1fr); } .badge-management > .flex { flex-wrap: wrap; } }

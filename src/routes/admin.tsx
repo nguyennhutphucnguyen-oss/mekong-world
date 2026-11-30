@@ -25,9 +25,9 @@ import { AdminMediaTrust } from "@/components/mekong/admin-media-trust";
 import { AdminPlaces } from "@/components/mekong/admin-places";
 import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
 import { AdminPassport } from "@/components/mekong/admin-passport";
+import { AdminRewards } from "@/components/mekong/admin-rewards";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
 import { getAdminOverview } from "@/lib/mekong/admin.functions";
-import { CONTRIBUTION_POINTS } from "@/lib/mekong/validation";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/admin")({
   head: () =>
@@ -463,36 +463,7 @@ function Admin() {
               </>
             )}
             {module === "passport" && <AdminPassport en={en} isFounder={data.isFounder} />}
-            {module === "points" && (
-              <section className="founder-section">
-                <h2>{en ? "Contribution points" : "Điểm đóng góp"}</h2>
-                <div className="founder-point-total">
-                  <strong>{(data.rewarded * CONTRIBUTION_POINTS).toLocaleString()}</strong>
-                  <span>
-                    {en ? "points across eligible published moments" : "điểm từ khoảnh khắc đã xuất bản đủ điều kiện"}
-                  </span>
-                </div>
-                <dl className="founder-facts">
-                  <div>
-                    <dt>{en ? "Published moments" : "Khoảnh khắc đã xuất bản"}</dt>
-                    <dd>{data.published}</dd>
-                  </div>
-                  <div>
-                    <dt>{en ? "Points per published moment" : "Điểm mỗi khoảnh khắc xuất bản"}</dt>
-                    <dd>{CONTRIBUTION_POINTS}</dd>
-                  </div>
-                  <div>
-                    <dt>{en ? "Cash / Pi conversion" : "Quy đổi tiền / Pi"}</dt>
-                    <dd>{en ? "Not available" : "Không có"}</dd>
-                  </div>
-                </dl>
-                <p className="muted-note mt-5">
-                  {en
-                    ? "Points are non-monetary. Manual adjustments and rewards are not implemented."
-                    : "Điểm không có giá trị tiền. Chưa có điều chỉnh thủ công và phần thưởng."}
-                </p>
-              </section>
-            )}
+            {(module === "points" || module === "pi") && <AdminRewards key={module} en={en} isFounder={data.isFounder} />}
             {module === "languages" && (
               <section className="founder-section">
                 <h2>{en ? "Current languages" : "Ngôn ngữ hiện tại"}</h2>
@@ -508,7 +479,7 @@ function Admin() {
                 </p>
               </section>
             )}
-            {(current.status === "upcoming" || current.status === "disabled") && (
+            {(current.status === "upcoming" || (current.status === "disabled" && module !== "pi")) && (
               <section className="founder-unfinished">
                 <current.icon size={42} />
                 <span className="founder-module-status">{statusLabel(current.status)}</span>

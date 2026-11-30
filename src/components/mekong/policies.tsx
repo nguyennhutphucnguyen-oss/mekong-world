@@ -65,7 +65,7 @@ const content = {
         ],
         [
           "No financial value",
-          "Passport points and badges are non-monetary. They cannot be redeemed or exchanged for Pi or cash. Payments, advertisements, paid vouchers and bookings are disabled. Merchants do not need Pi wallets.",
+          "Passport Points and badges have no cash value. Any Point-to-Pi reference is informational, not a payout promise. Redemption and Pi payouts stay disabled until explicitly authorized, funded and compliant. Payments, advertisements, paid vouchers and bookings are disabled. Merchants do not need Pi wallets.",
         ],
         [
           "Testnet integration",
@@ -87,7 +87,7 @@ const content = {
         ],
         [
           "Không có giá trị tài chính",
-          "Điểm và huy hiệu không có giá trị tiền tệ, không đổi thành Pi hay tiền mặt. Thanh toán, quảng cáo, voucher thương mại và đặt dịch vụ đang tắt. Người bán không cần ví Pi.",
+          "Điểm và huy hiệu không có giá trị tiền mặt. Tham chiếu điểm sang Pi chỉ mang tính thông tin, không cam kết chi trả. Quy đổi và chi trả Pi vẫn tắt cho đến khi được cho phép, tài trợ và tuân thủ quy định. Thanh toán, quảng cáo, voucher thương mại và đặt dịch vụ đang tắt. Người bán không cần ví Pi.",
         ],
         [
           "Tích hợp Testnet",

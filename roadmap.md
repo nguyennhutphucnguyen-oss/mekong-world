@@ -72,3 +72,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Verified-visit stamps, private progress/history and preserved saved/media/feedback views.
 - [x] Founder-configured founding badges with eligibility and audited awards.
 - [x] Focused functional/security tests (signed-in founder flow not exercised); desktop/mobile verification; no payouts or publication.
+
+## Task 10 — Points and Rewards
+- [x] Preserve legacy ledger and add atomic, idempotent interaction rewards and founder-configurable posting rewards.
+- [x] Add private reward transactions, disabled redemption requests, reference rate, budget and founder controls.
+- [x] Complete founder badge configuration/award/revoke controls; keep founding badges inactive.
+- [x] Verify real reward recording, duplicate/self/fraud prevention, privacy and founder authorization; no publication or Task 11.

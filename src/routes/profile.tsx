@@ -20,6 +20,9 @@ import { readAttachments } from "@/lib/mekong/feedback-validation";
 import { Avatar } from "@/components/mekong/avatar";
 import { PhotoCropper } from "@/components/mekong/photo-cropper";
 import { useProfileExtras } from "@/components/mekong/use-profile-extras";
+import { MemberRewards } from "@/components/mekong/member-rewards";
+import { RewardHistory } from "@/components/mekong/reward-history";
+import { AdminPagination } from "@/components/mekong/admin-pagination";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/profile")({
@@ -36,6 +39,7 @@ function Profile() {
   const privateData = usePrivateData();
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const [tab, setTab] = useState("posts");
+  const [historyPage, setHistoryPage] = useState(0);
   const [edit, setEdit] = useState(false);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
@@ -59,7 +63,7 @@ function Profile() {
     onError: (e) => toast.error(e.message),
   });
   const extras = useProfileExtras();
-  const passport = useMyPassport();
+  const passport = useMyPassport(historyPage);
   const identity = usePassportIdentities([user?.id]);
   const photoFn = useServerFn(setProfilePhoto);
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; src: string } | null>(null);
@@ -300,6 +304,9 @@ function Profile() {
           <Button variant={tab === "people" ? "secondary" : "ghost"} onClick={() => setTab("people")}>
             {en ? "Followers" : "Theo dõi"}
           </Button>
+          <Button variant={tab === "rewards" ? "secondary" : "ghost"} onClick={() => setTab("rewards")}>
+            {en ? "Rewards" : "Phần thưởng"}
+          </Button>
           {isAdmin && (
             <Button asChild variant="outline">
               <Link to="/admin">
@@ -309,7 +316,7 @@ function Profile() {
             </Button>
           )}
         </div>
-        {tab === "stamps" ? (
+        {tab === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : tab === "stamps" ? (
           stampPlaces.length ? (
             <div className="stamp-grid">
               {stampPlaces.map((p) => {
@@ -326,15 +333,7 @@ function Profile() {
             <p className="muted-note py-8">{en ? "Stamps appear only after a moderator verifies a firsthand visit with original media." : "Dấu chỉ xuất hiện khi chuyến thăm trực tiếp có ảnh gốc được người kiểm duyệt xác minh."}</p>
           )
         ) : tab === "history" ? (
-          passport.data?.history.length ? (
-            <ul className="point-history">
-              {passport.data.history.map((h) => (
-                <li key={h.id}><span>{h.reason}</span><strong>{h.kind === "earn" ? "+" : "−"}{h.amount}</strong><small>{new Date(h.created_at).toLocaleDateString()}</small></li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted-note py-8">{en ? "Points appear here when eligible contributions are approved. Points are non-monetary." : "Điểm xuất hiện khi đóng góp đủ điều kiện được duyệt. Điểm không có giá trị tiền."}</p>
-          )
+          passport.isPending ? <p aria-busy="true">{t.loading}</p> : passport.isError ? <p role="alert">{passport.error.message}</p> : <><RewardHistory rows={passport.data?.history ?? []} en={en} /><AdminPagination page={historyPage} total={passport.data?.historyTotal ?? 0} onPage={setHistoryPage} pending={passport.isFetching} /></>
         ) : tab === "saved" ? (
           ex?.savedPosts.length ? (
             ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)

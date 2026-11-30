@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { saveBadge, saveRanks } from "@/lib/mekong/passport.functions";
-import { ranksSchema, type PassportRank, type badgeSchema } from "@/lib/mekong/passport";
-import type { z } from "zod";
+import { saveRanks } from "@/lib/mekong/passport.functions";
+import { ranksSchema, type PassportRank, badgeSchema } from "@/lib/mekong/passport";
+import { PassportBadgeEditor } from "./passport-badge-editor";
 const FRAMES = ["explorer", "navigator", "ambassador", "legend"] as const;
 export function AdminPassport({ en, isFounder }: { en: boolean; isFounder: boolean }) {
   const client = useQueryClient();
@@ -19,17 +19,15 @@ export function AdminPassport({ en, isFounder }: { en: boolean; isFounder: boole
         supabase.from("passport_badge_definitions").select("*").order("id"),
         supabase.from("passport_badge_awards").select("id", { count: "exact", head: true }).is("revoked_at", null),
       ]);
-      if (ranks.error) throw new Error(ranks.error.message);
+      if (ranks.error || badges.error || awards.error) throw new Error("Passport management unavailable");
       return { ranks: ranks.data.map((r) => ({ ...r, min: Number(r.min) })) as PassportRank[], badges: badges.data ?? [], awards: awards.count ?? 0 };
     },
   });
   const [draft, setDraft] = useState<PassportRank[] | null>(null);
   const [reason, setReason] = useState("");
   const ranksFn = useServerFn(saveRanks);
-  const badgeFn = useServerFn(saveBadge);
   const done = () => { client.invalidateQueries({ queryKey: ["private"] }); client.invalidateQueries({ queryKey: ["passport-identity"] }); setReason(""); toast.success(en ? "Saved with audit record" : "Đã lưu kèm nhật ký"); };
   const rankSave = useMutation({ mutationFn: (ranks: PassportRank[]) => ranksFn({ data: { ranks, reason } }), onSuccess: () => { setDraft(null); done(); }, onError: (e) => toast.error(e.message) });
-  const badgeSave = useMutation({ mutationFn: (badge: z.infer<typeof badgeSchema>) => badgeFn({ data: { badge, reason } }), onSuccess: done, onError: (e) => toast.error(e.message) });
   if (data.isPending) return <p className="muted-note">{en ? "Loading…" : "Đang tải…"}</p>;
   if (data.isError) return <p role="alert">{data.error.message}</p>;
   const ranks = draft ?? data.data.ranks;
@@ -58,19 +56,7 @@ export function AdminPassport({ en, isFounder }: { en: boolean; isFounder: boole
       <section className="founder-section">
         <h2>{en ? "Founding badges" : "Huy hiệu sáng lập"}</h2>
         <p className="muted-note mb-4">{en ? `Founder-reviewed only. Active awards: ${data.data.awards}. Badges are separate from ranks and Trust labels.` : `Chỉ nhà sáng lập xét duyệt. Đang trao: ${data.data.awards}. Tách biệt với hạng và nhãn tin cậy.`}</p>
-        {data.data.badges.map((b) => (
-          <div key={b.id} className="passport-badge-row">
-            <strong>{en ? b.en : b.vi}</strong>
-            <span className="rank-chip">{b.active ? (en ? "Active" : "Đang bật") : (en ? "Inactive" : "Tắt")}</span>
-            <small className="muted-note">{b.require_business ? (en ? "Requires an approved verified business" : "Cần doanh nghiệp đã xác minh") : (en ? "Member eligibility" : "Điều kiện thành viên")} · {en ? "min lifetime Points" : "điểm tối thiểu"} {Number(b.min_points)}</small>
-            {isFounder && b.active && (
-              <Button size="sm" variant="outline" disabled={reason.trim().length < 10 || badgeSave.isPending}
-                onClick={() => badgeSave.mutate({ id: b.id as "founding_pioneer", en: b.en, vi: b.vi, active: false, min_points: Number(b.min_points), require_business: b.require_business, criteria: b.criteria })}>
-                {en ? "Deactivate" : "Tắt"}
-              </Button>
-            )}
-          </div>
-        ))}
+        {isFounder && data.data.badges.map((b) => <PassportBadgeEditor key={`${b.id}:${b.en}:${b.vi}:${b.criteria}:${b.min_points}:${b.require_business}`} badge={badgeSchema.parse({ ...b, min_points: Number(b.min_points) })} en={en} reason={reason} />)}
       </section>
       {isFounder ? (
         <section className="founder-section">

@@ -152,15 +152,10 @@ export const toggleLike = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
   .inputValidator((input) => z.object({ post_id: z.uuid(), liked: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
-    const result = data.liked
-      ? await context.supabase
-          .from("likes")
-          .delete()
-          .eq("post_id", data.post_id)
-          .eq("user_id", context.userId)
-      : await context.supabase
-          .from("likes")
-          .insert({ post_id: data.post_id, user_id: context.userId });
+    const result = await context.supabase.rpc("set_reward_like", {
+      _post: data.post_id,
+      _liked: !data.liked,
+    });
     if (result.error) throw new Error(result.error.message);
     return true;
   });

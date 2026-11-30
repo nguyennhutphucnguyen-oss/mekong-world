@@ -27,12 +27,14 @@ import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { countryFlag, countryName } from "@/lib/mekong/countries";
 import { PostTrust } from "./trust-indicators";
 import { usePassportIdentities } from "./use-passport";
+import { ShareEvidence } from "./share-evidence";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
   const provenance = readProvenance(moment.photo_provenance);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
   const [comment, setComment] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -88,6 +90,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     client.invalidateQueries({ queryKey: ["gallery"] });
     client.invalidateQueries({ queryKey: ["forum"] });
     client.invalidateQueries({ queryKey: ["private"] });
+    client.invalidateQueries({ queryKey: ["passport-identity"] });
   }
   const like = useMutation({
     mutationFn: () => likeFn({ data: { post_id: moment.id, liked } }),
@@ -131,10 +134,15 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         await navigator.clipboard.writeText(url);
         toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết");
       }
+      if (user && user.id !== moment.user_id)
+        toast(language === "en" ? "Shared links earn Points only after evidence review." : "Chia sẻ chỉ nhận điểm sau xét duyệt minh chứng.", {
+          action: { label: language === "en" ? "Verify share" : "Xác minh", onClick: () => setShareEvidenceOpen(true) },
+        });
     } catch {}
   }
   return (
     <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}`}>
+      {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
       <header className="moment-header">
         <div className="moment-author">
           <Avatar
