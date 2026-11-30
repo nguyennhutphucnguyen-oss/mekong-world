@@ -59,3 +59,13 @@ export const resolvePaymentCorrection = createServerFn({method:"POST"}).middlewa
   const role=await context.supabase.rpc("is_founder"); if(role.data!==true) throw new Error("Founder required");
   const r=await context.supabase.from("payment_corrections").update({resolved:true}).eq("id",data); if(r.error)throw new Error(r.error.message); return true;
 });
+
+export const findFeedbackPlaces = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+.inputValidator(input=>z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().max(300)}).parse(input))
+.handler(async({data,context})=>{
+  const db=context.supabase;
+  const query=(column:"name"|"name_vi"|"address",term:string)=>db.from("places").select("id,name,name_vi,address,city").eq("is_published",true).is("deleted_at",null).ilike(column,`%${term}%`).order("name").limit(20);
+  const rows=await Promise.all([query("name",data.name),query("name_vi",data.name),...(data.address.length>=3?[query("address",data.address)]:[])]);
+  if(rows.some(r=>r.error))throw new Error("Place matches unavailable");
+  return [...new Map(rows.flatMap(r=>r.data??[]).map(p=>[p.id,p])).values()].slice(0,20);
+});

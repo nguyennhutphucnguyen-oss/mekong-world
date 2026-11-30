@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { saveFeedback,getEditableFeedback } from "@/lib/mekong/feedback.functions";
+import { saveFeedback,getEditableFeedback,findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
 import { currencyTotals,readItems, type FeedbackInput } from "@/lib/mekong/feedback-validation";
 import { FIAT_CODES,normalizedPlaceText,originalPrice } from "@/lib/mekong/place-validation";
 import { discoveryQuery } from "@/lib/mekong/queries";
@@ -38,7 +38,10 @@ function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:str
   const [locating,setLocating]=useState(false);
   const [error,setError]=useState("");
   useEffect(()=>{const urls=files.map(f=>URL.createObjectURL(f));setPreviews(urls);return()=>urls.forEach(u=>URL.revokeObjectURL(u));},[files]);
-  const matches=(discovery.data?.places??[]).filter(p=>{const q=normalizedPlaceText(business);return q.length>1&&(normalizedPlaceText(p.name).includes(q)||normalizedPlaceText(p.name_vi).includes(q));}).slice(0,6);
+  const findPlaces=useServerFn(findFeedbackPlaces);
+  const matchedPlaces=useQuery({queryKey:["feedback-place-matches",business.trim(),address.trim()],queryFn:()=>findPlaces({data:{name:business.trim(),address:address.trim()}}),enabled:business.trim().length>=2,staleTime:30000});
+  const localMatches=(discovery.data?.places??[]).filter(p=>{const q=normalizedPlaceText(business);return q.length>1&&(normalizedPlaceText(p.name).includes(q)||normalizedPlaceText(p.name_vi).includes(q));}).slice(0,6);
+  const matches=[...new Map([...localMatches,...(matchedPlaces.data??[])].map(p=>[p.id,p])).values()];
   const totals=currencyTotals(items);
   function locate(){if(!consent){toast(en?"Consent to share location first":"Vui lòng đồng ý chia sẻ vị trí");return;}setLocating(true);navigator.geolocation.getCurrentPosition(p=>{setGps({latitude:p.coords.latitude,longitude:p.coords.longitude});setLocating(false);},()=>{setLocating(false);toast.error(en?"Location unavailable; you can enter coordinates":"Không lấy được vị trí; hãy nhập tọa độ");},{enableHighAccuracy:true,timeout:10000});}
   const mutation=useMutation({mutationFn:async(draft:boolean)=>{
@@ -53,6 +56,7 @@ function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:str
       const r=await supabase.storage.from("community-media").upload(path,file,{contentType:file.type});if(r.error)throw new Error(r.error.message);
       uploaded=[...uploaded,{path,type:file.type.startsWith("video/")?"video":"image",caption:captions[n]??""}];
       setAttachments(uploaded);
+      setFiles(files.slice(n+1));setCaptions(captions.slice(n+1));
     }
     setFiles([]);setCaptions([]);
     const result=await fn({data:{id,revision,is_draft:draft,body,business_name:business,food_name:items[0]?.name??"",address,rating:rating||null,price_vnd:null,visit_date:date||null,latitude:consent?gps.latitude:null,longitude:consent?gps.longitude:null,gps_consent:consent,media_path:null,media_type:null,place_id:placeId||null,language,evidence,review_items:items,attachments:uploaded,google_maps_url:maps,suggested_place:placeId?"":suggest}});

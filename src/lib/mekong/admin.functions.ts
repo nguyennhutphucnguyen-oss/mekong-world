@@ -11,7 +11,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
       await Promise.all([
         db.from("profiles").select("id", { count: "exact", head: true }),
         db.from("places").select("id", { count: "exact", head: true }),
-        db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        db.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending").eq("is_draft", false),
         db.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
         db.from("posts").select("id", { count: "exact", head: true }).eq("status", "hidden"),
         db.from("reports").select("id", { count: "exact", head: true }).eq("resolved", false),
@@ -19,6 +19,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
           .from("posts")
           .select("id", { count: "exact", head: true })
           .eq("status", "pending")
+          .eq("is_draft", false)
           .not("media_path", "is", null),
         db
           .from("account_controls")
@@ -116,7 +117,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
     }
     let query = db
       .from("posts")
-      .select("*,profiles!posts_user_id_fkey(username)", { count: "exact" });
+      .select("*,profiles!posts_user_id_fkey(username)", { count: "exact" }).eq("is_draft", false);
     if (data.module === "media") query = query.not("media_path", "is", null);
     if (["pending", "published", "hidden"].includes(data.filter))
       query = query.eq("status", data.filter);
