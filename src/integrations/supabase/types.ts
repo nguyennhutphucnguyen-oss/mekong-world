@@ -1128,18 +1128,21 @@ export type Database = {
       member_reuse_preferences: {
         Row: {
           allow_cover: boolean
+          allow_download: boolean
           allow_flow: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
           allow_cover?: boolean
+          allow_download?: boolean
           allow_flow?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           allow_cover?: boolean
+          allow_download?: boolean
           allow_flow?: boolean
           updated_at?: string
           user_id?: string
@@ -1644,6 +1647,7 @@ export type Database = {
       }
       places: {
         Row: {
+          accepted_cryptocurrencies: string[]
           address: string
           business_status: string
           category: string
@@ -1691,6 +1695,7 @@ export type Database = {
           room_booking_url: string
           season_months: number[]
           serves_beer: boolean
+          service_links: Json
           status_as_of: string | null
           translations: Json
           updated_at: string
@@ -1698,6 +1703,7 @@ export type Database = {
           verified: boolean
         }
         Insert: {
+          accepted_cryptocurrencies?: string[]
           address?: string
           business_status?: string
           category: string
@@ -1745,6 +1751,7 @@ export type Database = {
           room_booking_url?: string
           season_months?: number[]
           serves_beer?: boolean
+          service_links?: Json
           status_as_of?: string | null
           translations?: Json
           updated_at?: string
@@ -1752,6 +1759,7 @@ export type Database = {
           verified?: boolean
         }
         Update: {
+          accepted_cryptocurrencies?: string[]
           address?: string
           business_status?: string
           category?: string
@@ -1799,6 +1807,7 @@ export type Database = {
           room_booking_url?: string
           season_months?: number[]
           serves_beer?: boolean
+          service_links?: Json
           status_as_of?: string | null
           translations?: Json
           updated_at?: string
@@ -1940,6 +1949,7 @@ export type Database = {
       posts: {
         Row: {
           address: string
+          allow_download: boolean
           attachments: Json
           body: string
           business_name: string
@@ -1965,6 +1975,7 @@ export type Database = {
           media_path: string | null
           media_review_state: string
           media_type: string | null
+          media_visibility: string
           metric_eligible: boolean
           moderation_decision: string
           moderation_reason: string
@@ -1984,6 +1995,7 @@ export type Database = {
         }
         Insert: {
           address?: string
+          allow_download?: boolean
           attachments?: Json
           body: string
           business_name?: string
@@ -2009,6 +2021,7 @@ export type Database = {
           media_path?: string | null
           media_review_state?: string
           media_type?: string | null
+          media_visibility?: string
           metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
@@ -2028,6 +2041,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          allow_download?: boolean
           attachments?: Json
           body?: string
           business_name?: string
@@ -2053,6 +2067,7 @@ export type Database = {
           media_path?: string | null
           media_review_state?: string
           media_type?: string | null
+          media_visibility?: string
           metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
@@ -2829,6 +2844,7 @@ export type Database = {
       explore_global_places: {
         Args: { _filters: Json }
         Returns: {
+          accepted_cryptocurrencies: string[]
           address: string
           business_status: string
           category: string
@@ -2876,6 +2892,7 @@ export type Database = {
           room_booking_url: string
           season_months: number[]
           serves_beer: boolean
+          service_links: Json
           status_as_of: string | null
           translations: Json
           updated_at: string
@@ -3155,6 +3172,7 @@ export type Database = {
           photo_count: number
         }[]
       }
+      public_download_permission: { Args: { _post: string }; Returns: boolean }
       public_eligible_beauty_ids: {
         Args: { _ids: string[] }
         Returns: {
@@ -3364,6 +3382,10 @@ export type Database = {
         Returns: boolean
       }
       save_travel_safety_source: { Args: { _values: Json }; Returns: string }
+      set_my_media_controls: {
+        Args: { _download: boolean; _post: string; _visibility: string }
+        Returns: boolean
+      }
       set_reward_like: {
         Args: { _liked: boolean; _post: string }
         Returns: boolean

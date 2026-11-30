@@ -1,4 +1,5 @@
 import { trustedMetrics } from "@/lib/mekong/fraud";
+import { MediaControls } from "./media-controls";
 import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
 import { originalPrice } from "@/lib/mekong/place-validation";
@@ -165,6 +166,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <MediaControls moment={moment}/>
           {!photoTile && user && user.id !== moment.user_id && (
             <Button
               variant={following ? "secondary" : "outline"}
@@ -181,7 +183,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             </Button>
           )}
           <span className={`status-pill ${photoTile ? "hidden" : ""}`}>
-            {moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
+            {moment.media_visibility === "private" ? (language === "en" ? "Private" : "Riêng tư") : moment.media_visibility === "withdrawn" ? (language === "en" ? "Withdrawn" : "Đã rút") : moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
               ? t.pending
               : moment.status === "hidden"
                 ? t.hidden

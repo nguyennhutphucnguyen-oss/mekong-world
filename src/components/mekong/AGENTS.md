@@ -13,3 +13,5 @@
 ## Place actions
 - Contact, Order Food, Book Room, Directions and Book Ride render only from validated data (`place-links.ts`): delivery links must be official https storefront domains, rides prefill only where the provider documents it (Uber) and never book automatically.
 - Settings and Pi security are menus that open sub-screens; editing forms and founder Testnet setup live in those sub-screens, not inline.
+- Profile keeps four content tabs; Passport, history, trips, business, saved content and authorized administration open from Settings.
+- Registration orders photos before country/identity/location/contact/hours/payment/link fields; approved-owner management reuses the catalog and insights controls.

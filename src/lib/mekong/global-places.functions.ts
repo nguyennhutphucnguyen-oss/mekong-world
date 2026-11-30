@@ -24,18 +24,21 @@ export const getSavedGlobalExplore=createServerFn({method:"GET"}).middleware([re
  return {places:r.data.map(p=>({...p,cover_url:p.cover_path?photos[p.cover_path]??null:null})),total:r.count??0};
 });
 export const saveConnectPlace=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>connectPlaceSchema.parse(i)).handler(async({data,context})=>{
+ if(!data.id&&(!data.cover_path||data.gallery_paths.length>9))throw new Error("Register with 1–10 real photos");
+ if(!data.id&&data.is_business&&(!data.pin_confirmed||data.latitude===null||data.longitude===null))throw new Error("Confirm the actual business entrance on the map");
+ if(data.accepted_cryptocurrencies.length&&!data.crypto_lawful)throw new Error("Confirm that declared cryptocurrency acceptance is lawful locally");
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
  const paths=[...new Set([data.cover_path,...data.gallery_paths].filter((p):p is string=>!!p))];
  let oldPaths:string[]=[];
  if(data.id){const old=await context.supabase.from("places").select("owner_id,verified,contributor_id,cover_path,gallery_paths").eq("id",data.id).single();if(old.error||!(old.data.owner_id===context.userId&&old.data.verified||old.data.contributor_id===context.userId&&!old.data.owner_id&&!old.data.verified))throw new Error("Owned or unclaimed contributed place required");oldPaths=[...old.data.gallery_paths,...(old.data.cover_path?[old.data.cover_path]:[])];}
  for(const path of paths){if(!oldPaths.includes(path)&&!ownsProfilePath(path,context.userId))throw new Error("Use your own uploaded photo");const info=await supabaseAdmin.storage.from("place-media").info(path);if(info.error)throw new Error("Uploaded photo unavailable");}
- const {id,revision,rights_confirmed,payment_methods,delivery_links,room_booking_url,...fields}=data;
+ const {id,revision,rights_confirmed,payment_methods,delivery_links,room_booking_url,accepted_cryptocurrencies,service_links,pin_confirmed,crypto_lawful,...fields}=data;
  if(payment_methods.some(m=>!PAYMENT_METHODS.some(v=>v===m)))throw new Error("Unsupported payment method");
  const submitted=await supabaseAdmin.rpc("save_connect_place",{_user:context.userId,_values:{...fields,id,listing_revision:revision,payment_methods}});
  if(submitted.error)throw new Error(submitted.error.message);
  const result=z.object({id:z.uuid(),matched:z.boolean()}).parse(submitted.data);
  if(result.matched)return {...result,decision:"matched",reason:"An existing place matches this listing. Its reviews and ownership are preserved."};
- const links=await supabaseAdmin.from("places").update({delivery_links,room_booking_url}).eq("id",result.id);if(links.error)throw new Error("Service links could not be saved");
+ const links=await supabaseAdmin.from("places").update({delivery_links,room_booking_url,accepted_cryptocurrencies,service_links}).eq("id",result.id);if(links.error)throw new Error("Service links could not be saved");
  const row=await supabaseAdmin.from("places").select("listing_revision,owner_id,verified").eq("id",result.id).single();if(row.error)throw new Error("Listing saved privately; review unavailable");
 
  const {checkCommunityContent}=await import("./moderation.server");
@@ -45,10 +48,14 @@ export const saveConnectPlace=createServerFn({method:"POST"}).middleware([requir
  if(decision==="approve"&&(data.latitude===null||data.longitude===null)){decision="review";reason="Location needs review before public map discovery.";}
  const finalized=await supabaseAdmin.rpc("finalize_connect_place",{_id:result.id,_user:context.userId,_revision:row.data.listing_revision,_decision:decision,_reason:reason});
  if(finalized.error||!finalized.data)return {...result,decision:"review",reason:"Listing remains private; its current revision needs review."};
- return {...result,decision,reason};
+ const current=await context.supabase.from("places").select("listing_decision,listing_reason").eq("id",result.id).single();
+ return {...result,decision:current.data?.listing_decision??decision,reason:current.data?.listing_reason??reason};
 });
 export const getMyConnectPlaces=createServerFn({method:"GET"}).middleware([requireActiveAccount]).handler(async({context})=>{
- const r=await context.supabase.from("places").select("*").or(`contributor_id.eq.${context.userId},owner_id.eq.${context.userId}`).is("deleted_at",null).order("updated_at",{ascending:false}).limit(100);if(r.error)throw new Error("Your places unavailable");return r.data;
+ const r=await context.supabase.from("places").select("*").or(`contributor_id.eq.${context.userId},owner_id.eq.${context.userId}`).is("deleted_at",null).order("updated_at",{ascending:false}).limit(100);if(r.error)throw new Error("Your places unavailable");
+ const {signPlacePhotos}=await import("./place-media.server");
+ const photos=await signPlacePhotos(r.data.flatMap(p=>[p.cover_path,...p.gallery_paths]),true);
+ return r.data.map(p=>({...p,photo_urls:photos}));
 });
 export const getQuickRatings=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.uuid().parse(i)).handler(async({data,context})=>{
  const r=await context.supabase.from("place_ratings").select("*").eq("place_id",data).eq("user_id",context.userId).maybeSingle();if(r.error)throw new Error("Your rating unavailable");return r.data;

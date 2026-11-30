@@ -23,3 +23,6 @@
 - Save simple moments through an authenticated server wrapper and service-only atomic RPC after metadata removal; keep capture suggestions owner-only and never overwrite media referenced by another post.
 - Public country counts and Beauty rankings require current approved media evidence, valid metrics and unique non-duplicate photos; World Forum references original Beauty IDs, not copied content or rewards.
 - Use the maintained ISO catalog for identity and world-countries geography for seven single-assignment continent groups, preserving all ISO territories.
+- Author media visibility and download permission are separate from moderation; restrictive row access and shared public predicates exclude private/withdrawn originals without erasing prior evidence.
+- Download/repost authorization rechecks current author opt-outs and carries credit/license; reposts remain external-source and ledger triggers reject duplicated media rewards.
+- Keep previous policy prose as a versioned archive; updated prose and acknowledgements never rewrite earlier acceptance.

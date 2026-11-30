@@ -8,8 +8,8 @@ import { getEditableFeedback } from "@/lib/mekong/feedback.functions";
 import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/create")({
-  validateSearch: z.object({ place: z.string().optional(), name: z.string().optional(), edit: z.string().optional() }),
+  validateSearch: z.object({ place: z.string().optional(), name: z.string().optional(), edit: z.string().optional(), repost: z.uuid().optional() }),
   head: () => pageHead("Share a moment", "Share a photo or short video with optional captions, private capture-location suggestions and real safety moderation."),
   component: Create,
 });
-function Create(){const search=Route.useSearch(),{user}=useMekong(),get=useServerFn(getEditableFeedback);const q=useQuery({queryKey:["private","create-kind",user?.id,search.edit],queryFn:()=>get({data:search.edit??""}),enabled:!!user&&!!search.edit});if(search.edit&&user&&q.isPending)return <p className="page-width py-12">Loading…</p>;return search.place||search.name||(search.edit&&q.data&&!q.data.is_simple_moment)?<FeedbackComposer {...search}/>:<SimpleMomentComposer edit={search.edit}/>;}
+function Create(){const search=Route.useSearch(),{user}=useMekong(),get=useServerFn(getEditableFeedback);const q=useQuery({queryKey:["private","create-kind",user?.id,search.edit],queryFn:()=>get({data:search.edit??""}),enabled:!!user&&!!search.edit});if(search.edit&&user&&q.isPending)return <p className="page-width py-12">Loading…</p>;return search.place||search.name||(search.edit&&q.data&&!q.data.is_simple_moment)?<FeedbackComposer {...search}/>:<SimpleMomentComposer edit={search.edit} repost={search.repost}/>;}

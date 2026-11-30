@@ -33,8 +33,8 @@ import { endAccountSession } from "@/lib/mekong/session-hygiene";
 export const Route = createFileRoute("/profile")({
   head: () =>
     pageHead(
-      "Your Mekong Passport",
-      "Manage your profile, favorite places, community contributions and digital travel passport.",
+      "Your Mekong Profile",
+      "Your moments, photos, videos and reviews, with private account and travel settings.",
     ),
   loader: ({ context }) => context.queryClient.ensureQueryData(discoveryQuery),
   component: Profile,
@@ -47,7 +47,7 @@ function Profile() {
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
-  const [settings, setSettings] = useState<null | "menu" | "edit" | "sharing">(null);
+  const [settings, setSettings] = useState<string | null>(null);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
   const mutation = useMutation({
@@ -167,8 +167,8 @@ function Profile() {
             <div className="profile-stats">
               {rank && <span className="rank-chip">{en ? rank.en : rank.vi}</span>}
               {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
-              <span><strong>{ex?.followers.length ?? 0}</strong> {en ? "followers" : "người theo dõi"}</span>
-              <span><strong>{ex?.following.length ?? 0}</strong> {en ? "following" : "đang theo dõi"}</span>
+              <Button variant="ghost" size="sm" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong> {en ? "followers" : "người theo dõi"}</Button>
+              <span><strong>{lifetime.toLocaleString()}</strong> MK Point</span>
             </div>
           </div>
         </div>
@@ -211,16 +211,100 @@ function Profile() {
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
             {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Photo sharing" : "Chia sẻ ảnh") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
           {settings === "menu" && <ul className="settings-menu">
-            <li><button type="button" onClick={() => setSettings("edit")}><UserRound size={18} className="text-primary"/><span><strong>{t.edit}</strong><small className="truncate">@{profile.handle} · {profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}</small></span><ChevronRight size={16}/></button></li>
-            <li><button type="button" onClick={() => setSettings("sharing")}><ImagePlus size={18} className="text-primary"/><span><strong>{en ? "Photo sharing" : "Chia sẻ ảnh"}</strong><small>{en ? "Beauty, Flow and cover permissions" : "Quyền Beauty, Flow và ảnh bìa"}</small></span><ChevronRight size={16}/></button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("edit")}><UserRound size={18} className="text-primary"/><span><strong>{t.edit}</strong><small className="truncate">@{profile.handle} · {profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}</small></span><ChevronRight size={16}/></Button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("sharing")}><ImagePlus size={18} className="text-primary"/><span><strong>{en ? "Photo sharing" : "Chia sẻ ảnh"}</strong><small>{en ? "Beauty, Flow and cover permissions" : "Quyền Beauty, Flow và ảnh bìa"}</small></span><ChevronRight size={16}/></Button></li>
             <li><Link to="/integration"><ShieldCheck size={18} className="text-primary"/><span><strong>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</strong><small>{en ? "Pi identity, devices, sessions" : "Danh tính Pi, thiết bị, phiên"}</small></span><ChevronRight size={16}/></Link></li>
             <li><Link to="/policies"><FileText size={18} className="text-primary"/><span><strong>{en ? "Policies & transparency" : "Chính sách & minh bạch"}</strong><small>{en ? "Community, privacy and business rules" : "Cộng đồng, quyền riêng tư, doanh nghiệp"}</small></span><ChevronRight size={16}/></Link></li>
+
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("passport")}><BookOpen/><span>{en ? "Passport & stamps" : "Hộ chiếu & dấu"}</span><ChevronRight/></Button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("history")}><BookOpen/><span>{en ? "Points history" : "Lịch sử Điểm"}</span><ChevronRight/></Button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("rewards")}><BookOpen/><span>{en ? "Rewards" : "Phần thưởng"}</span><ChevronRight/></Button></li>
+            <li><Link to="/journey"><BookOpen/><span>{en ? "My Trip" : "Chuyến đi của tôi"}</span><ChevronRight/></Link></li>
+            <li><Link to="/connect"><UserRound/><span>{en ? "My Business" : "Doanh nghiệp của tôi"}</span><ChevronRight/></Link></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("favorites")}><BookOpen/><span>{t.favorites}</span><ChevronRight/></Button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("saved")}><BookOpen/><span>{en ? "Saved" : "Đã lưu"}</span><ChevronRight/></Button></li>
+            {isAdmin && <li><Link to="/admin"><ShieldCheck/><span>{t.admin}</span><ChevronRight/></Link></li>}
           </ul>}
           {settings === "sharing" && <ReuseSettings/>}
+          {settings === "passport" && <>      <section className="passport-summary">
+        <div>
+          <div className="flex items-center gap-3">
+            <BookOpen className="text-primary" />
+            <h2>{t.passport}</h2>
+          </div>
+          <p className="muted-note mt-2">{t.nonMonetary}</p>
+        </div>
+        <div className="passport-stat">
+          <strong>{lifetime.toLocaleString()}</strong>
+          <span>{en ? "Lifetime Points" : "Điểm trọn đời"}</span>
+        </div>
+        <div className="passport-stat">
+          <strong>{(passport.data?.redeemable ?? 0).toLocaleString()}</strong>
+          <span>{en ? "Redeemable Points" : "Điểm có thể dùng"}</span>
+        </div>
+        <div className="passport-stat">
+          <strong>{stampPlaces.length}</strong>
+          <span>{t.stamps}</span>
+        </div>
+        {progress && (
+          <div className="passport-progress">
+            <div className="passport-progress-bar" role="progressbar" aria-label={en ? "Rank progress" : "Tiến độ hạng"} aria-valuenow={Math.round(progress.percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress.percent}%` }} /></div>
+            <small>{progress.next ? (en ? `${progress.remaining} lifetime Points to ${progress.next.en}` : `Còn ${progress.remaining} điểm trọn đời để đạt ${progress.next.vi}`) : (en ? "Highest rank reached" : "Đã đạt hạng cao nhất")}</small>
+          </div>
+        )}
+      </section>
+<Button variant="outline" onClick={() => setSettings("stamps")}>{t.stamps}</Button></>}
+        {settings === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : settings === "stamps" ? (
+          stampPlaces.length ? (
+            <div className="stamp-grid">
+              {stampPlaces.map((p) => {
+                const place = discovery.places.find((x) => x.id === p.place_id);
+                return (
+                  <div key={p.place_id} className="passport-stamp">
+                    <strong>{place ? (en ? place.name : place.name_vi) : p.business_name || (en ? "Verified visit" : "Chuyến thăm đã xác minh")}</strong>
+                    <small>{p.visit_date ?? new Date(p.created_at).toLocaleDateString()}</small>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted-note py-8">{en ? "Stamps appear only after a moderator verifies a firsthand visit with original media." : "Dấu chỉ xuất hiện khi chuyến thăm trực tiếp có ảnh gốc được người kiểm duyệt xác minh."}</p>
+          )
+        ) : settings === "history" ? (
+          passport.isPending ? <p aria-busy="true">{t.loading}</p> : passport.isError ? <p role="alert">{passport.error.message}</p> : <><RewardHistory rows={passport.data?.history ?? []} en={en} /><AdminPagination page={historyPage} total={passport.data?.historyTotal ?? 0} onPage={setHistoryPage} pending={passport.isFetching} /></>
+        ) : settings === "saved" ? (
+          ex?.savedPosts.length ? (
+            ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)
+          ) : (
+            <p className="muted-note py-8">{en ? "Bookmark community posts to find them here." : "Lưu bài viết cộng đồng để xem lại tại đây."}</p>
+          )
+        ) : settings === "people" ? (
+          <div className="people-grid">
+            {(["followers", "following"] as const).map((k) => (
+              <div key={k} className="form-panel">
+                <h3>{k === "followers" ? (en ? "Followers" : "Người theo dõi") : (en ? "Following" : "Đang theo dõi")}</h3>
+                {(ex?.[k] ?? []).length ? (
+                  ex?.[k].map((p) => (
+                    <div key={p.id} className="person-row">
+                      <Avatar name={p.username} />
+                      <span className="min-w-0"><strong>{p.username}</strong> <em className="handle">@{p.handle}</em></span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="muted-note">{en ? "No one yet." : "Chưa có ai."}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : settings === "favorites" ? (
+          favoritePlaces.length ? (
+            <div className="place-grid">{favoritePlaces.map(p => <PlaceCard key={p.id} place={p}/>)}</div>
+          ) : <p className="muted-note py-8">{en ? "No favorite places yet." : "Chưa có địa điểm yêu thích."}</p>
+        ) : null}
           {settings === "edit" && (
         <form
           className="grid gap-4"
@@ -274,125 +358,16 @@ function Profile() {
           </div>
         </SheetContent>
       </Sheet>
-      <section className="passport-summary">
-        <div>
-          <div className="flex items-center gap-3">
-            <BookOpen className="text-primary" />
-            <h2>{t.passport}</h2>
-          </div>
-          <p className="muted-note mt-2">{t.nonMonetary}</p>
-        </div>
-        <div className="passport-stat">
-          <strong>{lifetime.toLocaleString()}</strong>
-          <span>{en ? "Lifetime Points" : "Điểm trọn đời"}</span>
-        </div>
-        <div className="passport-stat">
-          <strong>{(passport.data?.redeemable ?? 0).toLocaleString()}</strong>
-          <span>{en ? "Redeemable Points" : "Điểm có thể dùng"}</span>
-        </div>
-        <div className="passport-stat">
-          <strong>{stampPlaces.length}</strong>
-          <span>{t.stamps}</span>
-        </div>
-        {progress && (
-          <div className="passport-progress">
-            <div className="passport-progress-bar" role="progressbar" aria-label={en ? "Rank progress" : "Tiến độ hạng"} aria-valuenow={Math.round(progress.percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress.percent}%` }} /></div>
-            <small>{progress.next ? (en ? `${progress.remaining} lifetime Points to ${progress.next.en}` : `Còn ${progress.remaining} điểm trọn đời để đạt ${progress.next.vi}`) : (en ? "Highest rank reached" : "Đã đạt hạng cao nhất")}</small>
-          </div>
-        )}
-      </section>
       <section className="profile-content">
-        <div className="profile-tabs">
-          <Button asChild variant="outline"><Link to="/journey">{en ? "My Trip" : "Chuyến đi của tôi"}</Link></Button>
-          <Button asChild variant="outline"><Link to="/connect">{en ? "My Business" : "Doanh nghiệp của tôi"}</Link></Button>
-          {([["posts", t.posts], ["feedback", en ? "Feedback" : "Đánh giá"], ["photos", en ? "Photos" : "Ảnh"], ["videos", "Video"], ["stamps", en ? "Stamps" : "Dấu"], ["history", en ? "Point History" : "Lịch sử điểm"]] as const).map(([id, label]) => (
-            <Button key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>
-          ))}
-          <Button
-            variant={tab === "favorites" ? "secondary" : "ghost"}
-            onClick={() => setTab("favorites")}
-          >
-            {t.favorites}
-          </Button>
-          <Button variant={tab === "saved" ? "secondary" : "ghost"} onClick={() => setTab("saved")}>
-            {en ? "Saved" : "Đã lưu"}
-          </Button>
-          <Button variant={tab === "people" ? "secondary" : "ghost"} onClick={() => setTab("people")}>
-            {en ? "Followers" : "Theo dõi"}
-          </Button>
-          <Button variant={tab === "rewards" ? "secondary" : "ghost"} onClick={() => setTab("rewards")}>
-            {en ? "Rewards" : "Phần thưởng"}
-          </Button>
-          {isAdmin && (
-            <Button asChild variant="outline">
-              <Link to="/admin">
-                <ShieldCheck />
-                {t.admin}
-              </Link>
-            </Button>
-          )}
+        <div className="profile-tabs" role="tablist" aria-label={en ? "Your content" : "Nội dung của bạn"}>
+          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["photos", en ? "Photos" : "Ảnh"], ["videos", en ? "Videos" : "Video"], ["feedback", en ? "Reviews" : "Đánh giá"]] as const).map(([id, label]) => <Button role="tab" aria-selected={tab === id} key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>)}
         </div>
-        {tab === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : tab === "stamps" ? (
-          stampPlaces.length ? (
-            <div className="stamp-grid">
-              {stampPlaces.map((p) => {
-                const place = discovery.places.find((x) => x.id === p.place_id);
-                return (
-                  <div key={p.place_id} className="passport-stamp">
-                    <strong>{place ? (en ? place.name : place.name_vi) : p.business_name || (en ? "Verified visit" : "Chuyến thăm đã xác minh")}</strong>
-                    <small>{p.visit_date ?? new Date(p.created_at).toLocaleDateString()}</small>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="muted-note py-8">{en ? "Stamps appear only after a moderator verifies a firsthand visit with original media." : "Dấu chỉ xuất hiện khi chuyến thăm trực tiếp có ảnh gốc được người kiểm duyệt xác minh."}</p>
-          )
-        ) : tab === "history" ? (
-          passport.isPending ? <p aria-busy="true">{t.loading}</p> : passport.isError ? <p role="alert">{passport.error.message}</p> : <><RewardHistory rows={passport.data?.history ?? []} en={en} /><AdminPagination page={historyPage} total={passport.data?.historyTotal ?? 0} onPage={setHistoryPage} pending={passport.isFetching} /></>
-        ) : tab === "saved" ? (
-          ex?.savedPosts.length ? (
-            ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)
-          ) : (
-            <p className="muted-note py-8">{en ? "Bookmark community posts to find them here." : "Lưu bài viết cộng đồng để xem lại tại đây."}</p>
-          )
-        ) : tab === "people" ? (
-          <div className="people-grid">
-            {(["followers", "following"] as const).map((k) => (
-              <div key={k} className="form-panel">
-                <h3>{k === "followers" ? (en ? "Followers" : "Người theo dõi") : (en ? "Following" : "Đang theo dõi")}</h3>
-                {(ex?.[k] ?? []).length ? (
-                  ex?.[k].map((p) => (
-                    <div key={p.id} className="person-row">
-                      <Avatar name={p.username} />
-                      <span className="min-w-0"><strong>{p.username}</strong> <em className="handle">@{p.handle}</em></span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted-note">{en ? "No one yet." : "Chưa có ai."}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : tab !== "favorites" ? (
-          shown.length ? (
+        {shown.length ? (
             <>{shown.map((p) => <MomentCard key={p.id} moment={p} />)}{tab === "posts" && <MyCommentReviews />}</>
           ) : (
             <><EmptyMoments />{tab === "posts" && <MyCommentReviews />}</>
-          )
-        ) : favoritePlaces.length ? (
-          <div className="place-grid">
-            {favoritePlaces.map((p) => (
-              <PlaceCard key={p.id} place={p} />
-            ))}
-          </div>
-        ) : (
-          <p className="muted-note py-8">
-            {language === "en"
-              ? "Your saved discoveries will appear here."
-              : "Địa điểm đã lưu sẽ xuất hiện tại đây."}
-          </p>
-        )}
+          )}
+
       </section>
     </div>
   );

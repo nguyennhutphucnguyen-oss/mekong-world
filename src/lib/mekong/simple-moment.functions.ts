@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
 import { simpleMomentSchema } from "./simple-moment";
@@ -13,6 +14,14 @@ export const detectMomentLocation = createServerFn({ method: "GET" }).middleware
   const { lookupLocation } = await import("./global-location.server"); return lookupLocation(data);
 });
 export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => simpleMomentSchema.parse(i)).handler(async ({ data, context }) => {
+  if(data.repost_of){
+    const allowed=await context.supabase.rpc("public_download_permission",{_post:data.repost_of});
+    if(allowed.error||!allowed.data)throw new Error("The original author no longer permits reuse");
+    const original=await context.supabase.from("posts").select("photo_provenance,profiles!posts_user_id_fkey(username)").eq("id",data.repost_of).single();
+    if(original.error)throw new Error("Public original unavailable");
+    const p=original.data.photo_provenance;const values=p&&typeof p==="object"&&!Array.isArray(p)?p:{};
+    data.provenance={...data.provenance,source:"external",credit:typeof values["credit"]==="string"&&values["credit"]?values["credit"]:original.data.profiles?.username??"MEKONG WORLD contributor",license:typeof values["license"]==="string"&&values["license"]?values["license"]:"Author permission for attributed lawful reuse",source_url:typeof values["source_url"]==="string"&&values["source_url"]?values["source_url"]:`${new URL(getRequest().url).origin}/community?moment=${data.repost_of}`};
+  }
   if (!ownsProfilePath(data.path, context.userId)) throw new Error("Use your own media");
   if (data.id) { const old = await context.supabase.from("posts").select("media_path,is_flow,photo_provenance").eq("id", data.id).eq("user_id", context.userId).eq("is_simple_moment", true).eq("revision", data.revision).single(); if (old.error) throw new Error("Moment changed; reload before editing"); }
   const upload = await context.supabase.storage.from("community-media").download(data.path);
@@ -36,7 +45,7 @@ export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([r
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const nextPath = data.path;
   const geography = publicGeography(data.country, data.locality, data.visibility);
-  const values = { ...data, path: nextPath, provenance: { ...data.provenance, continent: geography.continent, province: geography.country ? countryName(geography.country) : "", locality: geography.locality } };
+  const values = { ...data, path: nextPath, provenance: { ...data.provenance, ...(data.repost_of?{repost_of:data.repost_of}:{}), continent: geography.continent, province: geography.country ? countryName(geography.country) : "", locality: geography.locality } };
   const saved = await supabaseAdmin.rpc("save_simple_moment", { _user: context.userId, _values: values, _location: evidence });
   const row = saved.data?.[0]; if (saved.error || !row) throw new Error(saved.error?.message ?? "Moment could not be saved");
   const { moderateSubmission } = await import("./submission-moderation.server");

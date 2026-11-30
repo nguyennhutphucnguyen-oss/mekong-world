@@ -12,6 +12,7 @@ describe("Original-post synchronization", () => {
       ["passport-identity", "member"], ["place-feedback", "place"],
       ["global-explore", { country: "VN" }],
       ["flow-media", "original-id", 1], ["home-covers", "VN"],
+      ["media-download", "original-id"],
     ];
     for (const key of keys) client.setQueryData(key, { previous: true });
     refreshMomentQueries(client);

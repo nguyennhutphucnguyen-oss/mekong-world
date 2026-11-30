@@ -1,4 +1,14 @@
 # MEKONG WORLD MVP
+## Uploaded approved refinements
+- [x] Author media privacy/withdrawal and synchronized removal.
+- [x] Authorized downloads with attribution, author opt-outs and no reused-media rewards.
+- [x] Professional expandable thirteen-group policies; preserve history.
+- [x] Clean four-tab Profile and organized Settings.
+- [x] Business registration order, 1–10 photos, cover/reorder, map confirmation and lawful declared payment/link options.
+- [x] Complete missing approved-owner business management and ongoing moderated photo uploads; preserve existing zero rewards, prices, reviews, statistics and QR.
+- [x] Preserve completed simplified Feedback; do not rebuild it or reintroduce removed fields.
+- [x] 80 focused tests and signed-in UI/media checks; limitations recorded, no publication or payments.
+
 ## Current scoped Feedback and reward update
 - [x] Exclude business/Founder earnings at database and server layers, without suppressing interactions or rankings.
 - [x] Compact Feedback with prefilled place, 1–5 stars, optional text/media and automatic private drafts; preserve history, pricing, statistics and QR.
