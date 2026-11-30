@@ -1087,6 +1087,7 @@ select {
 }
 .profile-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 22px;
 }
@@ -1168,6 +1169,7 @@ select {
 }
 .admin-row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .dialog-body {

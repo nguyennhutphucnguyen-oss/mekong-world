@@ -135,24 +135,33 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          moderation_decision: string
+          moderation_reason: string
           parent_id: string | null
           post_id: string
+          status: string
           user_id: string
         }
         Insert: {
           body: string
           created_at?: string
           id?: string
+          moderation_decision?: string
+          moderation_reason?: string
           parent_id?: string | null
           post_id: string
+          status?: string
           user_id: string
         }
         Update: {
           body?: string
           created_at?: string
           id?: string
+          moderation_decision?: string
+          moderation_reason?: string
           parent_id?: string | null
           post_id?: string
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -300,6 +309,61 @@ export type Database = {
           },
           {
             foreignKeyName: "likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderation_appeals: {
+        Row: {
+          comment_id: string | null
+          created_at: string
+          id: string
+          post_id: string | null
+          reason: string
+          resolution: string
+          resolved: boolean
+          user_id: string
+        }
+        Insert: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          reason: string
+          resolution?: string
+          resolved?: boolean
+          user_id: string
+        }
+        Update: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          reason?: string
+          resolution?: string
+          resolved?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderation_appeals_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderation_appeals_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderation_appeals_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -521,9 +585,12 @@ export type Database = {
           longitude: number | null
           media_path: string | null
           media_type: string | null
+          moderation_decision: string
+          moderation_reason: string
           place_id: string | null
           price_vnd: number | null
           rating: number | null
+          reward_eligible: boolean
           status: string
           user_id: string
           visit_date: string | null
@@ -540,9 +607,12 @@ export type Database = {
           longitude?: number | null
           media_path?: string | null
           media_type?: string | null
+          moderation_decision?: string
+          moderation_reason?: string
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null
+          reward_eligible?: boolean
           status?: string
           user_id: string
           visit_date?: string | null
@@ -559,9 +629,12 @@ export type Database = {
           longitude?: number | null
           media_path?: string | null
           media_type?: string | null
+          moderation_decision?: string
+          moderation_reason?: string
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null
+          reward_eligible?: boolean
           status?: string
           user_id?: string
           visit_date?: string | null
@@ -621,6 +694,7 @@ export type Database = {
       }
       reports: {
         Row: {
+          comment_id: string | null
           created_at: string
           id: string
           post_id: string
@@ -629,6 +703,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          comment_id?: string | null
           created_at?: string
           id?: string
           post_id: string
@@ -637,6 +712,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          comment_id?: string | null
           created_at?: string
           id?: string
           post_id?: string
@@ -645,6 +721,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reports_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reports_post_id_fkey"
             columns: ["post_id"]
@@ -721,6 +804,16 @@ export type Database = {
       admin_members: {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
+      }
+      finalize_ai_moderation: {
+        Args: {
+          _decision: string
+          _id: string
+          _kind: string
+          _reason: string
+          _user_id: string
+        }
+        Returns: boolean
       }
       has_role: {
         Args: {

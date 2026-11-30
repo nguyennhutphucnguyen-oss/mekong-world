@@ -104,7 +104,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
     if (data.module === "reports") {
       let query = db
         .from("reports")
-        .select("*,posts!reports_post_id_fkey(body,business_name,status)", { count: "exact" });
+        .select("*,posts!reports_post_id_fkey(body,business_name,status),comments!reports_comment_id_fkey(body,status)", { count: "exact" });
       if (data.filter === "open" || data.filter === "resolved")
         query = query.eq("resolved", data.filter === "resolved");
       const result = await query

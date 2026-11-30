@@ -22,6 +22,7 @@ const content = {
           "Storage and cookies",
           "Account sessions use browser storage. We remember your chosen interface language. We do not sell your data or serve paid advertising in this version.",
         ],
+        ["AI safety checks", "Submitted text and photos, plus relevant recent posts and conversation context, are processed through Lovable AI to check safety before publication. AI can make mistakes; uncertain or unchecked content stays unpublished. Moderators can review reports and your appeals. Publication does not automatically qualify for rewards."],
       ],
     },
     vi: {
@@ -45,6 +46,7 @@ const content = {
           "Lưu trữ",
           "Phiên đăng nhập và ngôn ngữ được lưu trong trình duyệt. Phiên bản này không bán dữ liệu hoặc hiển thị quảng cáo trả phí.",
         ],
+        ["Kiểm tra an toàn bằng AI", "Văn bản, ảnh gửi lên và ngữ cảnh trò chuyện, bài gần đây được xử lý qua Lovable AI trước khi đăng. AI có thể sai; nội dung chưa rõ hoặc chưa kiểm tra được giữ riêng. Quản trị viên xem xét báo cáo và khiếu nại. Được đăng không tự động đủ điều kiện điểm thưởng."],
       ],
     },
   },
@@ -113,7 +115,7 @@ const content = {
         ],
         [
           "Moderation",
-          "New moments await administrator review before public display. Members can report published moments; moderators can hide content and resolve reports. This reduces abuse but does not guarantee every claim is accurate. Automated translation and advanced fake-review detection are not yet implemented.",
+          "Safe posts, photos and comments publish after multilingual AI safety checks. Hate, racism, harassment, threats, inflammatory political or religious attacks, scams, explicit content and spam are blocked. Respectful cultural discussions and honest negative reviews are welcome. Uncertain content, videos and unavailable checks stay unpublished for moderator review. You can report posts or comments and appeal unpublished content from your profile. AI can make mistakes; rewards and authenticity are assessed separately.",
         ],
       ],
     },
@@ -136,7 +138,7 @@ const content = {
         ],
         [
           "Kiểm duyệt",
-          "Khoảnh khắc mới chờ quản trị duyệt. Thành viên có thể báo cáo; quản trị có thể ẩn nội dung. Điều này không đảm bảo mọi thông tin chính xác. Dịch tự động và phát hiện đánh giá giả nâng cao chưa được triển khai.",
+          "Bài, ảnh và bình luận an toàn được đăng sau kiểm tra AI đa ngôn ngữ. Chặn thù ghét, phân biệt chủng tộc, quấy rối, đe dọa, công kích chính trị hoặc tôn giáo kích động, lừa đảo, nội dung khiêu dâm và spam. Chào đón trao đổi văn hóa tôn trọng và đánh giá tiêu cực trung thực. Nội dung chưa rõ, video hoặc kiểm tra lỗi chờ quản trị xét. Có thể báo cáo bài, bình luận và khiếu nại nội dung chưa đăng từ hồ sơ. AI có thể sai; điểm thưởng và tính xác thực được xét riêng.",
         ],
       ],
     },
@@ -152,7 +154,7 @@ export function PolicyPage({ kind }: { kind: keyof typeof content }) {
         <p>{page.intro}</p>
       </div>
       <p>
-        {language === "en" ? "Last updated: 29 November 2026" : "Cập nhật: 29 tháng 11 năm 2026"}
+        {language === "en" ? "Last updated: 30 November 2026" : "Cập nhật: 30 tháng 11 năm 2026"}
       </p>
       {page.sections.map(([title, text]) => (
         <section key={title}>

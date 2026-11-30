@@ -107,7 +107,7 @@ export const words = {
     report: "Report",
     shareAction: "Share",
     photoNote: "Images and videos up to 20 MB.",
-    pendingNote: "Moments are reviewed before appearing publicly.",
+    pendingNote: "Safe moments publish after an AI safety check. Uncertain content stays private for review. Rewards are assessed separately.",
     evidence: "This is my own visit and an honest account.",
     guideNote:
       "Demo discovery guides. Business details are unverified; supporting images are illustrative.",
@@ -215,7 +215,7 @@ export const words = {
     report: "Báo cáo",
     shareAction: "Chia sẻ",
     photoNote: "Ảnh và video tối đa 20 MB.",
-    pendingNote: "Khoảnh khắc được duyệt trước khi xuất hiện công khai.",
+    pendingNote: "Khoảnh khắc an toàn được đăng sau kiểm tra AI. Nội dung chưa rõ được giữ riêng để xem xét. Điểm thưởng được xét riêng.",
     evidence: "Đây là trải nghiệm thực tế và chia sẻ trung thực của tôi.",
     guideNote: "Hướng dẫn khám phá mẫu. Thông tin chưa xác minh; ảnh bổ sung mang tính minh họa.",
     coordinates: "Tọa độ bản đồ (tùy chọn)",

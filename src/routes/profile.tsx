@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMekong, usePrivateData } from "@/components/mekong/context";
 import { PlaceCard, EmptyMoments } from "@/components/mekong/places";
 import { MomentCard } from "@/components/mekong/moment-card";
+import { MyCommentReviews } from "@/components/mekong/moderation-notice";
 import { supabase } from "@/integrations/supabase/client";
 import { saveProfile, setProfilePhoto } from "@/lib/mekong/data.functions";
 import { passportSummary, passportRank, profileSchema } from "@/lib/mekong/validation";
@@ -312,9 +313,9 @@ function Profile() {
           </div>
         ) : tab === "posts" ? (
           posts.length ? (
-            posts.map((p) => <MomentCard key={p.id} moment={p} />)
+            <>{posts.map((p) => <MomentCard key={p.id} moment={p} />)}<MyCommentReviews /></>
           ) : (
-            <EmptyMoments />
+            <><EmptyMoments /><MyCommentReviews /></>
           )
         ) : favoritePlaces.length ? (
           <div className="place-grid">

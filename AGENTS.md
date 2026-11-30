@@ -33,7 +33,7 @@ use the editor.
 - Use flat TanStack content routes with a shared Mekong provider and shell in the root; each route has its own metadata.
 - Keep public discovery in loader-primed TanStack Query and validated authenticated writes in `src/lib/mekong/*.functions.ts`; this preserves SSR and secure account boundaries.
 - Keep direct private-storage reads owner-only; authorize each post through public or member-scoped server functions before signing five-minute media URLs, preserving public approved photos and moderator previews without broad bucket access.
-- Keep non-commercial feature flags and contribution calculation in the shared validation module; points derive from published posts, not editable profile fields.
+- Keep non-commercial flags and contribution calculation in shared validation; points require both publication and separately moderated reward eligibility, never editable profile fields.
 - Founder account changes use authenticated transactional database RPCs with immutable audit records and protected founder/self targets; delegated administrators moderate content but cannot manage accounts.
 - Enforce suspension in application middleware and restrictive database/storage write policies so existing sessions and direct requests cannot bypass account controls.
 - Keep founder modules in a shared admin workspace with server-authorized paginated reads; upcoming modules remain explicitly unavailable rather than simulated.
@@ -44,3 +44,5 @@ use the editor.
 - Ownership approval uses a row-locked administrator RPC, separate private claims and one approved owner per place; editable public profile metadata cannot confer business verification.
 - Profile photos live in private `profile-media` (uploader-only direct reads); avatars/covers are signed server-side for public post authors or the owner, so images sync without broad bucket access.
 - Unique @handle (case-insensitive index) is separate from the display `username`; follows respect `is_private`, saved posts are owner-only.
+- Classify persisted pending posts/comments and images through the server-only Gateway SDK; only a service-role finalization RPC publishes AI-approved content after an atomic suspension recheck, so direct requests cannot bypass moderation.
+- Keep videos, unavailable AI checks and uncertain decisions unpublished; store owner appeals separately and reuse administrator review/audit tools rather than automatically replaying unknown inference outcomes.

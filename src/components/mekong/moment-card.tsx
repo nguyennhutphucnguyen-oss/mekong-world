@@ -17,6 +17,7 @@ import {
 import { discoveryQuery, type Moment } from "@/lib/mekong/queries";
 import { Avatar } from "./avatar";
 import { useProfileExtras } from "./use-profile-extras";
+import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
 export function MomentCard({ moment }: { moment: Moment }) {
   const { t, user, language } = useMekong();
@@ -24,6 +25,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
   const [comment, setComment] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [reportedComment, setReportedComment] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const client = useQueryClient();
   const likeFn = useServerFn(toggleLike);
@@ -80,18 +82,19 @@ export function MomentCard({ moment }: { moment: Moment }) {
   const submitComment = useMutation({
     mutationFn: () =>
       commentFn({ data: { post_id: moment.id, body: comment, parent_id: parentId } }),
-    onSuccess: () => {
-      setComment("");
-      setParentId(null);
+    onSuccess: (result) => {
+      if (result.status !== "hidden") { setComment(""); setParentId(null); }
+      if (result.status !== "published") toast(result.reason);
       refresh();
     },
     onError: (e) => toast.error(e.message),
   });
   const report = useMutation({
-    mutationFn: () => reportFn({ data: { post_id: moment.id, reason } }),
+    mutationFn: () => reportFn({ data: { post_id: moment.id, reason, ...(reportedComment ? { comment_id: reportedComment } : {}) } }),
     onSuccess: () => {
       toast.success(language === "en" ? "Report submitted for review." : "Đã gửi báo cáo.");
       setReporting(false);
+      setReportedComment(null);
       setReason("");
     },
     onError: (e) => toast.error(e.message),
@@ -207,6 +210,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
         type={moment.media_type}
         alt={moment.business_name || "Mekong moment"}
       />
+      {user?.id === moment.user_id && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
         <>
           <div className="moment-actions">
@@ -221,7 +225,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
             </Button>
             <Button variant="ghost" onClick={() => setCommentsOpen(!commentsOpen)}>
               <MessageCircle />
-              {moment.comments.length}
+              {moment.comments.filter((c) => c.status === "published").length}
             </Button>
             {moment.status === "published" && (
               <Button
@@ -238,7 +242,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
               <Share2 />
               {t.shareAction}
             </Button>
-            <Button variant="ghost" onClick={() => requireUser(() => setReporting(!reporting))}>
+            <Button variant="ghost" onClick={() => requireUser(() => { setReportedComment(null); setReporting(!reporting); })}>
               <Flag />
               {t.report}
             </Button>
@@ -246,7 +250,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
           {commentsOpen && (
             <>
               <div className="comment-list">
-                {moment.comments.map((c) => (
+                {moment.comments.filter((c) => c.status === "published").map((c) => (
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
                     <strong className="comment-author">
                       <Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} />
@@ -261,6 +265,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
                     >
                       {t.reply}
                     </Button>
+                    <Button variant="ghost" size="sm" onClick={() => requireUser(() => { setReportedComment(c.id); setReporting(true); })}><Flag size={14} />{t.report}</Button>
                   </div>
                 ))}
               </div>
@@ -280,7 +285,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
                   required
                 />
                 <Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}>
-                  <Send />
+                  <Send className={submitComment.isPending ? "animate-pulse" : ""} />
                 </Button>
               </form>
             </>

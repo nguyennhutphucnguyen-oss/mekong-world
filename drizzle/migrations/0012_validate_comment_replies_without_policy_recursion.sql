@@ -1,0 +1,5 @@
+DROP POLICY comments_insert ON public.comments;
+CREATE POLICY comments_insert ON public.comments FOR INSERT TO authenticated WITH CHECK(user_id=(select auth.uid()) AND status='pending' AND moderation_decision='unchecked' AND moderation_reason='' AND EXISTS(SELECT 1 FROM public.posts p WHERE p.id=post_id AND p.status='published'));
+CREATE FUNCTION public.validate_community_reply() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF NEW.parent_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.comments c WHERE c.id=NEW.parent_id AND c.post_id=NEW.post_id AND c.status='published') THEN RAISE EXCEPTION 'Reply must belong to the same published discussion'; END IF; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.validate_community_reply() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER validate_community_reply BEFORE INSERT OR UPDATE OF parent_id,post_id ON public.comments FOR EACH ROW EXECUTE FUNCTION public.validate_community_reply();

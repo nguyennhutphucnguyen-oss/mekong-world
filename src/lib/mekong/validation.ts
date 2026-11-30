@@ -36,8 +36,8 @@ export const commentSchema = z.object({
   parent_id: z.uuid().nullable(),
 });
 export const CONTRIBUTION_POINTS = 10;
-export function passportSummary(posts: { status: string; place_id: string | null }[]) {
-  const published = posts.filter((p) => p.status === "published");
+export function passportSummary(posts: { status: string; place_id: string | null; reward_eligible: boolean }[]) {
+  const published = posts.filter((p) => p.status === "published" && p.reward_eligible);
   return {
     points: published.length * CONTRIBUTION_POINTS,
     stamps: new Set(published.map((p) => p.place_id).filter(Boolean)).size,

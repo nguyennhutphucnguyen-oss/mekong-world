@@ -11,7 +11,7 @@ import {
   ownsProfilePath,
 } from "./validation";
 const postSelect =
-  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -74,13 +74,20 @@ export const createMoment = createServerFn({ method: "POST" })
   .inputValidator((input) => momentSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { evidence, ...values } = data;
+    if ((values.media_path && !ownsProfilePath(values.media_path, context.userId)) ||
+      Boolean(values.media_path) !== Boolean(values.media_type)) throw new Error("Invalid media attachment");
+    if (values.media_path) {
+      const media = await context.supabase.storage.from("community-media").createSignedUrl(values.media_path, 300);
+      if (media.error) throw new Error("Uploaded media unavailable");
+    }
     const result = await context.supabase
       .from("posts")
       .insert({ ...values, user_id: context.userId, status: "pending" })
       .select("id")
       .single();
     if (result.error) throw new Error(result.error.message);
-    return result.data;
+    const { moderateSubmission } = await import("./submission-moderation.server");
+    return { id: result.data.id, ...await moderateSubmission(context.supabase, context.userId, "post", result.data.id) };
   });
 export const saveProfile = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
@@ -133,9 +140,10 @@ export const addComment = createServerFn({ method: "POST" })
     }
     const result = await context.supabase
       .from("comments")
-      .insert({ ...data, user_id: context.userId });
+      .insert({ ...data, user_id: context.userId, status: "pending" }).select("id").single();
     if (result.error) throw new Error(result.error.message);
-    return true;
+    const { moderateSubmission } = await import("./submission-moderation.server");
+    return { id: result.data.id, ...await moderateSubmission(context.supabase, context.userId, "comment", result.data.id) };
   });
 export const toggleLike = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
@@ -172,12 +180,16 @@ export const toggleFavorite = createServerFn({ method: "POST" })
 export const reportMoment = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
   .inputValidator((input) =>
-    z.object({ post_id: z.uuid(), reason: z.string().trim().min(3).max(500) }).parse(input),
+    z.object({ post_id: z.uuid(), comment_id: z.uuid().optional(), reason: z.string().trim().min(3).max(500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    if (data.comment_id) {
+      const comment = await context.supabase.from("comments").select("post_id,status").eq("id", data.comment_id).single();
+      if (comment.data?.post_id !== data.post_id || comment.data.status !== "published") throw new Error("Comment unavailable");
+    }
     const result = await context.supabase
       .from("reports")
-      .insert({ ...data, user_id: context.userId });
+      .insert({ post_id: data.post_id, reason: data.reason, user_id: context.userId, ...(data.comment_id ? { comment_id: data.comment_id } : {}) });
     if (result.error) throw new Error(result.error.message);
     return true;
   });
@@ -194,9 +206,11 @@ export const moderateMoment = createServerFn({ method: "POST" })
     if (!role.data) throw new Error("Administrator access required");
     const result = await context.supabase
       .from("posts")
-      .update({ status: data.status })
+      .update({ status: data.status, moderation_decision: "manual", moderation_reason: data.status === "published" ? "Approved by a community moderator." : "Hidden by a community moderator." })
       .eq("id", data.id);
     if (result.error) throw new Error(result.error.message);
+    const appeals = await context.supabase.from("moderation_appeals").update({ resolved: true, resolution: data.status === "published" ? "Approved by a community moderator." : "Hidden by a community moderator." }).eq("post_id", data.id).eq("resolved", false);
+    if (appeals.error) throw new Error("Content updated; appeal resolution could not be saved.");
     return true;
   });
 export const resolveReport = createServerFn({ method: "POST" })

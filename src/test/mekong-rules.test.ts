@@ -37,10 +37,11 @@ describe("Mekong contribution rules", () => {
   it("awards contribution points and unique destination stamps only for published posts", () => {
     expect(
       passportSummary([
-        { status: "pending", place_id: "a" },
-        { status: "published", place_id: "a" },
-        { status: "published", place_id: "a" },
-        { status: "hidden", place_id: "b" },
+        { status: "pending", place_id: "a", reward_eligible: true },
+        { status: "published", place_id: "a", reward_eligible: true },
+        { status: "published", place_id: "a", reward_eligible: true },
+        { status: "hidden", place_id: "b", reward_eligible: true },
+        { status: "published", place_id: "b", reward_eligible: false },
       ]),
     ).toEqual({ points: 20, stamps: 1 });
   });

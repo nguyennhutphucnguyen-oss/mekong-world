@@ -30,6 +30,7 @@ function Create() {
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [outcome, setOutcome] = useState<{ status: string; reason: string } | null>(null);
   const fn = useServerFn(createMoment);
   const client = useQueryClient();
   useEffect(() => {
@@ -91,10 +92,12 @@ function Create() {
         throw e;
       }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setOutcome(result);
       setSuccess(true);
       client.invalidateQueries({ queryKey: ["private"] });
-      toast.success(t.pending);
+      client.invalidateQueries({ queryKey: ["discovery"] });
+      toast(result.status === "published" ? t.published : result.reason);
     },
     onError: (e) => setError(e.message),
   });
@@ -117,8 +120,8 @@ function Create() {
       <div className="page-width">
         <div className="auth-layout">
           <CheckCircle2 className="mx-auto text-primary mb-5" size={40} />
-          <h1>{t.pending}</h1>
-          <p>{t.pendingNote}</p>
+          <h1>{outcome?.status === "published" ? t.published : outcome?.status === "hidden" ? (language === "en" ? "Not published" : "Chưa được đăng") : t.pending}</h1>
+          <p>{outcome?.reason}</p>
           <Button asChild className="w-full">
             <Link to="/profile">{t.posts}</Link>
           </Button>
@@ -264,7 +267,7 @@ function Create() {
           )}
           <Button className="w-full mt-5" disabled={mutation.isPending}>
             <Camera />
-            {mutation.isPending ? t.loading : t.post}
+            {mutation.isPending ? (language === "en" ? "Checking safety…" : "Đang kiểm tra an toàn…") : t.post}
           </Button>
         </form>
       </div>

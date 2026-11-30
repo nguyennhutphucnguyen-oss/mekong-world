@@ -71,6 +71,27 @@
       "when": 1795981333188,
       "tag": "0009_profile_social_features",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795998141204,
+      "tag": "0010_community_ai_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795998349738,
+      "tag": "0011_moderation_media_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795998598033,
+      "tag": "0012_validate_comment_replies_without_policy_recursion",
+      "breakpoints": true
     }
   ]
 }

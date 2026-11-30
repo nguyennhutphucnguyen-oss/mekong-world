@@ -10,6 +10,8 @@ import { getAdminRecords } from "@/lib/mekong/admin.functions";
 import { AdminPagination } from "./admin-pagination";
 import { moderateMoment, resolveReport, updatePlace } from "@/lib/mekong/data.functions";
 import { MomentMedia } from "@/components/mekong/media";
+import { AdminCommunityReviews, ReviewActions } from "./admin-community-reviews";
+import { setRewardEligibility } from "@/lib/mekong/moderation.functions";
 export function AdminModeration({ module }: { module: "posts" | "media" | "reports" | "places" }) {
   const { t, user, language } = useMekong();
   const tab = module === "media" ? "posts" : module;
@@ -23,6 +25,8 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
   const moderate = useServerFn(moderateMoment);
   const resolve = useServerFn(resolveReport);
   const placeFn = useServerFn(updatePlace);
+  const rewardFn = useServerFn(setRewardEligibility);
+  const reward = useMutation({ mutationFn: ({ id, eligible }: { id: string; eligible: boolean }) => rewardFn({ data: { id, eligible } }), onSuccess: () => client.invalidateQueries(), onError: (e) => toast.error(e.message) });
   const query = useQuery({
     queryKey: ["private", "admin-records", user?.id, module, page, filter],
     queryFn: () => fetchRecords({ data: { page, module, filter } }),
@@ -119,6 +123,7 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
                 {post.profiles?.username} · {post.status}
               </small>
               <p className="mt-2">{post.body}</p>
+              <p className="muted-note">{post.moderation_decision} · {post.moderation_reason}</p>
               <small>
                 {post.business_name} · {post.rating ?? "—"}/5
               </small>
@@ -132,6 +137,7 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
               </div>
             </div>
             <div className="admin-row-actions">
+              {post.status === "published" && <label className="evidence-row"><input type="checkbox" checked={post.reward_eligible} disabled={reward.isPending} onChange={(e) => reward.mutate({ id: post.id, eligible: e.target.checked })} />{language === "en" ? "Reward eligible" : "Đủ điều kiện điểm"}</label>}
               <Button
                 size="sm"
                 disabled={mutation.isPending || post.status === "published"}
@@ -158,6 +164,7 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
           <div className="admin-row" key={report.id}>
             <div>
               <p>{report.reason}</p>
+              {report.comment_id && <><small>{language === "en" ? "Reported comment" : "Bình luận bị báo cáo"}</small><p>{report.comments?.body}</p></>}
               <small>
                 {report.resolved
                   ? language === "en"
@@ -170,6 +177,7 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
               </small>
               <p className="mt-3">{report.posts?.business_name}</p>
               <p>{report.posts?.body}</p>
+              {report.comment_id && <ReviewActions kind="comment" id={report.comment_id} />}
             </div>
             <Button
               size="sm"
@@ -256,6 +264,7 @@ export function AdminModeration({ module }: { module: "posts" | "media" | "repor
           pending={query.isFetching}
         />
       )}
+      {(module === "posts" || module === "reports") && <AdminCommunityReviews />}
     </div>
   );
 }
