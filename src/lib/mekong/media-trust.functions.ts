@@ -4,7 +4,7 @@ import { visitEvidenceSchema } from "./fraud";
 import { requireAdministrator } from "./account-middleware";
 export const getMediaTrustQueue = createServerFn({method:"POST"}).middleware([requireAdministrator])
   .inputValidator(input=>z.object({page:z.number().int().min(0).max(100000),all:z.boolean()}).parse(input)).handler(async({data,context})=>{
-    let query=context.supabase.from("media_occurrences").select("*,media_assets!inner(media_type,perceptual_hash,width,height,metadata,safety,authenticity,reason,checked_at,ai_calls,cache_hits)",{count:"exact"});
+    let query=context.supabase.from("media_occurrences").select("*,media_assets!inner(media_type,perceptual_hash,width,height,metadata,video_evidence,safety,authenticity,reason,checked_at,ai_calls,cache_hits)",{count:"exact"});
     if(!data.all)query=query.neq("decision","approve");
     const r=await query.order("created_at",{ascending:false}).order("id").range(data.page*20,data.page*20+19);
     if(r.error)throw new Error("Media review queue unavailable");

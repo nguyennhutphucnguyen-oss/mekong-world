@@ -1,0 +1,28 @@
+import { describe,it,expect } from "vitest";
+import { beautyScore,rankFlow,musicSelectionSchema,validMusicSegment,musicTrackSchema,beautyFlowSchema,normalizedMystery,flowPostSchema } from "@/lib/mekong/flow";
+import { videoOutcome,videoAssessmentSchema } from "@/lib/mekong/video-safety";
+const checked={safety:"approve" as const,authenticity:"likely_real" as const,visual_checked:true,audio_checked:true,speech_checked:true,embedded_text_checked:true,reason:"Inspected actual media"};
+const music={track_id:null,start:0,end:15,volume:.5,muted:false};
+const base={id:null,revision:0,body:"A genuine everyday moment",path:"owner/photo.jpg",type:"image",language:"en",provenance:{source:"original",rights_confirmed:true,credit:"",source_url:"",license:"",province:"Vietnam",locality:""},interests:[],season_months:[],captured_on:null,latitude:null,longitude:null,gps_consent:false,music};
+describe("Flow safety and rights",()=>{
+ it("approves video only with required real modality checks",()=>{expect(videoOutcome(checked,true)).toBe("approve");expect(videoOutcome({...checked,visual_checked:false},true)).toBe("review");});
+ it("holds video with unchecked audio",()=>{expect(videoOutcome({...checked,audio_checked:false},true)).toBe("review");});
+ it("holds video with unchecked speech",()=>{expect(videoOutcome({...checked,speech_checked:false},true)).toBe("review");});
+ it("holds unchecked embedded captions",()=>{expect(videoOutcome({...checked,embedded_text_checked:false},true)).toBe("review");});
+ it("supports proven silent videos without pretending audio was checked",()=>{expect(videoOutcome({...checked,audio_checked:false,speech_checked:false},false)).toBe("approve");});
+ it("rejects fully generated clips despite harmless subject",()=>{expect(videoOutcome({...checked,authenticity:"generated"},true)).toBe("reject");});
+ it("rejects material deception",()=>{expect(videoOutcome({...checked,authenticity:"deceptive"},true)).toBe("reject");});
+ it("rejects harmful visual or audio outcomes",()=>{expect(videoOutcome({...checked,safety:"reject"},true)).toBe("reject");});
+ it("never grants publication to uncertain authenticity",()=>{expect(videoOutcome({...checked,authenticity:"uncertain"},true)).toBe("review");});
+ it("requires complete provider evidence",()=>{expect(videoAssessmentSchema.safeParse({safety:"approve",authenticity:"likely_real"}).success).toBe(false);});
+ it("requires legal attribution for sourced Flow media",()=>{expect(flowPostSchema.safeParse({...base,provenance:{...base.provenance,source:"external"}}).success).toBe(false);});
+ it("requires consent even at zero latitude",()=>{expect(flowPostSchema.safeParse({...base,latitude:0,longitude:1}).success).toBe(false);});
+ it("rejects fabricated future capture dates",()=>{expect(flowPostSchema.safeParse({...base,captured_on:"2999-01-01"}).success).toBe(false);});
+ it("uses only valid interactions in Beauty scores",()=>{expect(beautyScore([{metric_eligible:true},{metric_eligible:false}],[{metric_eligible:true,status:"published"},{metric_eligible:true,status:"pending"},{metric_eligible:false,status:"published"}])).toBe(3);});
+ it("prioritizes nearby actual GPS without a browsing location substitute",()=>{const now=Date.parse("2026-11-30T00:00:00Z"),shared={created_at:"2026-11-29T00:00:00Z",likes:[],comments:[]};const near={...shared,id:"near",user_id:"a",latitude:10,longitude:106};const far={...shared,id:"far",user_id:"b",latitude:40,longitude:10};expect(rankFlow([far,near],{gps:{latitude:10,longitude:106},interests:[],now})[0]?.id).toBe("near");});
+ it("reduces consecutive author repetition",()=>{const shared={created_at:"2026-11-29",likes:[],comments:[],latitude:null,longitude:null};const rows=[{...shared,id:"a1",user_id:"a"},{...shared,id:"a2",user_id:"a"},{...shared,id:"b1",user_id:"b"}];expect(rankFlow(rows,{interests:[],now:Date.parse("2026-11-30")}).map(p=>p.user_id)).toEqual(["a","b","a"]);});
+ it("preserves new discovery despite large engagement totals",()=>{const now=Date.parse("2026-11-30"),shared={latitude:null,longitude:null,comments:[]};const old={...shared,id:"old",user_id:"o",created_at:"2020-01-01",likes:Array.from({length:100},()=>({metric_eligible:true}))};const fresh={...shared,id:"fresh",user_id:"f",created_at:"2026-11-30",likes:[]};expect(rankFlow([old,fresh],{now,interests:[]})[0]?.id).toBe("fresh");});
+ it("limits music trim to 60 seconds",()=>{expect(musicSelectionSchema.safeParse({...music,end:61}).success).toBe(false);expect(validMusicSegment({...music,end:15},10)).toBe(false);});
+ it("rejects unsupported licenses and missing synchronization rights",()=>{const track={id:null,title:"A",author:"B",path:"owner/audio.mp3",source_url:"https://example.com/audio",license:"CC0",license_url:"https://creativecommons.org/publicdomain/zero/1.0/",evidence:"Verified explicit music permissions",moods:["chill"],sync_allowed:true,editing_allowed:true,redistribution_allowed:true,verified:true,active:true};expect(musicTrackSchema.safeParse({...track,license:"All rights reserved"}).success).toBe(false);expect(musicTrackSchema.safeParse({...track,sync_allowed:false}).success).toBe(false);});
+ it("requires private answer for optional Mystery",()=>{expect(beautyFlowSchema.safeParse({post_id:"00000000-0000-4000-8000-000000000001",enabled:true,allow_music:false,mood:"mystery",mystery:true,answer_kind:"locality",answer:""}).success).toBe(false);expect(normalizedMystery(" Sa Đéc ")).toBe("sa đec");});
+});

@@ -30,11 +30,15 @@ import { PostTrust } from "./trust-indicators";
 import { usePassportIdentities } from "./use-passport";
 import { ShareEvidence } from "./share-evidence";
 import { TranslatedContent } from "./translated-content";
+import { BeautyFlowSettings, BeautyMystery } from "./beauty-flow-settings";
+import { beautySettingsQuery } from "@/lib/mekong/flow.queries";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
   const provenance = readProvenance(moment.photo_provenance);
+  const beautySettings = useQuery({...beautySettingsQuery,enabled:moment.is_gallery});
+  const mystery = beautySettings.data?.find(p=>p.post_id===moment.id&&p.mystery);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
   const [comment, setComment] = useState("");
@@ -88,6 +92,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   });
   const liked = moment.likes.some((l) => l.user_id === user?.id);
   function refresh() {
+    client.invalidateQueries({ queryKey: ["flow"] });
+    client.invalidateQueries({ queryKey: ["beauty-flow-settings"] });
     client.invalidateQueries({ queryKey: ["discovery"] });
     client.invalidateQueries({ queryKey: ["gallery"] });
     client.invalidateQueries({ queryKey: ["forum"] });
@@ -128,7 +134,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     action();
   }
   async function share() {
-    const url = moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
+    const url = moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : moment.is_flow ? `${window.location.origin}/flow?post=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
     try {
       if (navigator.share)
         await navigator.share({ title: "MEKONG WORLD", text: moment.body.slice(0, 120), url });
@@ -186,7 +192,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 ? t.hidden
                 : t.published}
           </span>
-          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
+          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
           {!photoTile && user?.id === moment.user_id && (
             <Button
               variant="ghost"
@@ -215,6 +221,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         {moment.business_name && <h3>{moment.business_name}</h3>}
         {moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}
         <PostTrust post={moment}/>
+        {!photoTile&&moment.is_gallery&&user?.id===moment.user_id&&<BeautyFlowSettings postId={moment.id}/>}
+        {!photoTile&&mystery&&<BeautyMystery postId={moment.id} authorId={moment.user_id} kind={mystery.answer_kind}/>}
         {provenance && <div className="gallery-credit"><span className="flex items-center gap-1"><MapPin size={13}/>{[provenance.locality, provenance.province].filter(Boolean).join(" · ")}</span>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><strong>{originalPrice(moment.price_vnd,"VND",language)}</strong><PriceConversion amount={moment.price_vnd} currency="VND"/></div>}

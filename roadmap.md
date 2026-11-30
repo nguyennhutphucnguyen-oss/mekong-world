@@ -115,3 +115,11 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Full legacy-interface localization beyond core navigation: additional authored/reviewed translations are not yet supplied; English/Vietnamese fallback remains explicit.
 - [ ] Verified Pi language alignment: no current authoritative supported-language catalog could be verified.
 - [ ] Real voice and role-switched database checks: unavailable headless speech service and managed connection role restrictions; typed/browser capability fallback and access grants verified.
+
+## Task 14 — Smart Flow & Music
+- [x] Original-reference vertical Flow, bounded diverse/GPS ranking, permissioned Beauty references and shared original social actions.
+- [x] Actual video/audio/speech/text Gateway analysis, bounded server MP4 parsing, private evidence and fail-closed publication.
+- [x] Implemented licensed music controls/founder evidence and owner-bound one-attempt Beauty Mystery.
+- [x] 244 tests, real safe/scam speech checks, founder video publication/edit, guest/mobile playback/privacy and cleanup; costs/limitations documented, no publication or Task 15.
+- [x] Applied approved licenses/sync/edit/redistribution evidence and eight moods; no tracks fabricated.
+- [ ] Activate/playback-test licensed music and real Beauty feature/Mystery: no verified tracks or approved Beauty photos supplied; music remains disabled and integration checks remain unverified.

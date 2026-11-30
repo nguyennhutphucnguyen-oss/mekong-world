@@ -337,6 +337,34 @@
       "when": 1796017887145,
       "tag": "0047_restrict_translation_cache_direct_access",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796018510642,
+      "tag": "0048_flow_references_music_permissions_and_video_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796018590348,
+      "tag": "0049_flow_music_storage_and_mystery_match_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796018954662,
+      "tag": "0050_safe_flow_eligibility_and_beauty_discovery_ranking",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796019009477,
+      "tag": "0051_authorized_flow_candidate_pagination",
+      "breakpoints": true
     }
   ]
 }

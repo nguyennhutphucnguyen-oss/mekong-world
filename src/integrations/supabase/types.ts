@@ -76,6 +76,93 @@ export type Database = {
         }
         Relationships: []
       }
+      beauty_flow_permissions: {
+        Row: {
+          allow_music: boolean
+          answer: string
+          answer_kind: string
+          enabled: boolean
+          mood: string
+          mystery: boolean
+          post_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allow_music?: boolean
+          answer?: string
+          answer_kind?: string
+          enabled?: boolean
+          mood?: string
+          mystery?: boolean
+          post_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allow_music?: boolean
+          answer?: string
+          answer_kind?: string
+          enabled?: boolean
+          mood?: string
+          mystery?: boolean
+          post_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beauty_flow_permissions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beauty_flow_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      beauty_mystery_attempts: {
+        Row: {
+          correct: boolean
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          correct: boolean
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          correct?: boolean
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beauty_mystery_attempts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beauty_mystery_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_claims: {
         Row: {
           contact: string
@@ -331,6 +418,77 @@ export type Database = {
           {
             foreignKeyName: "favorites_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flow_music_tracks: {
+        Row: {
+          active: boolean
+          author: string
+          duration: number
+          editing_allowed: boolean
+          evidence: string
+          id: string
+          license: string
+          license_url: string
+          moods: string[]
+          path: string
+          redistribution_allowed: boolean
+          reviewed_by: string | null
+          sha256: string
+          source_url: string
+          sync_allowed: boolean
+          title: string
+          updated_at: string
+          verified: boolean
+        }
+        Insert: {
+          active?: boolean
+          author: string
+          duration: number
+          editing_allowed?: boolean
+          evidence: string
+          id?: string
+          license: string
+          license_url: string
+          moods: string[]
+          path: string
+          redistribution_allowed?: boolean
+          reviewed_by?: string | null
+          sha256: string
+          source_url: string
+          sync_allowed?: boolean
+          title: string
+          updated_at?: string
+          verified?: boolean
+        }
+        Update: {
+          active?: boolean
+          author?: string
+          duration?: number
+          editing_allowed?: boolean
+          evidence?: string
+          id?: string
+          license?: string
+          license_url?: string
+          moods?: string[]
+          path?: string
+          redistribution_allowed?: boolean
+          reviewed_by?: string | null
+          sha256?: string
+          source_url?: string
+          sync_allowed?: boolean
+          title?: string
+          updated_at?: string
+          verified?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flow_music_tracks_reviewed_by_fkey"
+            columns: ["reviewed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -675,6 +833,7 @@ export type Database = {
           reason: string
           safety: string
           sha256: string
+          video_evidence: Json
           width: number | null
         }
         Insert: {
@@ -692,6 +851,7 @@ export type Database = {
           reason?: string
           safety?: string
           sha256: string
+          video_evidence?: Json
           width?: number | null
         }
         Update: {
@@ -709,6 +869,7 @@ export type Database = {
           reason?: string
           safety?: string
           sha256?: string
+          video_evidence?: Json
           width?: number | null
         }
         Relationships: []
@@ -1386,6 +1547,7 @@ export type Database = {
           business_name: string
           created_at: string
           firsthand_confirmed: boolean
+          flow_payload: Json
           food_name: string
           forum_country: string | null
           forum_media_checked: boolean
@@ -1394,6 +1556,7 @@ export type Database = {
           id: string
           is_draft: boolean
           is_feedback: boolean
+          is_flow: boolean
           is_gallery: boolean
           language: string
           latitude: number | null
@@ -1425,6 +1588,7 @@ export type Database = {
           business_name?: string
           created_at?: string
           firsthand_confirmed?: boolean
+          flow_payload?: Json
           food_name?: string
           forum_country?: string | null
           forum_media_checked?: boolean
@@ -1433,6 +1597,7 @@ export type Database = {
           id?: string
           is_draft?: boolean
           is_feedback?: boolean
+          is_flow?: boolean
           is_gallery?: boolean
           language?: string
           latitude?: number | null
@@ -1464,6 +1629,7 @@ export type Database = {
           business_name?: string
           created_at?: string
           firsthand_confirmed?: boolean
+          flow_payload?: Json
           food_name?: string
           forum_country?: string | null
           forum_media_checked?: boolean
@@ -1472,6 +1638,7 @@ export type Database = {
           id?: string
           is_draft?: boolean
           is_feedback?: boolean
+          is_flow?: boolean
           is_gallery?: boolean
           language?: string
           latitude?: number | null
@@ -2159,6 +2326,10 @@ export type Database = {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
       }
+      answer_beauty_mystery: {
+        Args: { _answer: string; _post: string }
+        Returns: boolean
+      }
       appeal_fraud_case: {
         Args: { _id: string; _reason: string }
         Returns: boolean
@@ -2489,6 +2660,55 @@ export type Database = {
           name: string
         }[]
       }
+      public_beauty_flow: {
+        Args: never
+        Returns: {
+          allow_music: boolean
+          answer_kind: string
+          enabled: boolean
+          mood: string
+          mystery: boolean
+          post_id: string
+        }[]
+      }
+      public_beauty_ranking: {
+        Args: { _page?: number }
+        Returns: {
+          post_id: string
+          score: number
+          total: number
+        }[]
+      }
+      public_flow_candidates: {
+        Args: {
+          _latitude?: number
+          _longitude?: number
+          _page?: number
+          _post?: string
+        }
+        Returns: {
+          post_id: string
+        }[]
+      }
+      public_flow_music: {
+        Args: never
+        Returns: {
+          author: string
+          duration: number
+          id: string
+          license: string
+          license_url: string
+          moods: string[]
+          source_url: string
+          title: string
+        }[]
+      }
+      public_flow_post_ids: {
+        Args: { _page?: number }
+        Returns: {
+          post_id: string
+        }[]
+      }
       public_travel_safety_status: {
         Args: never
         Returns: {
@@ -2568,6 +2788,11 @@ export type Database = {
       }
       reward_reference: { Args: never; Returns: Json }
       reward_summary: { Args: never; Returns: Json }
+      safe_flow_media: {
+        Args: { p: Database["public"]["Tables"]["posts"]["Row"] }
+        Returns: boolean
+      }
+      save_beauty_flow_permission: { Args: { _values: Json }; Returns: boolean }
       save_business_payment_methods: {
         Args: { _methods: string[]; _note: string; _place: string }
         Returns: boolean
@@ -2575,6 +2800,10 @@ export type Database = {
       save_connect_place: {
         Args: { _user: string; _values: Json }
         Returns: Json
+      }
+      save_flow_music: {
+        Args: { _duration: number; _sha: string; _values: Json }
+        Returns: string
       }
       save_journey: { Args: { _values: Json }; Returns: string }
       save_language_preferences: {
@@ -2608,6 +2837,11 @@ export type Database = {
       submit_reward_share: {
         Args: { _note: string; _post: string; _url: string }
         Returns: string
+      }
+      validate_flow_payload: { Args: { v: Json }; Returns: boolean }
+      video_post_checked: {
+        Args: { p: Database["public"]["Tables"]["posts"]["Row"] }
+        Returns: boolean
       }
     }
     Enums: {

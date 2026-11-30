@@ -11,12 +11,16 @@ export const getGallery = createServerFn({ method: "GET" })
     if (!url || !key) throw new Error("Gallery unavailable");
     const { publicDatabase } = await import("./public-db.server");
     const db = publicDatabase(url, key);
+    const ranking = data.photo ? null : await db.rpc("public_beauty_ranking",{_page:data.page});
+    if(ranking?.error)throw new Error("Gallery ranking unavailable");
+    const ids=ranking?.data?.map(p=>p.post_id)??[];
     let query = db.from("posts").select(postSelect, { count: "exact" }).eq("is_gallery", true).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
-    if (data.photo) query = query.eq("id", data.photo);
-    const r = await query.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
+    query = data.photo ? query.eq("id",data.photo) : query.in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]);
+    const r = await query.order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("Gallery unavailable");
     const { signProfileMedia } = await import("./media.server");
-    return { posts: r.data, total: r.count ?? 0, avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+    const posts=data.photo?r.data:[...r.data].sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+    return { posts, total: data.photo?r.count??0:Number(ranking?.data?.[0]?.total??0), avatars: await signProfileMedia(posts.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
   });
 export const getEditableGalleryPhoto = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {

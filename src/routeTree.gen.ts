@@ -16,6 +16,7 @@ import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as FlowRouteImport } from './routes/flow'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IntegrationRouteImport } from './routes/integration'
@@ -27,6 +28,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TranslateRouteImport } from './routes/translate'
 import { Route as WeatherRouteImport } from './routes/weather'
 import { Route as WorldRouteImport } from './routes/world'
+import { Route as FlowUploadRouteImport } from './routes/flow_.upload'
 import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
 import { Route as InsightsIdRouteImport } from './routes/insights.$id'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
@@ -68,6 +70,11 @@ const CreateRoute = CreateRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlowRoute = FlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalleryRoute = GalleryRouteImport.update({
@@ -125,6 +132,11 @@ const WorldRoute = WorldRouteImport.update({
   path: '/world',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlowUploadRoute = FlowUploadRouteImport.update({
+  id: '/flow_/upload',
+  path: '/flow/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GalleryUploadRoute = GalleryUploadRouteImport.update({
   id: '/gallery_/upload',
   path: '/gallery/upload',
@@ -171,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/connect': typeof ConnectRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/flow': typeof FlowRoute
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
@@ -182,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
   '/world': typeof WorldRoute
+  '/flow/upload': typeof FlowUploadRoute
   '/gallery/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
@@ -198,6 +212,7 @@ export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/flow': typeof FlowRoute
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
@@ -209,6 +224,7 @@ export interface FileRoutesByTo {
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
   '/world': typeof WorldRoute
+  '/flow/upload': typeof FlowUploadRoute
   '/gallery/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
@@ -226,6 +242,7 @@ export interface FileRoutesById {
   '/connect': typeof ConnectRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/flow': typeof FlowRoute
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
@@ -237,6 +254,7 @@ export interface FileRoutesById {
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
   '/world': typeof WorldRoute
+  '/flow_/upload': typeof FlowUploadRoute
   '/gallery_/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
@@ -255,6 +273,7 @@ export interface FileRouteTypes {
     | '/connect'
     | '/create'
     | '/explore'
+    | '/flow'
     | '/gallery'
     | '/guidelines'
     | '/integration'
@@ -266,6 +285,7 @@ export interface FileRouteTypes {
     | '/translate'
     | '/weather'
     | '/world'
+    | '/flow/upload'
     | '/gallery/upload'
     | '/insights/$id'
     | '/places/$id'
@@ -282,6 +302,7 @@ export interface FileRouteTypes {
     | '/connect'
     | '/create'
     | '/explore'
+    | '/flow'
     | '/gallery'
     | '/guidelines'
     | '/integration'
@@ -293,6 +314,7 @@ export interface FileRouteTypes {
     | '/translate'
     | '/weather'
     | '/world'
+    | '/flow/upload'
     | '/gallery/upload'
     | '/insights/$id'
     | '/places/$id'
@@ -309,6 +331,7 @@ export interface FileRouteTypes {
     | '/connect'
     | '/create'
     | '/explore'
+    | '/flow'
     | '/gallery'
     | '/guidelines'
     | '/integration'
@@ -320,6 +343,7 @@ export interface FileRouteTypes {
     | '/translate'
     | '/weather'
     | '/world'
+    | '/flow_/upload'
     | '/gallery_/upload'
     | '/insights/$id'
     | '/places/$id'
@@ -337,6 +361,7 @@ export interface RootRouteChildren {
   ConnectRoute: typeof ConnectRoute
   CreateRoute: typeof CreateRoute
   ExploreRoute: typeof ExploreRoute
+  FlowRoute: typeof FlowRoute
   GalleryRoute: typeof GalleryRoute
   GuidelinesRoute: typeof GuidelinesRoute
   IntegrationRoute: typeof IntegrationRoute
@@ -348,6 +373,7 @@ export interface RootRouteChildren {
   TranslateRoute: typeof TranslateRoute
   WeatherRoute: typeof WeatherRoute
   WorldRoute: typeof WorldRoute
+  FlowUploadRoute: typeof FlowUploadRoute
   GalleryUploadRoute: typeof GalleryUploadRoute
   InsightsIdRoute: typeof InsightsIdRoute
   PlacesIdRoute: typeof PlacesIdRoute
@@ -406,6 +432,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flow': {
+      id: '/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof FlowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery': {
@@ -485,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flow_/upload': {
+      id: '/flow_/upload'
+      path: '/flow/upload'
+      fullPath: '/flow/upload'
+      preLoaderRoute: typeof FlowUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gallery_/upload': {
       id: '/gallery_/upload'
       path: '/gallery/upload'
@@ -545,6 +585,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectRoute: ConnectRoute,
   CreateRoute: CreateRoute,
   ExploreRoute: ExploreRoute,
+  FlowRoute: FlowRoute,
   GalleryRoute: GalleryRoute,
   GuidelinesRoute: GuidelinesRoute,
   IntegrationRoute: IntegrationRoute,
@@ -556,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   TranslateRoute: TranslateRoute,
   WeatherRoute: WeatherRoute,
   WorldRoute: WorldRoute,
+  FlowUploadRoute: FlowUploadRoute,
   GalleryUploadRoute: GalleryUploadRoute,
   InsightsIdRoute: InsightsIdRoute,
   PlacesIdRoute: PlacesIdRoute,

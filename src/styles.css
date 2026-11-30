@@ -2584,3 +2584,45 @@ select {
  .header-language>svg { display:none; }
  .mobile-nav span { white-space:normal; overflow-wrap:anywhere; line-height:1.2; font-size:10px; text-align:center; }
 }
+
+/* Original-reference vertical Flow, with explicit media-stage contrast tokens. */
+:root { --flow-stage:oklch(0.14 0.012 160); --flow-ink:oklch(0.995 0.003 100); --flow-scrim:oklch(0.12 0.01 160 / 0.86); }
+.flow-page { max-width:1000px; margin:auto; padding:18px 20px 0; }
+.flow-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:12px; }
+.flow-heading h1 { font-family:var(--font-display); font-size:28px; margin:0; }
+.flow-preferences { padding:10px 0; border-block:1px solid var(--border); margin-bottom:12px; font-size:13px; }
+.flow-preferences summary { cursor:pointer; color:var(--primary); }
+.flow-stage { position:relative; background:var(--flow-stage); color:var(--flow-ink); }
+.flow-swipe { height:calc(100dvh - 220px); min-height:440px; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior-y:contain; scrollbar-width:none; }
+.flow-swipe::-webkit-scrollbar { display:none; }
+.flow-snap { height:100%; scroll-snap-align:start; scroll-snap-stop:always; }
+.flow-slide { position:relative; width:100%; height:100%; overflow:hidden; background:var(--flow-stage); color:var(--flow-ink); }
+.flow-visual { width:100%; height:100%; object-fit:contain; display:block; }
+.flow-loading { display:flex; align-items:center; justify-content:center; height:100%; color:var(--flow-ink); }
+.flow-topline { position:absolute; inset:12px 12px auto; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.flow-featured-label { background:var(--flow-scrim); padding:8px 10px; font-size:11px; border-radius:4px; }
+.flow-icon { color:var(--flow-ink); background:var(--flow-scrim); }
+.flow-icon:hover { background:var(--primary); color:var(--primary-foreground); }
+.flow-caption { position:absolute; inset:auto 64px 0 0; padding:64px 20px 20px; background:linear-gradient(transparent,var(--flow-scrim)); pointer-events:none; }
+.flow-caption a,.flow-caption button { pointer-events:auto; }
+.flow-caption>p:first-of-type { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; font-size:14px; line-height:1.45; }
+.flow-capture-note { font-size:10px; opacity:.85; margin-top:8px; }
+.flow-source-link { font-size:12px; display:inline-block; margin-top:7px; text-decoration:underline; }
+.flow-music-credit { font-size:10px; margin-top:7px; }
+.flow-actions { position:absolute; inset:auto 12px 22px auto; display:flex; align-items:center; flex-direction:column; gap:7px; }
+.flow-actions small { font-size:11px; }
+.flow-navigation { position:absolute; right:12px; top:70px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; }
+.flow-comments-dialog { max-height:85dvh; overflow-y:auto; max-width:620px; }
+.flow-comments-dialog .moment-media { max-height:240px; }
+.flow-empty { min-height:450px; border-block:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:16px; text-align:center; padding:40px 16px; }
+.flow-empty p { max-width:440px; color:var(--muted-foreground); font-size:14px; }
+.flow-page-end { display:flex; justify-content:center; gap:12px; padding-block:20px; }
+.flow-music-editor { border-block:1px solid var(--border); padding:18px 0; display:grid; gap:14px; }
+.flow-music-editor legend { font-weight:600; color:var(--primary); }
+.flow-upload-preview { width:100%; height:280px; object-fit:contain; background:var(--muted); }
+.beauty-flow-controls { margin-top:15px; padding:15px 0; border-block:1px solid var(--border); font-size:13px; }
+.beauty-flow-controls summary { cursor:pointer; color:var(--primary); }
+@media(max-width:640px) { .flow-page { padding:12px 0 0; } .flow-heading,.flow-preferences { margin-inline:16px; } .flow-swipe { height:calc(100dvh - 220px); min-height:420px; } .flow-caption { padding:50px 16px 20px; } .flow-heading h1 { font-size:25px; } }
+@media(prefers-reduced-motion:reduce) { .flow-swipe { scroll-behavior:auto; } }
+
+@media(max-width:640px) { .flow-swipe { height:calc(100dvh - 276px); min-height:360px; } .flow-caption>p:first-of-type { -webkit-line-clamp:3; } }

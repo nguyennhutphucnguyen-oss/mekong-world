@@ -7,6 +7,7 @@ import exifr from "exifr";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 import { MEDIA_POLICY_VERSION, MEDIA_AUTHENTICITY_POLICY, mediaAssessmentSchema, mediaDecision, differenceHash, type MediaAssessment } from "./media-trust";
+import { assessVideo } from "./video-safety.server";
 type DB = SupabaseClient<Database>;
 const tagsSchema = z.object({ Make: z.string().optional(), Model: z.string().optional(), Software: z.string().optional(), DateTimeOriginal: z.union([z.date(),z.string()]).optional() });
 export async function fingerprintMedia(blob: Blob) {
@@ -64,7 +65,10 @@ export async function checkSharedMedia(db: DB, input: { bucket:"community-media"
   }
   if(claimed) {
     let result: MediaAssessment;
-    if(f.media_type==="video") result={safety:"review",authenticity:"uncertain",reason:"Video fingerprint recorded. Trusted keyframe and audio safety checks are unavailable; video remains private."};
+    if(f.media_type==="video") {
+      const video=await assessVideo(download.data);result={safety:video.safety,authenticity:video.authenticity,reason:video.reason};
+      const savedEvidence=await admin.from("media_assets").update({video_evidence:video.evidence??{},ai_calls:asset.ai_calls+(video.attempted?1:0)}).eq("sha256",f.sha256);if(savedEvidence.error)throw new Error("Video evidence unavailable");
+    }
     else if(!f.perceptual_hash)result={safety:"review",authenticity:"uncertain",reason:"Local image decoding unavailable for this format or resolution. Required duplicate checks incomplete; image remains private."};
     else {
       const signed=await db.storage.from(input.bucket).createSignedUrl(input.path,300);if(signed.error)throw new Error("Media preview unavailable");

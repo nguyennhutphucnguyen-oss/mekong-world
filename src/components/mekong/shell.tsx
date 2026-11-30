@@ -82,6 +82,7 @@ export function Footer() {
         <p>{t.footer}</p>
       </div>
       <div className="footer-links">
+        <Link to="/flow">Mekong Flow</Link>
         <Link to="/translate">{navigationWords(preferredLanguage).translate}</Link>
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/terms">{t.terms}</Link>

@@ -1,0 +1,4 @@
+CREATE POLICY founder_flow_music_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='flow-music' AND (select public.is_founder()) AND (select public.account_is_active()) AND (storage.foldername(name))[1]=(select auth.uid())::text);
+CREATE POLICY founder_flow_music_read ON storage.objects FOR SELECT TO authenticated USING(bucket_id='flow-music' AND (select public.is_founder()) AND (storage.foldername(name))[1]=(select auth.uid())::text);
+CREATE POLICY founder_flow_music_delete ON storage.objects FOR DELETE TO authenticated USING(bucket_id='flow-music' AND (select public.is_founder()) AND (select public.account_is_active()) AND (storage.foldername(name))[1]=(select auth.uid())::text);
+DO $$ DECLARE d text;BEGIN SELECT pg_get_functiondef('public.answer_beauty_mystery(uuid,text)'::regprocedure) INTO d;d:=replace(replace(d,'unaccent(_answer)','_answer'),'unaccent(f.answer)','f.answer');EXECUTE d;END $$;

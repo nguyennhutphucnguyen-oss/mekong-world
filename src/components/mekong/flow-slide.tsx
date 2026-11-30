@@ -1,0 +1,41 @@
+import { useEffect,useRef,useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Heart,MessageCircle,Bookmark,Share2,Volume2,VolumeX,Play,Pause,Flag } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog,DialogContent,DialogTitle,DialogDescription } from "@/components/ui/dialog";
+import { getPublishedMomentMedia } from "@/lib/mekong/media.functions";
+import { toggleLike,toggleSavedPost } from "@/lib/mekong/data.functions";
+import { readProvenance } from "@/lib/mekong/gallery-validation";
+import { musicSelectionSchema } from "@/lib/mekong/flow";
+import type { FlowData } from "@/lib/mekong/flow.queries";
+import { MomentCard } from "./moment-card";
+import { Avatar } from "./avatar";
+import { usePassportIdentities } from "./use-passport";
+import { useProfileExtras } from "./use-profile-extras";
+import { useMekong } from "./context";
+import { MusicAudio,NO_MUSIC } from "./flow-music";
+export function FlowSlide({post,data,active,dataSaver}:{post:FlowData["posts"][number];data:FlowData;active:boolean;dataSaver:boolean}){
+ const {user}=useMekong(),get=useServerFn(getPublishedMomentMedia);const media=useQuery({queryKey:["flow-media",post.id,post.revision],queryFn:()=>get({data:{postId:post.id}}),enabled:active,staleTime:240000,retry:false});
+ const ref=useRef<HTMLVideoElement|null>(null);const [muted,setMuted]=useState(true),[playing,setPlaying]=useState(!dataSaver),[details,setDetails]=useState(false),[failed,setFailed]=useState(false);
+ const permissions=data.permissions.find(p=>p.post_id===post.id);const provenance=readProvenance(post.photo_provenance);const parsed=post.flow_payload&&typeof post.flow_payload==="object"&&!Array.isArray(post.flow_payload)?post.flow_payload:{};
+ const directMusic=musicSelectionSchema.safeParse(parsed["music"]);const track=post.is_gallery?(permissions?.allow_music?data.music.find(t=>t.moods.includes(permissions.mood)):undefined):data.music.find(t=>t.id===(directMusic.success?directMusic.data.track_id:null));
+ const selection=post.is_gallery?{...NO_MUSIC,track_id:track?.id??null,end:Math.min(15,track?.duration??15)}:directMusic.success?directMusic.data:NO_MUSIC;
+ const identity=usePassportIdentities([post.user_id]);const extras=useProfileExtras();const saved=extras.data?.savedIds.includes(post.id)??false;const liked=post.likes.some(l=>l.user_id===user?.id);const client=useQueryClient();const like=useServerFn(toggleLike),save=useServerFn(toggleSavedPost);
+ function refresh(){client.invalidateQueries({queryKey:["flow"]});client.invalidateQueries({queryKey:["gallery"]});client.invalidateQueries({queryKey:["discovery"]});client.invalidateQueries({queryKey:["private"]});}
+ const liking=useMutation({mutationFn:()=>like({data:{post_id:post.id,liked}}),onSuccess:refresh,onError:e=>toast.error(e.message)}),saving=useMutation({mutationFn:()=>save({data:{post_id:post.id,saved}}),onSuccess:refresh,onError:e=>toast.error(e.message)});
+ useEffect(()=>{const v=ref.current;if(!v)return;v.muted=muted;if(active&&playing&&!details)void v.play().catch(()=>setPlaying(false));else v.pause();return ()=>v.pause();},[active,playing,muted,details,media.data]);
+ useEffect(()=>{if(!active&&dataSaver)setPlaying(false);},[active,dataSaver]);
+ function requireMember(fn:()=>void){if(user)fn();else toast("Sign in to interact with this post.");}
+ async function share(){const url=`${window.location.origin}${post.is_gallery?`/gallery?photo=${post.id}`:`/flow?post=${post.id}`}`;try{if(navigator.share)await navigator.share({title:"MEKONG WORLD",url});else{await navigator.clipboard.writeText(url);toast.success("Original post link copied · copying alone earns no Points.");}}catch{}}
+ return <article className="flow-slide" aria-label={`Flow post by ${post.profiles?.username??"member"}`}>
+ {active&&media.data&&!failed?(post.media_type==="video"?<video ref={ref} className="flow-visual" src={media.data} playsInline loop muted={muted} preload={dataSaver?"none":"metadata"} controls={dataSaver} onError={()=>setFailed(true)}/>:<img className="flow-visual" src={media.data} alt={post.body||provenance?.province||"Community photo"} loading="lazy" onError={()=>setFailed(true)}/>):<div className="flow-loading">{failed||media.isError?"Media unavailable":active?"Loading…":""}</div>}
+ <div className="flow-topline">{post.is_gallery&&<span className="flow-featured-label">Featured by MEKONG WORLD</span>}<div className="flex gap-1"><Button variant="ghost" size="icon" className="flow-icon" title={muted?"Unmute":"Mute"} aria-label={`Audio ${post.id}`} onClick={()=>setMuted(!muted)}>{muted?<VolumeX/>:<Volume2/>}</Button>{post.media_type==="video"&&<Button variant="ghost" size="icon" className="flow-icon" title={playing?"Pause":"Play"} aria-label={`Playback ${post.id}`} onClick={()=>{setPlaying(!playing);if(dataSaver&&ref.current){if(playing)ref.current.pause();else void ref.current.play().catch(()=>{});}}}>{playing?<Pause/>:<Play/>}</Button>}</div></div>
+ <div className="flow-caption"><div className="flex items-center gap-3"><Avatar name={post.profiles?.username} url={post.profiles?.avatar_path?data.avatars[post.profiles.avatar_path]:undefined} frame={identity.data?.[post.user_id]?.frame}/><div><strong>{post.profiles?.username??"Member"}</strong>{post.profiles?.handle&&<small className="block">@{post.profiles.handle}</small>}</div></div><p className="mt-3 whitespace-pre-wrap">{post.body}</p><p className="flow-capture-note">{typeof parsed["captured_on"]==="string"?`Author-declared capture: ${parsed["captured_on"]}`:"Capture date unknown"} · not current destination conditions</p>{post.is_gallery?<Link className="flow-source-link" to="/gallery" search={{photo:post.id}}>Mekong Beauty · original post ↗</Link>:<Link className="flow-source-link" to="/flow" search={{post:post.id}}>Original Flow post ↗</Link>}{provenance?.source==="external"&&<p className="text-xs mt-2">© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">Original media source</a> · {provenance.license}</p>}{track&&<p className="flow-music-credit">♫ {track.title} · {track.author} · <a href={track.source_url} target="_blank" rel="noopener noreferrer">Music source</a> · <a href={track.license_url} target="_blank" rel="noopener noreferrer">{track.license}</a></p>}{user?.id===post.user_id&&post.is_flow&&<Button asChild variant="ghost" size="sm" className="flow-icon"><Link to="/flow/upload" search={{edit:post.id}}>Edit my original</Link></Button>}</div>
+ <div className="flow-actions"><Button variant="ghost" size="icon" className="flow-icon" title="Like" aria-label={`Like ${post.id}`} disabled={liking.isPending} onClick={()=>requireMember(()=>liking.mutate())}><Heart fill={liked?"currentColor":"none"}/></Button><small>{post.likes.filter(l=>l.metric_eligible).length}</small><Button variant="ghost" size="icon" className="flow-icon" title="Comments" aria-label={`Comments ${post.id}`} onClick={()=>setDetails(true)}><MessageCircle/></Button><small>{post.comments.filter(c=>c.metric_eligible&&c.status==="published").length}</small><Button variant="ghost" size="icon" className="flow-icon" title="Save original post" aria-label={`Save ${post.id}`} disabled={saving.isPending} onClick={()=>requireMember(()=>saving.mutate())}><Bookmark fill={saved?"currentColor":"none"}/></Button><Button variant="ghost" size="icon" className="flow-icon" title="Share original" aria-label={`Share ${post.id}`} onClick={()=>void share()}><Share2/></Button><Button variant="ghost" size="icon" className="flow-icon" title="Report original" aria-label={`Report ${post.id}`} onClick={()=>setDetails(true)}><Flag/></Button></div>
+ {track&&active&&<MusicAudio track={track} selection={selection} playing={playing&&!details} muted={muted}/>}
+ <Dialog open={details} onOpenChange={setDetails}><DialogContent className="flow-comments-dialog"><DialogTitle>Original post & community</DialogTitle><DialogDescription>Interactions belong to the original post.</DialogDescription><MomentCard moment={post} avatars={data.avatars}/></DialogContent></Dialog>
+ </article>;
+}

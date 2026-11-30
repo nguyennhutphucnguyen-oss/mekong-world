@@ -11,3 +11,10 @@
 - Keep member language preferences owner-only and separate from legacy publication-language fields; navigation falls back honestly where authored interface strings are unavailable.
 - Conversation translations use the existing zero-retention Gateway model with transient browser memory only; never persist text, transcripts or recordings, and require distinct browser-speech consent.
 - Protect numeric/contact literals mechanically and fail closed on missing/duplicated tokens; AI text remains labeled and originals/source links remain available for safety-critical details.
+
+## Flow boundaries
+- Keep Flow as original posts and permissioned Beauty references; author music stays owner-selected, shared actions keep original reward keys, and deletion cascades permissions/attempts.
+- Authorize Flow candidate IDs with current private media evidence before public post reads; exclude suspended/fraud-ineligible sources and never treat capture dates as live conditions.
+- Bound video checks to server-parsed H.264 MP4/AAC metadata and actual Gateway video input; all required modality evidence and revision/suspension checks must pass before publication.
+- Keep music private and founder-reviewed with explicit license evidence and bounded author-selected playback; use no fabricated tracks when the library is empty.
+- Mystery stores only private author answers and one owner-bound attempt per participant; never reveal coordinates or reward guesses.

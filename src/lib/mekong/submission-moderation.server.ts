@@ -16,7 +16,6 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
     if (recent.error) throw new Error("Context unavailable");
     let context = JSON.stringify({ recentSubmissions: recent.data.map((r) => r.body) });
     let submitted = row.data.body;
-    let hasVideo = false;
     let mediaBlocked = false;
     if ("post_id" in row.data) {
       const post = await db.from("posts").select("body,business_name,status").eq("id", row.data.post_id).eq("status", "published").single();
@@ -34,7 +33,6 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
       if (row.data.is_draft) return { status: "pending" as const, decision: "review" as const, reason: "Draft saved privately." };
       const attachments = readAttachments(row.data.attachments);
       submitted = JSON.stringify({ body: row.data.body, business_name: row.data.business_name, food_name: row.data.food_name, address: row.data.address, rating: row.data.rating, suggested_place: row.data.suggested_place, items: readItems(row.data.review_items), captions: attachments.map(a => a.caption), ...(row.data.is_gallery ? { gallery: row.data.photo_provenance, subject: "Authentic Mekong Delta landscapes, culture, people and local life" } : {}), ...(row.data.forum_country ? { country: row.data.forum_country, attribution: row.data.photo_provenance, subject: "Respectful global cultural discussions, authentic local life and honest personal stories" } : {}) });
-      hasVideo = row.data.media_type === "video" || attachments.some(a => a.type === "video");
       const media = attachments.length ? attachments : row.data.media_path ? [{ path: row.data.media_path, type: row.data.media_type === "video" ? "video" as const : "image" as const, caption: "" }] : [];
       const source = row.data.is_feedback ? "original" : row.data.photo_provenance && typeof row.data.photo_provenance === "object" && !Array.isArray(row.data.photo_provenance) && row.data.photo_provenance["source"] === "external" ? "external" : "original";
       const checks = [];
@@ -44,9 +42,9 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
       const recorded = await supabaseAdmin.rpc("record_post_media_review",{_id:id,_user:userId,_revision:revision,_state:failed?.decision === "reject" ? "rejected" : failed ? "review" : "approved"});
       if(recorded.error || !recorded.data) { console.warn("Media finalization failed",{code:recorded.error?.code,message:recorded.error?.message});throw new Error("Media checks could not be finalized"); }
       if(failed) { outcome={decision:failed.decision === "reject" ? "reject" : "review",reason:failed.reason};mediaBlocked=true; }
-      context += JSON.stringify({mediaChecks:checks.map(c=>({decision:c.decision})),firsthandDeclaration:row.data.firsthand_confirmed,attribution:source});
+      context += JSON.stringify({mediaChecks:checks.map(c=>({decision:c.decision})),firsthandDeclaration:row.data.firsthand_confirmed,attribution:source,...(row.data.is_flow?{flow:true,policy:"Allow harmless humor, funny clips, dancing, trends and everyday entertainment. Reject off-topic political campaigning; legitimate cultural discussion remains allowed. Do not treat light entertainment as off-topic."}:{})});
     }
-    if (!hasVideo && !mediaBlocked) {
+    if (!mediaBlocked) {
       outcome = await checkCommunityContent({ text: submitted, context, mediaChecksComplete:kind === "post" });
     }
   } catch (error) {
