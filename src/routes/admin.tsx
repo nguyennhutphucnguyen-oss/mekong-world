@@ -1,4 +1,5 @@
 import { AdminTravelReferences } from "@/components/mekong/admin-travel-references";
+import { AdminSafety } from "@/components/mekong/admin-safety";
 import { AdminRatingReviews } from "@/components/mekong/admin-rating-reviews";
 import { FraudReviews } from "@/components/mekong/fraud-reviews";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -394,6 +395,7 @@ function Admin() {
               <AdminTaxonomy key={module} module={module} founder={data.isFounder} />
             )}
             {module === "places" && data.isFounder && <AdminTravelReferences/>}
+            {module === "weather" && (data.isFounder ? <AdminSafety/> : <p>{en ? "Founder permission required" : "Cần quyền nhà sáng lập"}</p>)}
             {module === "audit" && <AdminAudit />}
             {module === "security" && (
               <>

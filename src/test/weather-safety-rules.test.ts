@@ -1,0 +1,48 @@
+import { describe, it, expect } from "vitest";
+import { weatherState, localDayNight, weatherRequestSchema, normalizeForecast, nextWeatherFetch } from "@/lib/mekong/weather";
+import { areaSchema, areaMatches, routeMatches, relevantAlerts, sourceUrlMatches, alertEditSchema, maySendDailyNotification, PUSH_DELIVERY_ENABLED, type SafetyAlert } from "@/lib/mekong/safety";
+import { parseSafetyFeed } from "@/lib/mekong/safety-feeds";
+import { normalizeClimate } from "@/lib/mekong/climate";
+const now = Date.parse("2026-11-30T12:00:00Z"), id = "11111111-1111-4111-8111-111111111111";
+const alert: SafetyAlert = { id, source_id: id, external_key: "test-only", title: "Test-only verified geography", summary: "Synthetic fixture, never published", translations: {}, kind: "flood", severity: "warning", source_url: "https://www.gdacs.org/report.aspx?eventid=1", source_name: "GDACS", source_time: "2026-11-30T10:00:00Z", verified_at: "2026-11-30T11:00:00Z", starts_at: "2026-11-30T10:00:00Z", expires_at: "2026-12-02T12:00:00Z", area: { type: "point", latitude: 0, longitude: 0, radius_km: 50 }, area_label: "Test-only area", active: true, verification: "official_feed", revision: 1 };
+describe("50 km targeting and unchanged routes", () => {
+  it("targets an actual position 49 km away", () => { expect(areaMatches(alert.area, { latitude: 0, longitude: 49 / 111.1949266 })).toBe(true); });
+  it("does not target an actual position 51 km away", () => { expect(areaMatches(alert.area, { latitude: 0, longitude: 51 / 111.1949266 })).toBe(false); });
+  it("rejects notification point radii beyond 50 km", () => { expect(areaSchema.safeParse({ ...alert.area, radius_km: 51 }).success).toBe(false); });
+  it("does not substitute a remote browsing destination for actual GPS", () => { expect(relevantAlerts([alert], { latitude: 50, longitude: 50 }, [], now)).toEqual([]); });
+  it("targets an affected planned destination without changing its position or date", () => { const places = [{ latitude: 0, longitude: 0, date: "2026-12-01" }]; expect(relevantAlerts([alert], null, places, now)).toHaveLength(1); expect(places).toEqual([{ latitude: 0, longitude: 0, date: "2026-12-01" }]); });
+  it("does not target a trip dated after an alert expires", () => { expect(relevantAlerts([alert], null, [{ latitude: 0, longitude: 0, date: "2026-12-03" }], now)).toEqual([]); });
+  it("does not target an expired or hidden alert", () => { expect(relevantAlerts([{ ...alert, expires_at: "2026-11-30T11:00:00Z" }, { ...alert, active: false }], { latitude: 0, longitude: 0 }, [], now)).toEqual([]); });
+  it("shows one update for duplicate original article links", () => { expect(relevantAlerts([alert, { ...alert, id: "22222222-2222-4222-8222-222222222222" }], { latitude: 0, longitude: 0 }, [], now)).toHaveLength(1); });
+  it("matches country advisories to planned countries only, even when coordinates are unknown", () => { expect(areaMatches({ type: "country", country_code: "PL" }, { latitude: null, longitude: null, country_code: "PL" }, true)).toBe(true); });
+  it("does not broadcast country advisories to all current GPS positions", () => { expect(areaMatches({ type: "country", country_code: "PL" }, { latitude: 52, longitude: 21, country_code: "PL" })).toBe(false); });
+  const affected = areaSchema.parse({ type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] });
+  it("targets points inside verified affected polygons", () => { expect(areaMatches(affected, { latitude: .5, longitude: .5 })).toBe(true); });
+  it("does not target points outside verified affected polygons", () => { expect(areaMatches(affected, { latitude: 2, longitude: 2 })).toBe(false); });
+  it("does not accept an unclosed affected-area polygon", () => { expect(areaSchema.safeParse({ type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1]]] }).success).toBe(false); });
+  const route = { coordinates: [[-1, .5], [2, .5]] as [number, number][], source_url: "https://www.gov.uk/", verified_at: "2026-11-30T10:00:00Z", expires_at: "2026-12-01T10:00:00Z" };
+  it("warns when reliable route geometry crosses an affected area", () => { expect(routeMatches(affected, route, now)).toBe(true); });
+  it("does not infer real route geometry from endpoints", () => { expect(routeMatches(affected, null, now)).toBe(false); });
+  it("does not use expired routing evidence", () => { expect(routeMatches(affected, { ...route, expires_at: "2026-11-30T11:00:00Z" }, now)).toBe(false); });
+});
+describe("Daily notification limits and source safety", () => {
+  it("push remains disabled for Task 17", () => { expect(PUSH_DELIVERY_ENABLED).toBe(false); });
+  it("does not send twice on one UTC day", () => { expect(maySendDailyNotification("2026-11-30", [alert], true, now)).toBe(false); });
+  it("allows a new relevant consolidated attempt on a later UTC day", () => { expect(maySendDailyNotification("2026-11-29", [alert], true, now)).toBe(true); });
+  it("never sends a daily global or empty digest", () => { expect(maySendDailyNotification(null, [], true, now)).toBe(false); });
+  it("does not send while delivery is unconfigured", () => { expect(maySendDailyNotification(null, [alert], false, now)).toBe(false); });
+  it("requires the exact approved HTTPS hostname", () => { expect(sourceUrlMatches("https://www.gdacs.org/report.aspx", "www.gdacs.org")).toBe(true); expect(sourceUrlMatches("https://www.gdacs.org.evil.example/report", "www.gdacs.org")).toBe(false); });
+  it("rejects source credentials, local addresses and insecure links", () => { for (const url of ["http://www.gdacs.org/", "https://user:password@www.gdacs.org/", "https://127.0.0.1/"]) expect(sourceUrlMatches(url, "www.gdacs.org")).toBe(false); });
+  it("requires independent founder evidence for manually published news", () => { expect(alertEditSchema.safeParse({ ...alert, evidence: "", source_verified: true }).success).toBe(false); });
+  it("rejects entity-expansion and unexpected feed responses", () => { expect(() => parseSafetyFeed('<!DOCTYPE a [<!ENTITY b "c">]><rss/>', "gdacs", { id, name: "GDACS", host: "www.gdacs.org" }, now)).toThrow(); expect(() => parseSafetyFeed("<html>Service failure</html>", "govuk", { id, name: "FCDO", host: "www.gov.uk" }, now)).toThrow(); });
+});
+describe("Real forecast and seasonal data validation", () => {
+  it("prepares sunny, cloudy, rain and snow states", () => { expect(["clearsky_day", "cloudy", "heavyrain", "snow"].map(weatherState)).toEqual(["sunny", "cloudy", "rain", "snow"]); });
+  it("calculates local day and night without assuming browser timezone", () => { expect(localDayNight(0, 0, now)).toBe("day"); expect(localDayNight(0, 0, now + 12 * 3600000)).toBe("night"); });
+  it("requires consent for actual GPS, but not browsing a selected destination", () => { expect(weatherRequestSchema.safeParse({ latitude: 10, longitude: 105, origin: "gps", consent: false }).success).toBe(false); expect(weatherRequestSchema.safeParse({ latitude: 10, longitude: 105, origin: "destination" }).success).toBe(true); });
+  it("honors a provider expiry later than the one-hour minimum", () => { expect(nextWeatherFetch("Mon, 30 Nov 2026 15:00:00 GMT", now)).toBe("2026-11-30T15:00:00.000Z"); });
+  it("backs off at least one hour for missing or invalid cache headers", () => { expect(nextWeatherFetch(null, now)).toBe("2026-11-30T13:00:00.000Z"); });
+  it("does not replace failed weather service data with a fabricated forecast", () => { expect(() => normalizeForecast({ error: "Unavailable" }, 10, 105, now)).toThrow(); });
+  it("rejects a fabricated future forecast issue timestamp", () => { expect(() => normalizeForecast({ properties: { meta: { updated_at: "2099-01-01T00:00:00Z" }, timeseries: [{ time: "2099-01-01T00:00:00Z", data: { instant: { details: { air_temperature: 25, wind_speed: 1 } } } }] } }, 10, 105, now)).toThrow(); });
+  it("rejects incomplete seasonal data rather than inventing monthly temperatures", () => { expect(() => normalizeClimate({ properties: { parameter: {} } })).toThrow(); });
+});

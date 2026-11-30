@@ -20,6 +20,7 @@ import {
   ChartNoAxesCombined,
   ShieldCheck,
   History,
+  CloudSun,
 } from "lucide-react";
 export const adminModules = [
   {
@@ -145,6 +146,7 @@ export const adminModules = [
   },
   { id: "music", en: "Music", vi: "Âm nhạc", group: "community", icon: Music2, status: "upcoming" },
   { id: "reports", en: "Reports", vi: "Báo cáo", group: "governance", icon: Flag, status: "live" },
+  { id: "weather", en: "Weather & safety", vi: "Thời tiết & an toàn", group: "governance", icon: CloudSun, status: "live" },
   {
     id: "analytics",
     en: "Analytics",

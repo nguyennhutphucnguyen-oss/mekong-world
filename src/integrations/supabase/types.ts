@@ -1735,6 +1735,41 @@ export type Database = {
           },
         ]
       }
+      travel_notification_history: {
+        Row: {
+          alert_ids: string[]
+          created_at: string
+          id: string
+          notification_day: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          alert_ids: string[]
+          created_at?: string
+          id?: string
+          notification_day?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          alert_ids?: string[]
+          created_at?: string
+          id?: string
+          notification_day?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "travel_notification_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       travel_references: {
         Row: {
           active: boolean
@@ -1816,6 +1851,226 @@ export type Database = {
           },
         ]
       }
+      travel_safety_alerts: {
+        Row: {
+          active: boolean
+          area: Json
+          area_label: string
+          expires_at: string
+          external_key: string
+          id: string
+          kind: string
+          revision: number
+          severity: string
+          source_id: string
+          source_name: string
+          source_time: string
+          source_url: string
+          starts_at: string
+          summary: string
+          title: string
+          translations: Json
+          verification: string
+          verified_at: string
+        }
+        Insert: {
+          active?: boolean
+          area: Json
+          area_label: string
+          expires_at: string
+          external_key: string
+          id?: string
+          kind: string
+          revision?: number
+          severity: string
+          source_id: string
+          source_name: string
+          source_time: string
+          source_url: string
+          starts_at: string
+          summary: string
+          title: string
+          translations?: Json
+          verification: string
+          verified_at?: string
+        }
+        Update: {
+          active?: boolean
+          area?: Json
+          area_label?: string
+          expires_at?: string
+          external_key?: string
+          id?: string
+          kind?: string
+          revision?: number
+          severity?: string
+          source_id?: string
+          source_name?: string
+          source_time?: string
+          source_url?: string
+          starts_at?: string
+          summary?: string
+          title?: string
+          translations?: Json
+          verification?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "travel_safety_alerts_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "travel_safety_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      travel_safety_preferences: {
+        Row: {
+          gps_checked_at: string | null
+          gps_expires_at: string | null
+          include_trips: boolean
+          language: string
+          latitude: number | null
+          longitude: number | null
+          push_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          gps_checked_at?: string | null
+          gps_expires_at?: string | null
+          include_trips?: boolean
+          language?: string
+          latitude?: number | null
+          longitude?: number | null
+          push_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          gps_checked_at?: string | null
+          gps_expires_at?: string | null
+          include_trips?: boolean
+          language?: string
+          latitude?: number | null
+          longitude?: number | null
+          push_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "travel_safety_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      travel_safety_sources: {
+        Row: {
+          active: boolean
+          adapter: string
+          contact: string
+          daily_requests: number
+          host: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          last_success_at: string | null
+          lease_until: string | null
+          license: string
+          name: string
+          next_check_at: string
+          provider_cost: number
+          request_day: string
+          requests: number
+          revision: number
+          source_url: string
+          status: string
+          terms_accepted_at: string | null
+        }
+        Insert: {
+          active?: boolean
+          adapter?: string
+          contact?: string
+          daily_requests?: number
+          host: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          license: string
+          name: string
+          next_check_at?: string
+          provider_cost?: number
+          request_day?: string
+          requests?: number
+          revision?: number
+          source_url: string
+          status?: string
+          terms_accepted_at?: string | null
+        }
+        Update: {
+          active?: boolean
+          adapter?: string
+          contact?: string
+          daily_requests?: number
+          host?: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          license?: string
+          name?: string
+          next_check_at?: string
+          provider_cost?: number
+          request_day?: string
+          requests?: number
+          revision?: number
+          source_url?: string
+          status?: string
+          terms_accepted_at?: string | null
+        }
+        Relationships: []
+      }
+      travel_weather_cache: {
+        Row: {
+          cache_key: string
+          checked_at: string | null
+          error: string | null
+          expires_at: string | null
+          lease_until: string | null
+          next_attempt_at: string
+          payload: Json | null
+          source_time: string | null
+        }
+        Insert: {
+          cache_key: string
+          checked_at?: string | null
+          error?: string | null
+          expires_at?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          payload?: Json | null
+          source_time?: string | null
+        }
+        Update: {
+          cache_key?: string
+          checked_at?: string | null
+          error?: string | null
+          expires_at?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          payload?: Json | null
+          source_time?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -1840,6 +2095,7 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
+      active_travel_source: { Args: { _id: string }; Returns: boolean }
       admin_members: {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
@@ -1858,6 +2114,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      audit_travel_safety_refresh: { Args: never; Returns: boolean }
       award_passport_badge: {
         Args: {
           _badge: string
@@ -1870,6 +2127,15 @@ export type Database = {
       claim_culture_guide: { Args: { _id: string }; Returns: boolean }
       claim_location_lookup: { Args: never; Returns: boolean }
       claim_rate_refresh: { Args: never; Returns: boolean }
+      claim_travel_climate: {
+        Args: { _key: string; _source: string }
+        Returns: boolean
+      }
+      claim_travel_source: { Args: { _id: string }; Returns: boolean }
+      claim_travel_weather: {
+        Args: { _key: string; _source: string }
+        Returns: boolean
+      }
       configure_passport_badge: {
         Args: { _badge: Json; _reason: string }
         Returns: boolean
@@ -2068,6 +2334,36 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      founder_travel_safety_alerts: {
+        Args: { _page?: number }
+        Returns: {
+          active: boolean
+          area: Json
+          area_label: string
+          expires_at: string
+          external_key: string
+          id: string
+          kind: string
+          revision: number
+          severity: string
+          source_id: string
+          source_name: string
+          source_time: string
+          source_url: string
+          starts_at: string
+          summary: string
+          title: string
+          translations: Json
+          verification: string
+          verified_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "travel_safety_alerts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       fraud_signals: {
         Args: { _metadata: Json; _post: string; _type: string; _user: string }
         Returns: string[]
@@ -2134,6 +2430,17 @@ export type Database = {
           name: string
         }[]
       }
+      public_travel_safety_status: {
+        Args: never
+        Returns: {
+          active: boolean
+          adapter: string
+          last_success_at: string
+          name: string
+          next_check_at: string
+          status: string
+        }[]
+      }
       record_business_event: {
         Args: {
           _kind: string
@@ -2150,6 +2457,10 @@ export type Database = {
       }
       refresh_place_rating: { Args: { _place: string }; Returns: undefined }
       request_redemption: { Args: { _points: number }; Returns: string }
+      reserve_travel_notification: {
+        Args: { _alerts: string[]; _user: string }
+        Returns: string
+      }
       review_business_claim:
         | {
             Args: { _approve: boolean; _id: string; _note: string }
@@ -2208,6 +2519,21 @@ export type Database = {
         Returns: string
       }
       save_travel_reference: { Args: { _values: Json }; Returns: string }
+      save_travel_safety_alert: {
+        Args: { _evidence: string; _values: Json }
+        Returns: string
+      }
+      save_travel_safety_preferences: {
+        Args: {
+          _consent?: boolean
+          _include_trips?: boolean
+          _language?: string
+          _latitude?: number
+          _longitude?: number
+        }
+        Returns: boolean
+      }
+      save_travel_safety_source: { Args: { _values: Json }; Returns: string }
       set_reward_like: {
         Args: { _liked: boolean; _post: string }
         Returns: boolean

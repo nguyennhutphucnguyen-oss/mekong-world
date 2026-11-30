@@ -99,7 +99,10 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Successful free nearby facility lookup: provider returned HTTP 406; guest external directions/search fallback works, no hotline invented.
 
 ## Task 12C — Weather & Smart Alert
-- [ ] Shared real global forecasts, destination/GPS separation and adaptive weather states.
-- [ ] Verified daily safety sources, expiring geographic/trip targeting and route warnings.
-- [ ] Atomic daily consolidated push limits and private notification preferences/history.
-- [ ] Founder source/status/cost controls, focused tests and actual integration report; no Home redesign or publication.
+- [x] Shared real MET Norway forecasts, NASA POWER seasonal climate, destination/GPS separation and adaptive weather states.
+- [x] Daily GDACS/FCDO feeds, expiring/deduplicated geographic and planned-destination targeting; sourced route intersection tested, unavailable live routing clearly disclosed.
+- [x] Atomic daily consolidated push limits and private notification preferences/history; push remains disabled for Task 17 until configured and tested (user instruction).
+- [x] Commercially permitted free weather/safety sources only; no Firebase connection, new paid API or AI inference charge.
+- [x] Founder source/status/cost controls, 202 passing tests, rollback daily-limit checks, founder/member/guest browser verification and actual integration report; no Home redesign or publication.
+- [ ] Task 17 push delivery: intentionally deferred by user; requires configured messaging service and end-to-end targeting/delivery tests.
+- [ ] Exhaustive worldwide local-news and live route coverage: no approved comprehensive free news/routing provider exists; founder-reviewed sources and reliable sourced geometry are supported, unavailable coverage disclosed.

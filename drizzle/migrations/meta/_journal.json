@@ -302,6 +302,27 @@
       "when": 1796015081999,
       "tag": "0042_scope_public_travel_sources_and_private_founder_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796016120549,
+      "tag": "0043_shared_weather_and_targeted_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796016334137,
+      "tag": "0044_safe_safety_status_and_founder_monitoring",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796016378417,
+      "tag": "0045_shared_seasonal_climate_cache",
+      "breakpoints": true
     }
   ]
 }
