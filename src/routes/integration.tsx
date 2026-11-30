@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
+import { PiSecurityPanel } from "@/components/mekong/pi-security";
+import { piSetupQuery } from "@/lib/mekong/pi.queries";
 export const Route = createFileRoute("/integration")({
   head: () =>
     pageHead(
       "Pi Network readiness",
-      "Testnet integration status, manual setup and disabled commercial features for MEKONG WORLD.",
+      "Official Pi Testnet identity verification, safe account linking, device verification and disabled payment safeguards for MEKONG WORLD.",
     ),
+  loader: ({ context }) => context.queryClient.ensureQueryData(piSetupQuery),
   component: Integration,
 });
 function Integration() {
@@ -21,18 +24,13 @@ function Integration() {
             : "Trạng thái tích hợp và bước tiếp theo"}
         </p>
       </div>
-      <h2>{language === "en" ? "Not connected yet" : "Chưa kết nối"}</h2>
-      <p>
-        {language === "en"
-          ? "Public browsing and Cloud accounts work independently of Pi. Official Pi authentication and payments are not enabled. This page does not claim successful SDK authentication, PiNet registration, domain verification or a transaction."
-          : "Khách có thể khám phá và dùng tài khoản Cloud mà không cần Pi. Đăng nhập và thanh toán Pi chưa bật. Trang này không xác nhận đăng nhập SDK, đăng ký PiNet, xác minh miền hay giao dịch thành công."}
-      </p>
+      <PiSecurityPanel/>
       <h2>{language === "en" ? "Manual setup required" : "Cần cấu hình thủ công"}</h2>
       <ul>
         <li>
           {language === "en"
-            ? "Publish a public HTTPS app and register its exact URL in the existing Pi Testnet developer application."
-            : "Xuất bản ứng dụng HTTPS công khai và đăng ký URL chính xác trong ứng dụng Pi Testnet."}
+            ? "In develop.pi, open the existing draft Testnet app and set its Development URL to the externally reachable preview URL. Open the sandbox URL shown by the portal in Pi Browser. No Mainnet KYC or Mainnet wallet is required for this supported preparation."
+            : "Trong develop.pi, mở ứng dụng Testnet nháp hiện có và đặt Development URL bằng URL bản xem trước có thể truy cập bên ngoài. Mở URL sandbox do cổng cung cấp trong Pi Browser. Chuẩn bị được hỗ trợ này không yêu cầu KYC Mainnet hay ví Mainnet."}
         </li>
         <li>
           {language === "en"
@@ -41,8 +39,8 @@ function Integration() {
         </li>
         <li>
           {language === "en"
-            ? "Configure the official Pi SDK and verify access tokens on the server before linking Pi identities. Test inside Pi Browser; confirm PiNet requirements in the developer console."
-            : "Cấu hình Pi SDK chính thức và xác minh token trên máy chủ trước khi liên kết danh tính Pi. Kiểm thử trong Pi Browser; kiểm tra yêu cầu PiNet trong bảng điều khiển."}
+            ? "After registering the exact HTTPS origin, the founder can enable sandbox verification above. The official SDK uses version 2.0 and sandbox mode; only username consent is requested. Server verification uses Pi’s /v2/me, not client-supplied names or IDs."
+            : "Sau khi đăng ký đúng origin HTTPS, founder có thể bật xác minh sandbox ở trên. SDK chính thức dùng phiên bản 2.0 và chế độ sandbox; chỉ xin quyền tên người dùng. Máy chủ xác minh qua /v2/me của Pi, không tin tên hay ID do trình duyệt gửi."}
         </li>
         <li>
           {language === "en"
@@ -53,8 +51,8 @@ function Integration() {
       <h2>{language === "en" ? "Disabled in this MVP" : "Đang tắt trong MVP"}</h2>
       <p>
         {language === "en"
-          ? "Real payments, advertising, commercial vouchers, service bookings and wallet collection. Passport points have no Pi or cash value."
-          : "Thanh toán thật, quảng cáo, voucher thương mại, đặt dịch vụ và thu thập ví. Điểm hộ chiếu không có giá trị Pi hay tiền mặt."}
+          ? "All Pi payments, wallet collection, Point redemption and Pi payouts remain disabled, including transaction creation. The founder’s configurable 5000 Points = 1 Pi reference remains a reference, not a payment promise."
+          : "Mọi thanh toán Pi, thu thập ví, đổi Điểm và chi trả Pi đều đang tắt, kể cả tạo giao dịch. Tham chiếu 5000 Điểm = 1 Pi có thể cấu hình vẫn chỉ là tham chiếu, không phải cam kết thanh toán."}
       </p>
     </article>
   );

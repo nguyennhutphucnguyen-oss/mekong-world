@@ -46,6 +46,50 @@ export type Database = {
           },
         ]
       }
+      account_verification_challenges: {
+        Row: {
+          challenge: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          origin: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          challenge: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind: string
+          origin: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          challenge?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          origin?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_verification_challenges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_audit_logs: {
         Row: {
           action: string
@@ -354,6 +398,53 @@ export type Database = {
           translated_text?: string | null
         }
         Relationships: []
+      }
+      device_verification_keys: {
+        Row: {
+          backed_up: boolean
+          counter: number
+          created_at: string
+          credential_id: string
+          device_type: string
+          last_verified_at: string | null
+          origin: string
+          public_key: string
+          transports: Json
+          user_id: string
+        }
+        Insert: {
+          backed_up: boolean
+          counter?: number
+          created_at?: string
+          credential_id: string
+          device_type: string
+          last_verified_at?: string | null
+          origin: string
+          public_key: string
+          transports?: Json
+          user_id: string
+        }
+        Update: {
+          backed_up?: boolean
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          device_type?: string
+          last_verified_at?: string | null
+          origin?: string
+          public_key?: string
+          transports?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_verification_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       exchange_rate_cache: {
         Row: {
@@ -1216,6 +1307,92 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pi_development_settings: {
+        Row: {
+          development_origin: string | null
+          enabled: boolean
+          id: boolean
+          network: string
+          payments_enabled: boolean
+          registered_testnet: boolean
+          sdk_mode: string
+          updated_at: string
+        }
+        Insert: {
+          development_origin?: string | null
+          enabled?: boolean
+          id?: boolean
+          network?: string
+          payments_enabled?: boolean
+          registered_testnet?: boolean
+          sdk_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          development_origin?: string | null
+          enabled?: boolean
+          id?: boolean
+          network?: string
+          payments_enabled?: boolean
+          registered_testnet?: boolean
+          sdk_mode?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      pi_identity_links: {
+        Row: {
+          network: string
+          pi_uid: string
+          pi_username: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          network?: string
+          pi_uid: string
+          pi_username: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          network?: string
+          pi_uid?: string
+          pi_username?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pi_identity_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pi_security_events: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       place_categories: {
         Row: {
@@ -2440,6 +2617,10 @@ export type Database = {
         Args: { _ranks: Json; _reason: string }
         Returns: boolean
       }
+      configure_pi_development: {
+        Args: { _enabled: boolean; _origin: string }
+        Returns: boolean
+      }
       configure_rewards: {
         Args: {
           _budget: number
@@ -2449,6 +2630,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      consume_account_verification_challenge: {
+        Args: {
+          _id: string
+          _kind: string
+          _origin: string
+          _session: string
+          _user: string
+        }
+        Returns: {
+          challenge: string
+        }[]
+      }
+      current_mekong_session_id: { Args: never; Returns: string }
       delete_journey: {
         Args: { _id: string; _revision: number }
         Returns: boolean
@@ -2538,6 +2732,15 @@ export type Database = {
           _id: string
           _reason: string
           _revision: number
+          _user: string
+        }
+        Returns: boolean
+      }
+      finalize_device_verification: {
+        Args: {
+          _action: string
+          _key: Json
+          _previous_counter?: number
           _user: string
         }
         Returns: boolean
@@ -2677,6 +2880,10 @@ export type Database = {
         Returns: boolean
       }
       is_founder: { Args: never; Returns: boolean }
+      link_verified_pi_identity: {
+        Args: { _uid: string; _user: string; _username: string }
+        Returns: boolean
+      }
       manage_member: {
         Args: {
           _action: string

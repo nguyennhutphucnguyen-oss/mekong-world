@@ -1,0 +1,65 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
+import { z } from "zod";
+import { requireActiveAccount, requireFounder } from "./account-middleware";
+import { piOriginAllowed, piSettingsSchema, piTokenSchema } from "./pi";
+
+export const getPiSetup = createServerFn({ method: "GET" }).handler(async () => {
+  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Pi setup unavailable.");
+  const { publicDatabase } = await import("./public-db.server");
+  const result = await publicDatabase(url, key).from("pi_development_settings").select("network,sdk_mode,enabled,registered_testnet,development_origin,payments_enabled").eq("id", true).single();
+  if (result.error) throw new Error("Pi setup unavailable.");
+  return result.data;
+});
+export const getMyPiSecurity = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [link, devices, events, founder] = await Promise.all([
+    context.supabase.from("pi_identity_links").select("pi_username,verified_at").eq("user_id", context.userId).maybeSingle(),
+    supabaseAdmin.from("device_verification_keys").select("credential_id,origin,created_at,last_verified_at,device_type,backed_up").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20),
+    context.supabase.from("pi_security_events").select("action,created_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20),
+    context.supabase.rpc("is_founder"),
+  ]);
+  if (link.error || devices.error || events.error || founder.error) throw new Error("Your security settings are unavailable.");
+  return { link: link.data, devices: devices.data, events: events.data, founder: founder.data === true };
+});
+export const configurePiSetup = createServerFn({ method: "POST" }).middleware([requireFounder]).inputValidator(i => piSettingsSchema.parse(i)).handler(async ({ data, context }) => {
+  const result = await context.supabase.rpc("configure_pi_development", { _origin: new URL(data.development_origin).origin, _enabled: data.enabled });
+  if (result.error || !result.data) throw new Error("Pi setup could not be saved.");
+  return true;
+});
+export const beginPiLink = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const origin = new URL(getRequestUrl()).origin;
+  const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
+  if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Configure this exact Development URL in Pi first. Pi authentication remains disabled here.");
+  const session = await context.supabase.rpc("current_mekong_session_id");
+  if (session.error || !session.data) throw new Error("A current account session is required.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const saved = await supabaseAdmin.from("account_verification_challenges").insert({ user_id: context.userId, session_id: session.data, kind: "pi_link", origin, challenge: crypto.randomUUID() }).select("id").single();
+  if (saved.error) throw new Error("Pi verification could not start.");
+  return { challenge_id: saved.data.id };
+});
+export const finishPiLink = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => z.object({ challenge_id: z.uuid(), access_token: piTokenSchema, confirmed: z.literal(true) }).strict().parse(i)).handler(async ({ data, context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const origin = new URL(getRequestUrl()).origin;
+  const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
+  if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Pi verification is disabled for this origin.");
+  const session = await context.supabase.rpc("current_mekong_session_id");
+  if (session.error || !session.data) throw new Error("A current account session is required.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const consumed = await supabaseAdmin.rpc("consume_account_verification_challenge", { _id: data.challenge_id, _user: context.userId, _session: session.data, _kind: "pi_link", _origin: origin });
+  if (consumed.error || !consumed.data[0]) throw new Error("Pi verification expired or was already used. Start again.");
+  const { verifyPiIdentity } = await import("./pi-identity.server");
+  const identity = await verifyPiIdentity(data.access_token);
+  const result = await supabaseAdmin.rpc("link_verified_pi_identity", { _user: context.userId, _uid: identity.uid, _username: identity.username });
+  if (result.error || result.data !== true) throw new Error("This account or Pi identity already has a different link. No accounts were merged.");
+  return { username: identity.username };
+});
+export const recordGlobalLogout = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const r = await supabaseAdmin.from("pi_security_events").insert({ user_id: context.userId, action: "logout_all" });
+  if (r.error) throw new Error("Security event could not be recorded.");
+  return true;
+});

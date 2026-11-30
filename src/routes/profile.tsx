@@ -26,6 +26,7 @@ import { AdminPagination } from "@/components/mekong/admin-pagination";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 import { LanguagePicker } from "@/components/mekong/language-picker";
+import { endAccountSession } from "@/lib/mekong/session-hygiene";
 export const Route = createFileRoute("/profile")({
   head: () =>
     pageHead(
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 function Profile() {
+  const navigate = Route.useNavigate();
   const { t, user, ready, language, preferredLanguage, setPreferredLanguage } = useMekong();
   const privateData = usePrivateData();
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
@@ -184,14 +186,15 @@ function Profile() {
             aria-label={t.signout}
             title={t.signout}
             onClick={async () => {
-              const { error } = await supabase.auth.signOut();
-              if (error) toast.error(error.message);
+              try { await endAccountSession({ cancelQueries: () => client.cancelQueries(), clear: () => client.clear(), signOut: scope => supabase.auth.signOut({ scope }), navigate: () => navigate({ to: "/auth", replace: true }) }); }
+              catch (e) { toast.error(e instanceof Error ? e.message : "Sign-out unavailable."); }
             }}
           >
             <LogOut />
           </Button>
         </div>
       </header>
+      <div className="my-4"><Button asChild variant="outline"><Link to="/integration"><ShieldCheck/>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</Link></Button></div>
       {cropping && (
         <PhotoCropper
           src={cropping.src}

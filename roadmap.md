@@ -143,3 +143,12 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Exercise signed-in posting synchronization, localization, GPS switching and mobile layouts; report unresolved limitations.
 - [x] No fabricated public content, new paid API, publication or Task 16.
 - [ ] Non-duplicate original photo synchronization through World Forum/featured Flow: the supplied verification photo duplicates an existing image and is correctly excluded; no distinct eligible author-permissioned photo was supplied for this check.
+
+## Task 16 — Pi Testnet and smart account security
+- [ ] Document exact Pi Development URL setup for the existing draft Testnet app; leave Pi activation off until configured, without publishing.
+- [ ] Official SDK sandbox authentication and server-verified Pi identity linking without account creation or merging.
+- [ ] Existing-account passwordless access, persistent session hygiene and logout/revocation controls.
+- [ ] Optional device passkey verification, with official Pi identity fallback; standalone Pi/passkey account sign-in stays unavailable without a supported Cloud provider.
+- [ ] Testnet-only wallet/payment boundaries, disabled payouts/redemption and unchanged founder reference rate.
+- [ ] Focused security/browser tests and official-documentation/manual Pi Browser report; no publication, paid provider or Task 17.
+- [ ] Standalone Pi account sessions: blocked because Lovable Cloud does not support Pi OAuth and current Pi documentation does not offer an OIDC provider.

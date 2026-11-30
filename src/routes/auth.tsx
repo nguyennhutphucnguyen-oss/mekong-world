@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
+import { PiSecurityPanel } from "@/components/mekong/pi-security";
+import { piSetupQuery } from "@/lib/mekong/pi.queries";
 export const Route = createFileRoute("/auth")({
   head: () =>
     pageHead(
@@ -16,10 +18,11 @@ export const Route = createFileRoute("/auth")({
       "Sign in securely to save places and share authentic Mekong Delta moments.",
     ),
   component: Auth,
+  loader: ({ context }) => context.queryClient.ensureQueryData(piSetupQuery),
 });
 function Auth() {
   const { t, language, user } = useMekong();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
@@ -31,33 +34,10 @@ function Auth() {
         .email()
         .max(255)
         .parse(String(form.get("email") ?? "").trim());
-      if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (error) throw error;
-        setMessage(
-          language === "en"
-            ? "Check your email for a password reset link."
-            : "Kiểm tra email để đặt lại mật khẩu.",
-        );
-        return;
-      }
-      const password = z.string().min(8).max(128).parse(form.get("password"));
-      if (mode === "signup") {
-        const username = z.string().trim().min(1).max(60).parse(form.get("username"));
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin, data: { username } },
-        });
-        if (error) throw error;
-        setMessage(t.confirmation);
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        await navigate({ to: "/profile" });
-      }
+      const data = mode === "signup" ? { username: z.string().trim().min(1).max(60).parse(form.get("username")) } : {};
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth`, shouldCreateUser: mode === "signup", data } });
+      if (error) throw error;
+      setMessage(language === "en" ? "Check your email for a secure sign-in link. No password or code is required here." : "Kiểm tra email để mở liên kết đăng nhập an toàn. Không cần nhập mật khẩu hay mã tại đây.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to sign in");
     } finally {
@@ -82,15 +62,16 @@ function Auth() {
     <div className="page-width">
       <div className="auth-layout">
         <Flower2 size={39} className="mx-auto text-primary mb-4" />
-        <h1>{mode === "signup" ? t.signup : mode === "forgot" ? t.reset : t.login}</h1>
+        <h1>{mode === "signup" ? t.signup : t.login}</h1>
         <p>{t.tagline}</p>
+        <div className="my-6 text-left"><PiSecurityPanel/></div>
         {user ? (
           <Button asChild className="w-full">
             <Link to="/profile">{t.profile}</Link>
           </Button>
         ) : (
           <div className="form-panel">
-            {mode !== "forgot" && (
+            {(
               <div className="auth-social">
                 <Button
                   variant="outline"
@@ -156,20 +137,6 @@ function Auth() {
                   autoComplete="email"
                 />
               </div>
-              {mode !== "forgot" && (
-                <div className="field">
-                  <label htmlFor="password">{t.password}</label>
-                  <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    minLength={8}
-                    maxLength={128}
-                    required
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                  />
-                </div>
-              )}
               {message && (
                 <p role="status" className="muted-note mb-4">
                   {message}
@@ -178,11 +145,7 @@ function Auth() {
               <Button disabled={busy} className="w-full">
                 {busy
                   ? t.loading
-                  : mode === "signup"
-                    ? t.signup
-                    : mode === "forgot"
-                      ? t.reset
-                      : t.signIn}
+                  : language === "en" ? "Send secure sign-in link" : "Gửi liên kết đăng nhập an toàn"}
               </Button>
             </form>
             <Button
@@ -195,18 +158,6 @@ function Auth() {
             >
               {mode === "signup" ? t.signIn : t.signup}
             </Button>
-            {mode === "login" && (
-              <Button
-                variant="ghost"
-                className="w-full"
-                onClick={() => {
-                  setMode("forgot");
-                  setMessage("");
-                }}
-              >
-                {t.forgot}
-              </Button>
-            )}
             <p className="muted-note mt-3">
               <Link to="/terms">{t.terms}</Link> · <Link to="/privacy">{t.privacy}</Link>
             </p>
