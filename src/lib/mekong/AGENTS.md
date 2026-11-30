@@ -26,3 +26,8 @@
 - Author media visibility and download permission are separate from moderation; restrictive row access and shared public predicates exclude private/withdrawn originals without erasing prior evidence.
 - Download/repost authorization rechecks current author opt-outs and carries credit/license; reposts remain external-source and ledger triggers reject duplicated media rewards.
 - Keep previous policy prose as a versioned archive; updated prose and acknowledgements never rewrite earlier acceptance.
+## Global Knowledge (Phase 1)
+- Country guides and reference places come only from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA) and licence-checked Commons via `knowledge.server.ts`, cached in the service-only location cache (7 days, 1 hour when partial); never fabricate ratings, prices or hours for reference places.
+- Wikidata queries run sequentially with one backoff retry because the public endpoint rate-limits (429); OSM Overpass is not used for discovery because public instances time out.
+- Itinerary activities live on `journeys.activities` (Wikidata Q-id with its entity URL, or owner custom entries); costs are owner estimates only and the save RPC revalidates dates and sources.
+- Smart Arrival keeps only a hashed locality key and ~11 km rounded point on the device, needs a previous locality plus ≥3 km movement, and never awards locality stamps from GPS.

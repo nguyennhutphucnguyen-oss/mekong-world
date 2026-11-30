@@ -1,4 +1,11 @@
 # MEKONG WORLD MVP
+## Phase 1 — Global Knowledge, World Guide, Smart Journey, Showcase, Arrival
+- [x] Sourced country guides (Wikidata/Wikipedia/Wikivoyage/UNESCO/Commons) with caching and attribution.
+- [x] World A–Z list of 249 territories without secondary search; nine-section guides with Visit action.
+- [x] Day-by-day itinerary (interests, nationality, draft/replace/reorder/custom), group/per-person Fiat/≈π budgets, personalised Travel Care with official links.
+- [x] Four fixed Home showcase slots rotating independently every 15 s with pause and prefetching.
+- [x] Smart Arrival welcome from consented foreground GPS without repeats.
+- [ ] Locality stamps need an independent visit-evidence rule (GPS alone is not proof).
 ## Uploaded approved refinements
 - [x] Author media privacy/withdrawal and synchronized removal.
 - [x] Authorized downloads with attribution, author opt-outs and no reused-media rewards.

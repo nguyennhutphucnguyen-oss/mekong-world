@@ -2887,7 +2887,7 @@ select {
 .showcase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 @media (min-width: 900px) { .showcase-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .showcase-slot { min-width: 0; }
-.showcase-card { display: grid; grid-template-rows: 7.5rem auto; height: 13.5rem; border-radius: 1rem; overflow: hidden; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); transition: box-shadow .2s; }
+.showcase-card { display: grid; grid-template-rows: 6.5rem auto; height: 14rem; border-radius: 1rem; overflow: hidden; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); transition: box-shadow .2s; }
 .showcase-card:hover, .showcase-card:focus-visible { box-shadow: var(--shadow-soft, 0 6px 20px rgb(0 0 0 / .08)); }
 .showcase-media { display: grid; place-items: center; background: color-mix(in oklab, var(--primary) 10%, var(--background)); color: var(--primary); overflow: hidden; }
 .showcase-media img { width: 100%; height: 100%; object-fit: cover; animation: fade-in .5s ease; }
