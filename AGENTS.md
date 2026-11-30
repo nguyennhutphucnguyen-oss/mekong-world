@@ -40,9 +40,13 @@ use the editor.
 - Store editable categories/regions in separate taxonomy tables linked additively to existing places; public discovery uses active database taxonomy rather than hardcoded lists.
 - Place deletion is recoverable trash via deleted_at and publication state to preserve linked feedback and ownership history; public queries and catalog policies exclude trashed places.
 - Keep place photos in a private bucket with uploader-only direct reads; sign cover/gallery URLs only after published-place or administrator authorization.
-- Store catalogs as individual related items with original fiat amount/code; conversion is an inactive future concern, never a fabricated rate or payment flow.
+- Preserve original fiat catalog/review prices; display only validated real shared-cache conversion quotes with source timestamps, never fabricated rates or payment flows.
 - Ownership approval uses a row-locked administrator RPC, separate private claims and one approved owner per place; editable public profile metadata cannot confer business verification.
 - Profile photos live in private `profile-media` (uploader-only direct reads); avatars/covers are signed server-side for public post authors or the owner, so images sync without broad bucket access.
 - Unique @handle (case-insensitive index) is separate from the display `username`; follows respect `is_private`, saved posts are owner-only.
 - Classify persisted pending posts/comments and images through the server-only Gateway SDK; only a service-role finalization RPC publishes AI-approved content after an atomic suspension recheck, so direct requests cannot bypass moderation.
 - Keep videos, unavailable AI checks and uncertain decisions unpublished; store owner appeals separately and reuse administrator review/audit tools rather than automatically replaying unknown inference outcomes.
+
+- Extend existing posts with atomic item/media JSON and a revision-checked AI finalization guard; owner edits reset publication/rewards and drafts stay private.
+- Coordinate rate refresh through a durable singleton lease; free provider failures preserve last good snapshots, with reference-FX and indicative-Pi labels.
+- Keep payment-method edits behind a founder/verified-owner RPC and database trigger; member corrections cannot alter verified business information.

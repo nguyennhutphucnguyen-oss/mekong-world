@@ -106,15 +106,17 @@ export const deleteMoment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const post = await context.supabase
       .from("posts")
-      .select("media_path")
+      .select("media_path,attachments")
       .eq("id", data)
       .eq("user_id", context.userId)
       .single();
     if (post.error) throw new Error(post.error.message);
-    if (post.data.media_path) {
+    const { readAttachments } = await import("./feedback-validation");
+    const paths = [...new Set([post.data.media_path, ...readAttachments(post.data.attachments).map(a => a.path)].filter((p): p is string => !!p))];
+    if (paths.length) {
       const removed = await context.supabase.storage
         .from("community-media")
-        .remove([post.data.media_path]);
+        .remove(paths);
       if (removed.error) throw new Error(removed.error.message);
     }
     const result = await context.supabase

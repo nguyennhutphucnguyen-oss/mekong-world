@@ -7,11 +7,15 @@ export function MomentMedia({
   postId,
   type,
   alt,
+  index,
+  attachmentPath,
 }: {
   path: string | null;
   postId: string;
   type: string | null;
   alt: string;
+  index?: number;
+  attachmentPath?: string;
 }) {
   const { t, language, user, ready } = useMekong();
   const publicMedia = useServerFn(getPublishedMomentMedia);
@@ -25,7 +29,7 @@ export function MomentMedia({
     let active = true;
     async function load() {
       try {
-        const signedUrl = await (user ? memberMedia : publicMedia)({ data: { postId } });
+        const signedUrl = await (user ? memberMedia : publicMedia)({ data: { postId, ...(index === undefined ? {} : { index }), ...(attachmentPath ? { attachmentPath } : {}) } });
         if (active) {
           setUrl(signedUrl);
           setFailed(false);
@@ -43,7 +47,7 @@ export function MomentMedia({
       active = false;
       clearInterval(timer);
     };
-  }, [path, postId, user?.id, ready, publicMedia, memberMedia]);
+  }, [path, postId, index, attachmentPath, user?.id, ready, publicMedia, memberMedia]);
   if (!path) return null;
   if (failed)
     return (

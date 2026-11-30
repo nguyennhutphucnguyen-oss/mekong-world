@@ -92,6 +92,27 @@
       "when": 1795998598033,
       "tag": "0012_validate_comment_replies_without_policy_recursion",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796001233014,
+      "tag": "0013_feedback_and_rate_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796001441273,
+      "tag": "0014_feedback_integrity_and_rate_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796001692606,
+      "tag": "0015_feedback_guard_alias",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import {
 } from "@/lib/mekong/places.functions";
 import { placeSchema, type PlaceInput } from "@/lib/mekong/place-validation";
 import { useMekong } from "./context";
+import { BusinessPayments } from "./business-payments";
 import { AdminPlaceCatalog } from "./admin-place-catalog";
 type Data = Awaited<ReturnType<typeof getPlaceManagement>>;
 type Place = Data["places"][number];
@@ -657,6 +658,7 @@ export function AdminPlaceEditor({
           </Button>
         </div>
       </form>
+      {place?.is_business && <section className="place-editor-section"><BusinessPayments place={place}/></section>}
       {place && <AdminPlaceCatalog placeId={place.id} />}
       {!place && (
         <p className="muted-note mt-5">

@@ -22,6 +22,8 @@ import {
 import { useMekong } from "@/components/mekong/context";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { EmptyMoments } from "@/components/mekong/places";
+import { BusinessPayments } from "@/components/mekong/business-payments";
+import { PriceConversion } from "@/components/mekong/price-conversion";
 import { BusinessClaim } from "@/components/mekong/business-claim";
 import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions";
 import { originalPrice } from "@/lib/mekong/place-validation";
@@ -195,6 +197,7 @@ function Place() {
                     </div>
                     <strong>
                       {originalPrice(item.price_amount, item.currency_code, language)}
+                      {item.price_amount!==null&&<PriceConversion amount={item.price_amount} currency={item.currency_code}/>}
                     </strong>
                   </article>
                 ))}
@@ -293,6 +296,7 @@ function Place() {
               {place.contact || (en ? "Not supplied" : "Chưa cung cấp")}
             </p>
           </div>
+          {place.is_business && <BusinessPayments place={place}/>}
           {place.is_business && (
             <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />
           )}

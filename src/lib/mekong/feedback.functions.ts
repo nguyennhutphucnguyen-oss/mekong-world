@@ -1,0 +1,61 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireActiveAccount } from "./account-middleware";
+import { feedbackSchema, paymentSchema, readAttachments } from "./feedback-validation";
+import { ownsProfilePath } from "./validation";
+export const saveFeedback = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
+.inputValidator((input) => feedbackSchema.parse(input)).handler(async ({ data, context }) => {
+  const { id, revision, evidence, ...values } = data;
+  const db = context.supabase;
+  for (const a of values.attachments) {
+    if (!ownsProfilePath(a.path, context.userId)) throw new Error("Invalid media owner");
+    const signed = await db.storage.from("community-media").createSignedUrl(a.path, 300);
+    if (signed.error) throw new Error("Uploaded media unavailable");
+  }
+  if (values.place_id) {
+    const place = await db.from("places").select("id").eq("id", values.place_id).eq("is_published", true).is("deleted_at", null).single();
+    if (place.error) throw new Error("Selected place unavailable");
+    values.suggested_place = "";
+  }
+  const first = values.attachments[0];
+  const payload = { ...values, is_feedback: true, firsthand_confirmed: evidence, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, media_path: first?.path ?? null, media_type: first?.type ?? null };
+  const result = id
+    ? await db.from("posts").update(payload).eq("id", id).eq("user_id", context.userId).eq("revision", revision).select("id,is_draft,revision").single()
+    : await db.from("posts").insert({ ...payload, user_id: context.userId }).select("id,is_draft,revision").single();
+  if (result.error) throw new Error(id ? "Review changed or unavailable. Reload before editing." : result.error.message);
+  if (result.data.is_draft) return { id: result.data.id, revision: result.data.revision, status: "draft", reason: "Draft saved privately." };
+  const { moderateSubmission } = await import("./submission-moderation.server");
+  return { id: result.data.id, revision: result.data.revision, ...await moderateSubmission(db, context.userId, "post", result.data.id) };
+});
+export const getEditableFeedback = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+.inputValidator((input) => z.uuid().parse(input)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from("posts").select("*").eq("id", data).eq("user_id", context.userId).single();
+  if (r.error) throw new Error("Your review is unavailable");
+  const attachments = readAttachments(r.data.attachments);
+  return { ...r.data, attachments: attachments.length ? attachments : r.data.media_path ? [{ path: r.data.media_path, type: r.data.media_type === "video" ? "video" as const : "image" as const, caption: "" }] : [] };
+});
+export const getPaymentAccess = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+.inputValidator((input) => z.uuid().parse(input)).handler(async ({ data, context }) => {
+  const [founder, place, corrections] = await Promise.all([
+    context.supabase.rpc("is_founder"),
+    context.supabase.from("places").select("verified,owner_id").eq("id",data).single(),
+    context.supabase.from("payment_corrections").select("*").eq("place_id",data).eq("resolved",false).order("created_at",{ascending:false}).limit(50),
+  ]);
+  if (place.error || founder.error || corrections.error) throw new Error("Payment information unavailable");
+  return { founder: founder.data === true, canManage: founder.data === true || (place.data.verified && place.data.owner_id === context.userId), corrections: corrections.data };
+});
+export const savePaymentMethods = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
+.inputValidator((input) => paymentSchema.parse(input)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("save_business_payment_methods",{_place:data.place_id,_methods:data.methods,_note:data.note});
+  if (r.error) throw new Error(r.error.message); return true;
+});
+export const suggestPaymentCorrection = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
+.inputValidator((input) => paymentSchema.extend({note:z.string().trim().min(3).max(500)}).parse(input)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from("payment_corrections").insert({...data,user_id:context.userId});
+  if(r.error) throw new Error(r.error.message); return true;
+});
+export const resolvePaymentCorrection = createServerFn({method:"POST"}).middleware([requireActiveAccount])
+.inputValidator((input)=>z.uuid().parse(input)).handler(async({data,context})=>{
+  const role=await context.supabase.rpc("is_founder"); if(role.data!==true) throw new Error("Founder required");
+  const r=await context.supabase.from("payment_corrections").update({resolved:true}).eq("id",data); if(r.error)throw new Error(r.error.message); return true;
+});

@@ -1,3 +1,7 @@
+import { Link } from "@tanstack/react-router";
+import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
+import { originalPrice } from "@/lib/mekong/place-validation";
+import { PriceConversion } from "./price-conversion";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +25,8 @@ import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
 export function MomentCard({ moment }: { moment: Moment }) {
   const { t, user, language } = useMekong();
+  const attachments = readAttachments(moment.attachments);
+  const items = readItems(moment.review_items);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comment, setComment] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
@@ -154,12 +160,13 @@ export function MomentCard({ moment }: { moment: Moment }) {
             </Button>
           )}
           <span className="status-pill">
-            {moment.status === "pending"
+            {moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
               ? t.pending
               : moment.status === "hidden"
                 ? t.hidden
                 : t.published}
           </span>
+          {user?.id === moment.user_id && <Button asChild variant="outline" size="sm"><Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link></Button>}
           {user?.id === moment.user_id && (
             <Button
               variant="ghost"
@@ -186,6 +193,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
       <div className="moment-content">
         {moment.business_name && <h3>{moment.business_name}</h3>}
         <p>{moment.body}</p>
+        {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
         <div className="moment-details">
           {moment.rating && (
             <span>
@@ -202,15 +210,14 @@ export function MomentCard({ moment }: { moment: Moment }) {
             </span>
           )}
           {moment.visit_date && <span>{moment.visit_date}</span>}
+          {(moment.google_maps_url || (moment.latitude!==null && moment.longitude!==null)) && <a target="_blank" rel="noopener noreferrer" href={moment.google_maps_url || `https://www.google.com/maps/dir/?api=1&destination=${moment.latitude},${moment.longitude}`}>Google Maps ↗</a>}
+          {moment.place_id&&<Link to="/places/$id" params={{id:moment.place_id}}>{language==="en"?"Place & feedback":"Địa điểm và phản hồi"}</Link>}
+          {moment.suggested_place&&<span>{language==="en"?"Suggested place":"Đề xuất địa điểm"}: {moment.suggested_place}</span>}
         </div>
       </div>
-      <MomentMedia
-        postId={moment.id}
-        path={moment.media_path}
-        type={moment.media_type}
-        alt={moment.business_name || "Mekong moment"}
-      />
-      {user?.id === moment.user_id && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
+      {attachments.length ? <div className="feedback-gallery">{attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||moment.business_name} index={index}/>{a.caption&&<figcaption>{a.caption}</figcaption>}</figure>)}</div> : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}
+
+      {user?.id === moment.user_id && !moment.is_draft && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
         <>
           <div className="moment-actions">

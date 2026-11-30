@@ -188,6 +188,48 @@ export type Database = {
           },
         ]
       }
+      exchange_rate_cache: {
+        Row: {
+          checked_at: string | null
+          fiat: Json
+          fiat_at: string | null
+          fiat_dates: Json
+          fiat_error: string
+          id: string
+          lease_until: string | null
+          pi_at: string | null
+          pi_error: string
+          pi_usd: number | null
+          refresh_seconds: number
+        }
+        Insert: {
+          checked_at?: string | null
+          fiat?: Json
+          fiat_at?: string | null
+          fiat_dates?: Json
+          fiat_error?: string
+          id: string
+          lease_until?: string | null
+          pi_at?: string | null
+          pi_error?: string
+          pi_usd?: number | null
+          refresh_seconds?: number
+        }
+        Update: {
+          checked_at?: string | null
+          fiat?: Json
+          fiat_at?: string | null
+          fiat_dates?: Json
+          fiat_error?: string
+          id?: string
+          lease_until?: string | null
+          pi_at?: string | null
+          pi_error?: string
+          pi_usd?: number | null
+          refresh_seconds?: number
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           place_id: string
@@ -371,6 +413,51 @@ export type Database = {
           },
         ]
       }
+      payment_corrections: {
+        Row: {
+          created_at: string
+          id: string
+          methods: string[]
+          note: string
+          place_id: string
+          resolved: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          methods: string[]
+          note: string
+          place_id: string
+          resolved?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          methods?: string[]
+          note?: string
+          place_id?: string
+          resolved?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_corrections_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_corrections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       place_categories: {
         Row: {
           active: boolean
@@ -477,6 +564,9 @@ export type Database = {
           name_vi: string
           opening_hours: string
           owner_id: string | null
+          payment_methods: string[]
+          payment_methods_note: string
+          payment_methods_verified: boolean
           price_vnd: number | null
           province: string
           region_id: string | null
@@ -509,6 +599,9 @@ export type Database = {
           name_vi: string
           opening_hours?: string
           owner_id?: string | null
+          payment_methods?: string[]
+          payment_methods_note?: string
+          payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
           region_id?: string | null
@@ -541,6 +634,9 @@ export type Database = {
           name_vi?: string
           opening_hours?: string
           owner_id?: string | null
+          payment_methods?: string[]
+          payment_methods_note?: string
+          payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
           region_id?: string | null
@@ -575,11 +671,17 @@ export type Database = {
       posts: {
         Row: {
           address: string
+          attachments: Json
           body: string
           business_name: string
           created_at: string
+          firsthand_confirmed: boolean
           food_name: string
+          google_maps_url: string
+          gps_consent: boolean
           id: string
+          is_draft: boolean
+          is_feedback: boolean
           language: string
           latitude: number | null
           longitude: number | null
@@ -590,18 +692,27 @@ export type Database = {
           place_id: string | null
           price_vnd: number | null
           rating: number | null
+          review_items: Json
+          revision: number
           reward_eligible: boolean
           status: string
+          suggested_place: string
           user_id: string
           visit_date: string | null
         }
         Insert: {
           address?: string
+          attachments?: Json
           body: string
           business_name?: string
           created_at?: string
+          firsthand_confirmed?: boolean
           food_name?: string
+          google_maps_url?: string
+          gps_consent?: boolean
           id?: string
+          is_draft?: boolean
+          is_feedback?: boolean
           language?: string
           latitude?: number | null
           longitude?: number | null
@@ -612,18 +723,27 @@ export type Database = {
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null
+          review_items?: Json
+          revision?: number
           reward_eligible?: boolean
           status?: string
+          suggested_place?: string
           user_id: string
           visit_date?: string | null
         }
         Update: {
           address?: string
+          attachments?: Json
           body?: string
           business_name?: string
           created_at?: string
+          firsthand_confirmed?: boolean
           food_name?: string
+          google_maps_url?: string
+          gps_consent?: boolean
           id?: string
+          is_draft?: boolean
+          is_feedback?: boolean
           language?: string
           latitude?: number | null
           longitude?: number | null
@@ -634,8 +754,11 @@ export type Database = {
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null
+          review_items?: Json
+          revision?: number
           reward_eligible?: boolean
           status?: string
+          suggested_place?: string
           user_id?: string
           visit_date?: string | null
         }
@@ -805,12 +928,27 @@ export type Database = {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
       }
+      claim_rate_refresh: { Args: never; Returns: boolean }
+      feedback_payload_valid: {
+        Args: { _items: Json; _media: Json }
+        Returns: boolean
+      }
       finalize_ai_moderation: {
         Args: {
           _decision: string
           _id: string
           _kind: string
           _reason: string
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      finalize_feedback_revision: {
+        Args: {
+          _decision: string
+          _id: string
+          _reason: string
+          _revision: number
           _user_id: string
         }
         Returns: boolean
@@ -850,6 +988,10 @@ export type Database = {
       }
       review_business_claim: {
         Args: { _approve: boolean; _id: string; _note: string }
+        Returns: boolean
+      }
+      save_business_payment_methods: {
+        Args: { _methods: string[]; _note: string; _place: string }
         Returns: boolean
       }
     }

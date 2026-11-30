@@ -5,6 +5,7 @@ export async function checkCommunityContent(input: {
   text: string;
   context: string;
   imageUrl?: string;
+  imageUrls?: string[];
 }): Promise<ModerationResult> {
   try {
     const result = await generateResponse({
@@ -16,7 +17,7 @@ export async function checkCommunityContent(input: {
         role: "user",
         content: [
           { type: "input_text", text: JSON.stringify({ submitted: input.text, context: input.context }) },
-          ...(input.imageUrl ? [{ type: "input_image" as const, image_url: input.imageUrl, detail: "auto" as const }] : []),
+          ...(input.imageUrls ?? (input.imageUrl ? [input.imageUrl] : [])).map(image_url => ({ type: "input_image" as const, image_url, detail: "auto" as const })),
         ],
       }],
       text: { format: {

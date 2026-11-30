@@ -37,3 +37,10 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Real multilingual checks for posts, photos and comments; fail-closed publication and separate reward eligibility.
 - [x] Rejection reasons, uncertain review, reporting and member appeals using existing admin tools.
 - [x] No fixed interaction cooldowns; preserve suspended-account/security rules, and run focused signed-in tests without publishing.
+
+## Task 05 — Feedback and global pricing
+- [ ] Firsthand feedback, itemized ISO prices, totals, consented location and confirmed place matching/suggestions.
+- [ ] Persistent drafts/editing, multiple private media, revision-safe AI rechecks and unpublished videos.
+- [ ] Shared real-rate cache, configurable refresh, source timestamps and unavailable/stale indicators.
+- [ ] Secure business payment methods and member correction suggestions.
+- [ ] Focused functional/security tests and signed-in verification; no payments or publication.

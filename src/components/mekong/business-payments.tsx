@@ -1,0 +1,29 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { CreditCard, Check, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { PAYMENT_METHODS } from "@/lib/mekong/feedback-validation";
+import { getPaymentAccess,savePaymentMethods,suggestPaymentCorrection,resolvePaymentCorrection } from "@/lib/mekong/feedback.functions";
+import { configureRateRefresh } from "@/lib/mekong/pricing.functions";
+import { useMekong } from "./context";
+const labels:Record<string,string>={cash:"Cash",bank_transfer:"Bank transfer",vietqr:"VietQR",visa:"Visa",mastercard:"Mastercard",jcb:"JCB",unionpay:"UnionPay",apple_pay:"Apple Pay",google_pay:"Google Pay",momo:"MoMo",zalopay:"ZaloPay",shopeepay:"ShopeePay",other_wallet:"Other local wallet"};
+export function BusinessPayments({place}:{place:{id:string;payment_methods:string[];payment_methods_verified:boolean;payment_methods_note:string}}){
+  const {user,language}=useMekong();const en=language==="en";const client=useQueryClient();
+  const [open,setOpen]=useState(false);const [methods,setMethods]=useState<string[]>(place.payment_methods);const [note,setNote]=useState(place.payment_methods_note);
+  const accessFn=useServerFn(getPaymentAccess);const save=useServerFn(savePaymentMethods);const suggest=useServerFn(suggestPaymentCorrection);const resolve=useServerFn(resolvePaymentCorrection);const configure=useServerFn(configureRateRefresh);
+  const access=useQuery({queryKey:["private","payment-access",user?.id,place.id],queryFn:()=>accessFn({data:place.id}),enabled:!!user});
+  function refresh(){void client.invalidateQueries({queryKey:["private","place-management"]});void client.invalidateQueries({queryKey:["place-detail",place.id]});void client.invalidateQueries({queryKey:["private","payment-access"]});}
+  const mutation=useMutation({mutationFn:()=> (access.data?.canManage?save:suggest)({data:{place_id:place.id,methods:methods.filter((m):m is typeof PAYMENT_METHODS[number]=>PAYMENT_METHODS.some(p=>p===m)),note}}),onSuccess:()=>{setOpen(false);refresh();toast.success(en?"Payment information submitted":"Đã gửi thông tin thanh toán");},onError:e=>toast.error(e.message)});
+  return <div className="business-payments"><h3 className="flex items-center gap-2"><CreditCard size={16}/>{en?"Accepted payment methods":"Phương thức thanh toán"}</h3>
+    <p className="muted-note">{place.payment_methods_verified?(en?"Founder verified":"Nhà sáng lập xác minh"):(en?"Not independently verified":"Chưa xác minh độc lập")}</p>
+    <div className="payment-method-list">{place.payment_methods.length?place.payment_methods.map(m=><span key={m}>{labels[m]??m}</span>):<p>{en?"Not supplied":"Chưa cung cấp"}</p>}</div>
+    {place.payment_methods_note&&<p>{place.payment_methods_note}</p>}
+    {user&&<Button variant="outline" size="sm" onClick={()=>setOpen(!open)}><Pencil/>{access.data?.canManage?(en?"Manage methods":"Quản lý"):(en?"Suggest correction":"Đề xuất chỉnh sửa")}</Button>}
+    {mutation.isError&&<p role="alert" className="form-errors">{mutation.error.message}</p>}
+    {open&&<form onSubmit={e=>{e.preventDefault();mutation.mutate();}} className="mt-3"><div className="payment-options">{PAYMENT_METHODS.map(m=><label key={m}><input type="checkbox" checked={methods.includes(m)} onChange={e=>setMethods(e.target.checked?[...methods,m]:methods.filter(x=>x!==m))}/>{labels[m]}</label>)}</div><Textarea aria-label={en?"Payment note":"Ghi chú thanh toán"} value={note} onChange={e=>setNote(e.target.value)} maxLength={500} required={!access.data?.canManage} minLength={access.data?.canManage?0:3}/><Button disabled={mutation.isPending} className="mt-2"><Check/>{en?"Submit":"Gửi"}</Button></form>}
+    {access.data?.founder&&<><label className="field mt-4">{en?"Rate refresh interval":"Chu kỳ cập nhật tỷ giá"}<select className="field-select" defaultValue="60" onChange={e=>void configure({data:Number(e.target.value)}).then(()=>toast.success(en?"Refresh updated":"Đã cập nhật")).catch(e=>toast.error(e.message))}><option value="60">60 seconds</option><option value="300">5 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option></select></label>{access.data.corrections.map(c=><div className="payment-correction" key={c.id}><p>{c.methods.map(m=>labels[m]??m).join(", ")}</p><p>{c.note}</p><Button size="sm" variant="outline" onClick={()=>void resolve({data:c.id}).then(refresh).catch(e=>toast.error(e.message))}>{en?"Resolve":"Hoàn tất"}</Button></div>)}</>}
+  </div>;
+}
