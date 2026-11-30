@@ -19,12 +19,14 @@ import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IntegrationRouteImport } from './routes/integration'
+import { Route as JourneyRouteImport } from './routes/journey'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
+import { Route as InsightsIdRouteImport } from './routes/insights.$id'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
 import { Route as WorldCountryRouteImport } from './routes/world_.$country'
 import { Route as WorldComposeRouteImport } from './routes/world_.compose'
@@ -80,6 +82,11 @@ const IntegrationRoute = IntegrationRouteImport.update({
   path: '/integration',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JourneyRoute = JourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -108,6 +115,11 @@ const WorldRoute = WorldRouteImport.update({
 const GalleryUploadRoute = GalleryUploadRouteImport.update({
   id: '/gallery_/upload',
   path: '/gallery/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsightsIdRoute = InsightsIdRouteImport.update({
+  id: '/insights/$id',
+  path: '/insights/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
@@ -143,12 +155,14 @@ export interface FileRoutesByFullPath {
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
+  '/journey': typeof JourneyRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/world': typeof WorldRoute
   '/gallery/upload': typeof GalleryUploadRoute
+  '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
@@ -165,12 +179,14 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
+  '/journey': typeof JourneyRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/world': typeof WorldRoute
   '/gallery/upload': typeof GalleryUploadRoute
+  '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
@@ -188,12 +204,14 @@ export interface FileRoutesById {
   '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
+  '/journey': typeof JourneyRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/world': typeof WorldRoute
   '/gallery_/upload': typeof GalleryUploadRoute
+  '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/world_/$country': typeof WorldCountryRoute
   '/world_/compose': typeof WorldComposeRoute
@@ -212,12 +230,14 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/guidelines'
     | '/integration'
+    | '/journey'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
     | '/world'
     | '/gallery/upload'
+    | '/insights/$id'
     | '/places/$id'
     | '/world/$country'
     | '/world/compose'
@@ -234,12 +254,14 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/guidelines'
     | '/integration'
+    | '/journey'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
     | '/world'
     | '/gallery/upload'
+    | '/insights/$id'
     | '/places/$id'
     | '/world/$country'
     | '/world/compose'
@@ -256,12 +278,14 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/guidelines'
     | '/integration'
+    | '/journey'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
     | '/world'
     | '/gallery_/upload'
+    | '/insights/$id'
     | '/places/$id'
     | '/world_/$country'
     | '/world_/compose'
@@ -279,12 +303,14 @@ export interface RootRouteChildren {
   GalleryRoute: typeof GalleryRoute
   GuidelinesRoute: typeof GuidelinesRoute
   IntegrationRoute: typeof IntegrationRoute
+  JourneyRoute: typeof JourneyRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   WorldRoute: typeof WorldRoute
   GalleryUploadRoute: typeof GalleryUploadRoute
+  InsightsIdRoute: typeof InsightsIdRoute
   PlacesIdRoute: typeof PlacesIdRoute
   WorldCountryRoute: typeof WorldCountryRoute
   WorldComposeRoute: typeof WorldComposeRoute
@@ -363,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IntegrationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/journey': {
+      id: '/journey'
+      path: '/journey'
+      fullPath: '/journey'
+      preLoaderRoute: typeof JourneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -403,6 +436,13 @@ declare module '@tanstack/react-router' {
       path: '/gallery/upload'
       fullPath: '/gallery/upload'
       preLoaderRoute: typeof GalleryUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insights/$id': {
+      id: '/insights/$id'
+      path: '/insights/$id'
+      fullPath: '/insights/$id'
+      preLoaderRoute: typeof InsightsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/places/$id': {
@@ -447,12 +487,14 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryRoute: GalleryRoute,
   GuidelinesRoute: GuidelinesRoute,
   IntegrationRoute: IntegrationRoute,
+  JourneyRoute: JourneyRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   WorldRoute: WorldRoute,
   GalleryUploadRoute: GalleryUploadRoute,
+  InsightsIdRoute: InsightsIdRoute,
   PlacesIdRoute: PlacesIdRoute,
   WorldCountryRoute: WorldCountryRoute,
   WorldComposeRoute: WorldComposeRoute,

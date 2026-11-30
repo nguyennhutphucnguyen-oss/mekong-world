@@ -1,0 +1,50 @@
+-- psql -v member=<temporary member UUID> -f src/test/journey-integration.sql
+-- Every test row and audit record rolls back; fabricated test evidence never persists.
+BEGIN;
+SELECT set_config('test.member', :'member', true);
+DO $$ DECLARE f uuid:='dfaa6ff1-7f38-4aed-808f-ccf7280dcdd6';m uuid:=current_setting('test.member')::uuid;p uuid;j uuid;guide uuid;cat uuid;v jsonb;r jsonb;res jsonb; n integer;BEGIN
+SELECT id INTO cat FROM public.place_categories WHERE slug='culture';
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','service_role')::text,true);
+v:=jsonb_build_object('name','Task12B rollback-only destination','name_vi','Task12B rollback-only destination','category_id',cat,'country_code','CA','city','Toronto','province','Ontario','address','Rollback-only test address','latitude',43.6718771,'longitude',-79.3866663,'currency_code','CAD','is_business',true,'description','Rollback-only test fixture','gallery_paths','[]'::jsonb,'payment_methods','[]'::jsonb);
+res:=public.save_connect_place(m,v);p:=(res->>'id')::uuid;PERFORM public.finalize_connect_place(p,m,1,'approve','Rollback-only simulated service decision');
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);
+v:=jsonb_build_object('title','Rollback international journey','start_date',current_date,'end_date',current_date+2,'travelers',3,'budget',125,'currency_code','CAD','stops',jsonb_build_array(jsonb_build_object('place_id',p,'date',current_date,'duration_hours',2,'transport','rail','estimated_cost',12.5,'currency_code','CAD','cost_source','personal_estimate','source_url','','quoted_at',NULL,'note','Preserve me')));
+j:=public.save_journey(v);IF NOT EXISTS(SELECT 1 FROM public.journeys WHERE id=j AND user_id=m AND travelers=3 AND budget=125 AND stops->0->>'place_id'=p::text) THEN RAISE EXCEPTION 'Journey did not persist real stop/currency';END IF;
+BEGIN PERFORM public.save_journey(v||jsonb_build_object('stops',(v->'stops')||(v->'stops')));RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.save_journey(v||jsonb_build_object('end_date',current_date-1));RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+v:=v||jsonb_build_object('id',j,'revision',1);PERFORM public.save_journey(v);
+BEGIN PERFORM public.save_journey(v);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','authenticated')::text,true);
+BEGIN PERFORM public.save_journey(v||jsonb_build_object('revision',2));RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.delete_journey(j,2);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+EXECUTE 'SET LOCAL ROLE authenticated';SELECT count(*) INTO n FROM public.journeys WHERE id=j;IF n<>0 THEN RAISE EXCEPTION 'Founder read someone else private trip';END IF;EXECUTE 'RESET ROLE';
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);EXECUTE 'SET LOCAL ROLE authenticated';SELECT count(*) INTO n FROM public.journeys WHERE id=j;IF n<>1 THEN RAISE EXCEPTION 'Member cannot read own trip';END IF;
+BEGIN INSERT INTO public.journeys(user_id,title,start_date,end_date,travelers,currency_code) VALUES(f,'Direct bypass',current_date,current_date,1,'CAD');RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;EXECUTE 'RESET ROLE';
+r:=jsonb_build_object('kind','culture','country_code','CA','city','Toronto','locality','','name','Rollback-only culture fixture','body','Synthetic test guidance, never published','translations','{}'::jsonb,'source_url','https://www.toronto.ca/','verified_at',current_date,'expires_at',current_date+1,'active',true,'review_note','Rollback-only synthetic evidence');
+BEGIN PERFORM public.save_travel_reference(r);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.get_business_insight(p,30);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','authenticated')::text,true);guide:=public.save_travel_reference(r);IF NOT EXISTS(SELECT 1 FROM public.admin_audit_logs WHERE entity_id=guide AND actor_id=f AND action='travel_reference_saved') THEN RAISE EXCEPTION 'Missing source audit';END IF;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);IF NOT public.claim_culture_guide(guide) OR public.claim_culture_guide(guide) THEN RAISE EXCEPTION 'Once-only guide failed';END IF;
+EXECUTE 'SET LOCAL ROLE anon';SELECT count(*) INTO n FROM public.travel_references WHERE id=guide;IF n<>1 THEN RAISE EXCEPTION 'Guest cannot read safe guide';END IF;
+BEGIN PERFORM review_note FROM public.travel_references WHERE id=guide;RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.founder_travel_references();RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;EXECUTE 'RESET ROLE';
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','authenticated')::text,true);PERFORM public.save_travel_reference(r||jsonb_build_object('id',guide,'revision',1,'active',false));
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);IF public.claim_culture_guide(guide) THEN RAISE EXCEPTION 'Inactive guidance visible';END IF;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','service_role')::text,true);
+IF NOT public.record_business_event(p,'view',repeat('a',64),NULL) OR public.record_business_event(p,'view',repeat('a',64),NULL) THEN RAISE EXCEPTION 'View dedup failed';END IF;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','authenticated')::text,true);res:=public.get_business_insight(p,30);IF res->'views'<>'null'::jsonb OR res->>'directions'<>'0' THEN RAISE EXCEPTION 'Small cell privacy failed';END IF;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','service_role')::text,true);FOR n IN 2..5 LOOP PERFORM public.record_business_event(p,'view',md5(n::text)||md5(n::text),NULL);END LOOP;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','authenticated')::text,true);res:=public.get_business_insight(p,30);IF res->>'views'<>'5' THEN RAISE EXCEPTION 'Observed aggregate incorrect';END IF;
+-- Owner access is simulated only inside this rolled-back transaction.
+UPDATE public.places SET owner_id=m,verified=true WHERE id=p;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);IF public.get_business_insight(p,30)->>'views'<>'5' THEN RAISE EXCEPTION 'Verified owner access failed';END IF;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',f,'role','service_role')::text,true);IF public.record_business_event(p,'view',repeat('b',64),m) THEN RAISE EXCEPTION 'Owner self-view counted';END IF;
+UPDATE public.places SET is_published=false WHERE id=p;
+PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);PERFORM public.save_journey(v||jsonb_build_object('revision',2));IF (SELECT stops->0->>'place_id' FROM public.journeys WHERE id=j)<>p::text THEN RAISE EXCEPTION 'Hidden selected destination discarded';END IF;
+INSERT INTO public.account_controls(user_id,suspended,reason) VALUES(m,true,'Rollback suspension') ON CONFLICT(user_id) DO UPDATE SET suspended=true;
+BEGIN PERFORM public.save_journey(v||jsonb_build_object('revision',3));RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.get_business_insight(p,30);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+BEGIN PERFORM public.delete_journey(j,3);RAISE EXCEPTION USING ERRCODE='ZX999';EXCEPTION WHEN SQLSTATE 'ZX999' THEN RAISE;WHEN OTHERS THEN NULL;END;
+RAISE NOTICE 'Task12B trip persistence/revisions/selection, owner privacy, guest source safety, once-only guidance, founder audit, observed insights/dedup/privacy/self-exclusion and suspension tests PASSED';
+END $$;
+ROLLBACK;

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Search,
   MessageSquare,
+  ChartNoAxesCombined,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -163,6 +164,7 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
             </div>
           </div>
           <div className="place-management-actions">
+            {place.is_business && <Button asChild variant="outline" size="icon" title={en?"Business Insight":"Thông tin doanh nghiệp"}><Link to="/insights/$id" params={{id:place.id}} aria-label={`Business insight for ${place.name}`}><ChartNoAxesCombined/></Link></Button>}
             <Button
               size="icon"
               variant="outline"

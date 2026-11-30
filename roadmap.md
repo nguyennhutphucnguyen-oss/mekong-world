@@ -89,3 +89,11 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Secure self-service listings, atomic place matching, ownership claims and verified-owner edits.
 - [x] Exactly three Taste filters, dated status/seasonality and fraud-resistant quick ratings.
 - [x] Functional/account tests, real service costs and limitations; no publication or Task 12B.
+
+## Task 12B — Smart Journey, Travel Care & Business Insight
+- [x] Private revision-safe international trips, selected stops, dated suggestions and truthful budget estimates.
+- [x] Discreet guest Travel Care, official Smart Ride links and once-only sourced Culture Guide with verified-source gating.
+- [x] Owner/founder-only business insight and QR controls; multilingual discovery with distinct GPS/browsing context.
+- [x] 162 regression tests, founder/member trip persistence, founder source update, guest GPS/fallback and mobile checks; no Home redesign, payments, publication or Task 12C.
+- [ ] Real destination/verified-owner insight and Culture Guide end-to-end checks: no genuine published places, verified businesses or culture/care evidence currently exists; rollback integration is blocked by the managed test connection's limited privileges.
+- [ ] Successful free nearby facility lookup: provider returned HTTP 406; guest external directions/search fallback works, no hotline invented.

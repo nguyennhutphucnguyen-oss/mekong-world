@@ -1,3 +1,6 @@
+import { TravelCare } from "@/components/mekong/travel-care";
+import { SmartRide } from "@/components/mekong/smart-ride";
+import { useBusinessEvent } from "@/components/mekong/use-business-event";
 import { countryName } from "@/lib/mekong/countries";
 import { QuickRating } from "@/components/mekong/quick-rating";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -72,6 +75,7 @@ function Place() {
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [descriptionLanguage, setDescriptionLanguage] = useState("");
   const feedback = useQuery(feedbackQuery(id, page));
+  const recordDirections = useBusinessEvent(id,detail?.place.is_business??false);
   if (!detail)
     return (
       <div className="page-width py-16">
@@ -121,12 +125,13 @@ function Place() {
             {place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">{detail && !detail.place.is_demo && <Button asChild variant="outline" size="sm"><Link to="/journey" search={{place:id}}>{en?"Add to My Trip":"Thêm vào chuyến đi"}</Link></Button>}
         <Button asChild size="sm">
           <Link to="/create" search={{ place: place.id, name }}>
             <Camera />
             {t.review}
           </Link>
-        </Button>
+        </Button></div>
       </div>
       {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? "Place photo not available" : "Chưa có ảnh địa điểm"}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
@@ -302,7 +307,9 @@ function Place() {
           </div>
           <div><strong>{en?"Reliable ratings":"Đánh giá đáng tin"}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?"No verified ratings yet":"Chưa có đánh giá xác minh")}</p>{place.latest_experience&&<small>{en?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}</div>
           <div><strong>{en?"Status & seasons":"Tình trạng & mùa"}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?"Available months":"Tháng phục vụ"}: {place.season_months.join(", ")}</p>}</div>
-          {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer">{en?"Directions":"Chỉ đường"}<ExternalLink/></a></Button>}
+          {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer">{en?"Directions":"Chỉ đường"}<ExternalLink/></a></Button>}
+          <TravelCare/>
+          <SmartRide country={place.country_code} city={place.city}/>
           {place.is_business && <BusinessPayments place={place}/>}
           {place.is_business && (
             <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />

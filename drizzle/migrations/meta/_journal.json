@@ -281,6 +281,27 @@
       "when": 1796013966332,
       "tag": "0039_keep_global_ratings_evidence_current",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796014539343,
+      "tag": "0040_private_journeys_sourced_travel_support_and_business_insights",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796014672173,
+      "tag": "0041_optional_anonymous_business_activity_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796015081999,
+      "tag": "0042_scope_public_travel_sources_and_private_founder_notes",
+      "breakpoints": true
     }
   ]
 }

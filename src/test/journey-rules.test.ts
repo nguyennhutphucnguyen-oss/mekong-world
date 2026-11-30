@@ -1,0 +1,35 @@
+import { describe,it,expect } from "vitest";
+import { journeySchema,stopSchema,tripDays,addSelectedStop,estimateTotals,suggestExperiences,guidanceMatches,arrived,verifiedHotline,referenceSchema,officialUrl,type JourneyStop } from "@/lib/mekong/journey";
+const id="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222";
+const stop:JourneyStop={place_id:id,date:"2026-11-30",duration_hours:2,transport:"rail",estimated_cost:12.5,currency_code:"CAD",cost_source:"personal_estimate",source_url:"",quoted_at:null,note:""};
+const trip={id:null,revision:0,title:"International journey",start_date:"2026-11-30",end_date:"2026-12-02",travelers:2,budget:100,currency_code:"CAD",stops:[stop]};
+const place={id,category:"culture",business_status:"operating",status_as_of:"2026-11-30",season_months:[11,12],latest_experience:"2026-11-29",reliable_rating:4.5,reliable_rating_count:12};
+describe("Smart Journey destination preservation and costs",()=>{
+ it("supports international rail travel with preserved original CAD estimates",()=>{expect(journeySchema.parse(trip).stops[0]).toEqual(stop);});
+ it("calculates inclusive date duration as three days",()=>{expect(tripDays("2026-11-30","2026-12-02")).toBe(3);});
+ it("rejects destinations dated outside the selected trip",()=>{expect(journeySchema.safeParse({...trip,stops:[{...stop,date:"2026-12-03"}]}).success).toBe(false);});
+ it("rejects inverted travel dates",()=>{expect(journeySchema.safeParse({...trip,end_date:"2026-11-29"}).success).toBe(false);});
+ it("does not replace a selected destination when the same place is suggested",()=>{const chosen=[stop];expect(addSelectedStop(chosen,{...stop,estimated_cost:999})).toBe(chosen);expect(chosen[0]?.estimated_cost).toBe(12.5);});
+ it("rejects duplicate destinations in saved itinerary",()=>{expect(journeySchema.safeParse({...trip,stops:[stop,stop]}).success).toBe(false);});
+ it("keeps different-currency totals separate and unknown costs unknown",()=>{expect(estimateTotals([stop,{...stop,place_id:other,currency_code:"VND",estimated_cost:50000},{...stop,estimated_cost:null}])).toEqual({totals:{CAD:12.5,VND:50000},unknown:1});});
+ it("requires a source and date for a user-supplied official quote",()=>{expect(stopSchema.safeParse({...stop,cost_source:"official_quote"}).success).toBe(false);});
+ it("rejects fabricated future quote timestamps",()=>{expect(stopSchema.safeParse({...stop,cost_source:"official_quote",source_url:"https://www.uber.com/",quoted_at:"2099-01-01"}).success).toBe(false);});
+ it("rejects negative estimated costs",()=>{expect(stopSchema.safeParse({...stop,estimated_cost:-1}).success).toBe(false);});
+ it("rejects non-fiat budget codes",()=>{expect(journeySchema.safeParse({...trip,currency_code:"PI"}).success).toBe(false);});
+ it("suggests alternatives without mutating or including selected destinations",()=>{const places=[place,{...place,id:other}];expect(suggestExperiences(places,[id],"2026-11-30").map(p=>p.id)).toEqual([other]);expect(places.map(p=>p.id)).toEqual([id,other]);});
+ it("excludes closed and out-of-season experiences",()=>{expect(suggestExperiences([{...place,business_status:"temporarily_closed"},{...place,id:other,season_months:[1]}],[],"2026-11-30")).toEqual([]);});
+ it("prioritizes genuine recent evidence before an older high score",()=>{expect(suggestExperiences([{...place,id:other,latest_experience:"2026-11-01",reliable_rating:5},place],[],"2026-11-30")[0]?.id).toBe(id);});
+});
+describe("Travel Care and sourced Culture Guide",()=>{
+ const ref={id:null,revision:0,kind:"hospital",country_code:"CA",city:"Toronto",locality:"",place_id:null,name:"Rollback-only source fixture",body:"",translations:{},source_url:"https://www.toronto.ca/",latitude:43.67,longitude:-79.38,phone:"+1 416 555 0100",verified_at:"2026-11-29",expires_at:"2026-12-01",active:false,review_note:"Synthetic test data, never published",official_source_verified:true};
+ it("requires verified coordinates for care records",()=>{expect(referenceSchema.safeParse({...ref,latitude:null,longitude:null}).success).toBe(false);});
+ it("does not enable an unverified hospital hotline",()=>{expect(verifiedHotline({kind:"hospital",phone:ref.phone,active:false,expires_at:"2026-12-01"},"2026-11-30")).toBeNull();});
+ it("hides expired hospital hotlines",()=>{expect(verifiedHotline({kind:"hospital",phone:ref.phone,active:true,expires_at:"2026-11-29"},"2026-11-30")).toBeNull();});
+ it("generates direct tel links only for current verified hospital contacts",()=>{expect(verifiedHotline({kind:"hospital",phone:ref.phone,active:true,expires_at:"2026-12-01"},"2026-11-30")).toBe("tel:+14165550100");});
+ it("does not attach hospital phone fields to pharmacies",()=>{expect(referenceSchema.safeParse({...ref,kind:"pharmacy"}).success).toBe(false);});
+ it("requires independent source confirmation",()=>{expect(referenceSchema.safeParse({...ref,official_source_verified:false}).success).toBe(false);});
+ it("rejects non-HTTPS and local source links",()=>{expect(officialUrl.safeParse("javascript:alert(1)").success).toBe(false);expect(officialUrl.safeParse("https://127.0.0.1/").success).toBe(false);});
+ it("shows destination-specific guidance only for the matched destination",()=>{const g={place_id:id,country_code:"CA",city:"Toronto",locality:""};expect(guidanceMatches(g,{id:other,country_code:"CA",city:"Toronto",locality:""})).toBe(false);});
+ it("does not treat an unlocated destination as arrival",()=>{expect(arrived({latitude:43.67,longitude:-79.38},{latitude:null,longitude:null})).toBe(false);});
+ it("does not confuse a manually selected remote destination with actual GPS",()=>{expect(arrived({latitude:43.67,longitude:-79.38},{latitude:10.49,longitude:105.75})).toBe(false);});
+});

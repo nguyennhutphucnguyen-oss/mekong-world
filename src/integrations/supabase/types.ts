@@ -133,6 +133,44 @@ export type Database = {
           },
         ]
       }
+      business_insight_events: {
+        Row: {
+          created_at: string
+          day: string
+          id: number
+          kind: string
+          place_id: string
+          session_hash: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          day?: string
+          id?: never
+          kind: string
+          place_id: string
+          session_hash: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: never
+          kind?: string
+          place_id?: string
+          session_hash?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_insight_events_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comments: {
         Row: {
           body: string
@@ -432,6 +470,92 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "geographic_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journey_guide_seen: {
+        Row: {
+          guide_id: string
+          shown_at: string
+          user_id: string
+        }
+        Insert: {
+          guide_id: string
+          shown_at?: string
+          user_id: string
+        }
+        Update: {
+          guide_id?: string
+          shown_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journey_guide_seen_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "travel_references"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journey_guide_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journeys: {
+        Row: {
+          budget: number | null
+          created_at: string
+          currency_code: string
+          end_date: string
+          id: string
+          revision: number
+          start_date: string
+          stops: Json
+          title: string
+          travelers: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          budget?: number | null
+          created_at?: string
+          currency_code: string
+          end_date: string
+          id?: string
+          revision?: number
+          start_date: string
+          stops?: Json
+          title: string
+          travelers: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          budget?: number | null
+          created_at?: string
+          currency_code?: string
+          end_date?: string
+          id?: string
+          revision?: number
+          start_date?: string
+          stops?: Json
+          title?: string
+          travelers?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journeys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1611,6 +1735,87 @@ export type Database = {
           },
         ]
       }
+      travel_references: {
+        Row: {
+          active: boolean
+          body: string
+          city: string
+          country_code: string
+          expires_at: string
+          id: string
+          kind: string
+          latitude: number | null
+          locality: string
+          longitude: number | null
+          name: string
+          phone: string
+          place_id: string | null
+          review_note: string
+          revision: number
+          source_url: string
+          translations: Json
+          verified_at: string
+          verified_by: string | null
+        }
+        Insert: {
+          active?: boolean
+          body?: string
+          city?: string
+          country_code: string
+          expires_at: string
+          id?: string
+          kind: string
+          latitude?: number | null
+          locality?: string
+          longitude?: number | null
+          name: string
+          phone?: string
+          place_id?: string | null
+          review_note: string
+          revision?: number
+          source_url: string
+          translations?: Json
+          verified_at: string
+          verified_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          city?: string
+          country_code?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          latitude?: number | null
+          locality?: string
+          longitude?: number | null
+          name?: string
+          phone?: string
+          place_id?: string | null
+          review_note?: string
+          revision?: number
+          source_url?: string
+          translations?: Json
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "travel_references_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "travel_references_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1662,6 +1867,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      claim_culture_guide: { Args: { _id: string }; Returns: boolean }
       claim_location_lookup: { Args: never; Returns: boolean }
       claim_rate_refresh: { Args: never; Returns: boolean }
       configure_passport_badge: {
@@ -1679,6 +1885,10 @@ export type Database = {
           _rate: number
           _reason: string
         }
+        Returns: boolean
+      }
+      delete_journey: {
+        Args: { _id: string; _revision: number }
         Returns: boolean
       }
       explore_global_places: {
@@ -1828,9 +2038,43 @@ export type Database = {
           duplicate_kind: string
         }[]
       }
+      founder_travel_references: {
+        Args: never
+        Returns: {
+          active: boolean
+          body: string
+          city: string
+          country_code: string
+          expires_at: string
+          id: string
+          kind: string
+          latitude: number | null
+          locality: string
+          longitude: number | null
+          name: string
+          phone: string
+          place_id: string | null
+          review_note: string
+          revision: number
+          source_url: string
+          translations: Json
+          verified_at: string
+          verified_by: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "travel_references"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       fraud_signals: {
         Args: { _metadata: Json; _post: string; _type: string; _user: string }
         Returns: string[]
+      }
+      get_business_insight: {
+        Args: { _days?: number; _place: string }
+        Returns: Json
       }
       global_place_key: { Args: { _text: string }; Returns: string }
       has_role: {
@@ -1889,6 +2133,15 @@ export type Database = {
           id: string
           name: string
         }[]
+      }
+      record_business_event: {
+        Args: {
+          _kind: string
+          _place: string
+          _session_hash: string
+          _user?: string
+        }
+        Returns: boolean
       }
       record_media_cache_hit: { Args: { _sha: string }; Returns: undefined }
       record_post_media_review: {
@@ -1949,10 +2202,12 @@ export type Database = {
         Args: { _user: string; _values: Json }
         Returns: Json
       }
+      save_journey: { Args: { _values: Json }; Returns: string }
       save_quick_rating: {
         Args: { _date: string; _place: string; _stars: number }
         Returns: string
       }
+      save_travel_reference: { Args: { _values: Json }; Returns: string }
       set_reward_like: {
         Args: { _liked: boolean; _post: string }
         Returns: boolean

@@ -6,14 +6,16 @@ export function AdminPagination({
   total,
   onPage,
   pending = false,
+  pageSize = 25,
 }: {
   page: number;
   total: number;
   onPage: (page: number) => void;
   pending?: boolean;
+  pageSize?: number;
 }) {
   const { language } = useMekong();
-  const pages = Math.max(1, Math.ceil(total / 25));
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="founder-pagination">
       <span>

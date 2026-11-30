@@ -1,0 +1,1 @@
+DO $$ DECLARE d text;BEGIN SELECT pg_get_functiondef('public.record_business_event(uuid,text,text,uuid)'::regprocedure) INTO d;d:=replace(d,'_user uuid)','_user uuid DEFAULT NULL::uuid)');EXECUTE d;END $$;

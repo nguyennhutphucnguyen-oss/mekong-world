@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- Keep trips owner-only and revision-checked; sourced care/culture expire and guide claims are atomic; business insights expose aggregates only to verified owners/founder, never reward evidence.
 - Use flat TanStack content routes with a shared Mekong provider and shell in the root; each route has its own metadata.
 - Keep public discovery in loader-primed TanStack Query and validated authenticated writes in `src/lib/mekong/*.functions.ts`; this preserves SSR and secure account boundaries.
 - Keep direct private-storage reads owner-only; authorize each post through public or member-scoped server functions before signing five-minute media URLs, preserving public approved photos and moderator previews without broad bucket access.
