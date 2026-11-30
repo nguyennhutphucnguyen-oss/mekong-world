@@ -54,7 +54,7 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Focused rules/security tests and signed-in/mobile verification; no publication.
 
 ## Task 07 — World Forum
-- [ ] ISO country/territory catalog, localized public forums and discreet homepage access.
-- [ ] Secure original/attributed stories and media; reuse moderation and social actions, exclude sourced posting Points.
-- [ ] Consent-based country suggestions and future Flow references without copied media.
-- [ ] Focused functional/security tests, desktop/mobile verification and limitations; no publication.
+- [x] ISO country/territory catalog, localized public forums and discreet homepage access.
+- [x] Secure original/attributed stories and media; reuse moderation and social actions, exclude sourced posting Points.
+- [x] Consent-based country suggestions and future Flow references without copied media.
+- [x] Focused functional/security tests, desktop/mobile verification and limitations; no publication.
