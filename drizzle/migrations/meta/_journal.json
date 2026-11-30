@@ -505,6 +505,20 @@
       "when": 1796037247264,
       "tag": "0071_place_service_links",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796040296271,
+      "tag": "0072_simple_feedback_and_business_reward_exclusion",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796040368610,
+      "tag": "0073_preserve_legacy_feedback_and_authorize_reward_checks",
+      "breakpoints": true
     }
   ]
 }

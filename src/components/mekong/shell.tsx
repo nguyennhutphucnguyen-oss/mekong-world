@@ -77,7 +77,7 @@ export function Header() {
 export function Footer() {
   const { t, preferredLanguage } = useMekong();
   const path = useRouterState({ select: s => s.location.pathname });
-  if (path === "/flow" || path.startsWith("/flow/")) return null;
+  if (path === "/flow" || path.startsWith("/flow/") || path === "/create") return null;
   return (
     <footer className="site-footer">
       <div>

@@ -1,96 +1,124 @@
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, Star, Plus, Trash2, MapPin, Save, Send, CheckCircle2 } from "lucide-react";
+import { Camera, Star, Trash2, Send, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { saveFeedback,getEditableFeedback,findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
-import { currencyTotals,readItems, type FeedbackInput } from "@/lib/mekong/feedback-validation";
-import { FIAT_CODES,normalizedPlaceText,originalPrice } from "@/lib/mekong/place-validation";
+import { saveFeedback, getEditableFeedback, findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
+import { feedbackSchema, type FeedbackInput } from "@/lib/mekong/feedback-validation";
+import { normalizedPlaceText } from "@/lib/mekong/place-validation";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { useMekong } from "./context";
 import { MomentMedia } from "./media";
-import { PriceConversion } from "./price-conversion";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Editable = Awaited<ReturnType<typeof getEditableFeedback>>;
-export function FeedbackComposer({edit,place,name}:{edit?:string|undefined;place?:string|undefined;name?:string|undefined}){
-  const {user,t,ready}=useMekong();const fn=useServerFn(getEditableFeedback);
-  const query=useQuery({queryKey:["private","edit-feedback",user?.id,edit],queryFn:()=>fn({data:edit??""}),enabled:!!edit&&!!user});
-  if(!ready || (edit&&user&&query.isPending))return <div className="page-width py-16">{t.loading}</div>;
-  if(!user)return <div className="page-width"><div className="auth-layout"><Camera className="mx-auto text-primary mb-5"/><h1>{t.review}</h1><p>{t.authNeeded}</p><Button asChild><Link to="/auth">{t.signIn}</Link></Button></div></div>;
-  if(query.isError)return <div className="page-width py-16" role="alert">{query.error.message}</div>;
-  return <FeedbackForm key={edit??"new"} initial={query.data} place={place} name={name}/>;
+export function FeedbackComposer({ edit, place, name }: { edit?: string | undefined; place?: string | undefined; name?: string | undefined }) {
+  const { user, t, ready } = useMekong();
+  const get = useServerFn(getEditableFeedback);
+  const query = useQuery({ queryKey: ["private", "edit-feedback", user?.id, edit], queryFn: () => get({ data: edit ?? "" }), enabled: !!edit && !!user });
+  if (!ready || (edit && user && query.isPending)) return <div className="page-width py-16">{t.loading}</div>;
+  if (!user) return <div className="page-width"><div className="auth-layout"><Camera className="mx-auto text-primary mb-5" /><h1>{t.review}</h1><p>{t.authNeeded}</p><Button asChild><Link to="/auth">{t.signIn}</Link></Button></div></div>;
+  if (query.isError) return <div className="page-width py-16" role="alert">{query.error.message}</div>;
+  return <FeedbackForm key={`${user.id}:${edit ?? place ?? "new"}`} initial={query.data} place={place} name={name} />;
 }
-function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:string|undefined;name:string|undefined}){
+function FeedbackForm({ initial, place, name }: { initial: Editable | undefined; place: string | undefined; name: string | undefined }) {
   const secureUpload = useSecureUpload();
-  const {user,t,language}=useMekong();const en=language==="en";const client=useQueryClient();const fn=useServerFn(saveFeedback);
-  const discovery=useQuery(discoveryQuery);
-  const [body,setBody]=useState(initial?.body??"");const [business,setBusiness]=useState(initial?.business_name??name??"");
-  const [address,setAddress]=useState(initial?.address??"");const [date,setDate]=useState(initial?.visit_date??"");
-  const [rating,setRating]=useState(initial?.rating??0);const [placeId,setPlaceId]=useState(initial?.place_id??place??"");
-  const [suggest,setSuggest]=useState(initial?.suggested_place??"");const [maps,setMaps]=useState(initial?.google_maps_url??"");
-  const [gps,setGps]=useState<{latitude:number|null;longitude:number|null}>({latitude:initial?.latitude??null,longitude:initial?.longitude??null});
-  const [consent,setConsent]=useState(initial?.gps_consent??false);const [evidence,setEvidence]=useState(initial?.firsthand_confirmed??false);
-  const [items,setItems]=useState(readItems(initial?.review_items));const [attachments,setAttachments]=useState<FeedbackInput['attachments']>(initial?.attachments??[]);
-  const [files,setFiles]=useState<File[]>([]);const [previews,setPreviews]=useState<string[]>([]);const [captions,setCaptions]=useState<string[]>([]);
-  const [outcome,setOutcome]=useState<{status:string;reason:string}|null>(null);const [revision,setRevision]=useState(initial?.revision??0);const [id,setId]=useState(initial?.id??null);
-  const [locating,setLocating]=useState(false);
-  const [error,setError]=useState("");
-  useEffect(()=>{const urls=files.map(f=>URL.createObjectURL(f));setPreviews(urls);return()=>urls.forEach(u=>URL.revokeObjectURL(u));},[files]);
-  const findPlaces=useServerFn(findFeedbackPlaces);
-  const matchedPlaces=useQuery({queryKey:["feedback-place-matches",business.trim(),address.trim()],queryFn:()=>findPlaces({data:{name:business.trim(),address:address.trim()}}),enabled:business.trim().length>=2,staleTime:30000});
-  const localMatches=(discovery.data?.places??[]).filter(p=>{const q=normalizedPlaceText(business);return q.length>1&&(normalizedPlaceText(p.name).includes(q)||normalizedPlaceText(p.name_vi).includes(q));}).slice(0,6);
-  const matches=[...new Map([...localMatches,...(matchedPlaces.data??[])].map(p=>[p.id,p])).values()];
-  const totals=currencyTotals(items);
-  function locate(){if(!consent){toast(en?"Consent to share location first":"Vui lòng đồng ý chia sẻ vị trí");return;}setLocating(true);navigator.geolocation.getCurrentPosition(p=>{setGps({latitude:p.coords.latitude,longitude:p.coords.longitude});setLocating(false);},()=>{setLocating(false);toast.error(en?"Location unavailable; you can enter coordinates":"Không lấy được vị trí; hãy nhập tọa độ");},{enableHighAccuracy:true,timeout:10000});}
-  const mutation=useMutation({mutationFn:async(draft:boolean)=>{
-    setError("");
-    if(!user)throw new Error(t.authNeeded);
-    let uploaded=[...attachments];
-    const extensions:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm"};
-    for(let n=0;n<files.length;n++){
-      const file=files[n];if(!file)continue;
-      const ext=extensions[file.type];if(!ext||file.size>20*1024*1024)throw new Error(en?"Use JPEG, PNG, WebP, MP4 or WebM, up to 20 MB each":"Dùng JPEG, PNG, WebP, MP4 hoặc WebM tối đa 20 MB");
-      const path=`${user.id}/${crypto.randomUUID()}.${ext}`;
-      const r=await secureUpload("community-media", path,file,{contentType:file.type});if(r.error)throw new Error(r.error.message);
-      uploaded=[...uploaded,{path,type:file.type.startsWith("video/")?"video":"image",caption:captions[n]??""}];
-      setAttachments(uploaded);
-      setFiles(files.slice(n+1));setCaptions(captions.slice(n+1));
+  const { user, t, language } = useMekong();
+  const en = language === "en", client = useQueryClient(), save = useServerFn(saveFeedback), get = useServerFn(getEditableFeedback);
+  const discovery = useQuery(discoveryQuery);
+  const [body, setBody] = useState(initial?.body ?? ""), [rating, setRating] = useState(initial?.rating ?? 0);
+  const [placeId, setPlaceId] = useState(initial?.place_id ?? place ?? "");
+  const [search, setSearch] = useState("");
+  const [attachments, setAttachments] = useState<FeedbackInput["attachments"]>(initial?.attachments ?? []);
+  const [files, setFiles] = useState<File[]>([]), [previews, setPreviews] = useState<string[]>([]);
+  const [id, setId] = useState(initial?.id ?? null), [revision, setRevision] = useState(initial?.revision ?? 0);
+  const [restored, setRestored] = useState(false), [saved, setSaved] = useState(false);
+  const [error, setError] = useState(""), [outcome, setOutcome] = useState<{ status: string; reason: string } | null>(null);
+  const savedSignature = useRef(initial ? JSON.stringify({ body: initial.body, rating: initial.rating ?? 0, placeId: initial.place_id ?? place ?? "", attachments: initial.attachments, files: [] }) : ""), stopped = useRef(false), submitting = useRef(false);
+  const cacheKey = `mekong-feedback:${user?.id ?? ""}:${initial?.id ?? place ?? "new"}`;
+  const signature = JSON.stringify({ body, rating, placeId, attachments, files: files.map(f => [f.name, f.size, f.lastModified]) });
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      try {
+        if (!initial) {
+          const raw = localStorage.getItem(cacheKey);
+          const cached = raw ? feedbackSchema.safeParse(JSON.parse(raw)) : null;
+          if (cached?.success) {
+            const row = cached.data.id ? await get({ data: cached.data.id }) : null;
+            if (row && !row.is_draft) { localStorage.removeItem(cacheKey); return; }
+            if (active) {
+              setBody(cached.data.body); setRating(cached.data.rating ?? 0); setPlaceId(cached.data.place_id ?? place ?? "");
+              setAttachments(row?.attachments ?? cached.data.attachments);
+              setId(row?.id ?? null); setRevision(row?.revision ?? 0);
+            }
+          }
+        }
+      } catch { /* Stale/deleted draft references never override the current review. */ }
+      finally { if (active) setRestored(true); }
     }
-    setFiles([]);setCaptions([]);
-    const result=await fn({data:{id,revision,is_draft:draft,body,business_name:business,food_name:items[0]?.name??"",address,rating:rating||null,price_vnd:null,visit_date:date||null,latitude:consent?gps.latitude:null,longitude:consent?gps.longitude:null,gps_consent:consent,media_path:null,media_type:null,place_id:placeId||null,language,evidence,review_items:items,attachments:uploaded,google_maps_url:maps,suggested_place:placeId?"":suggest}});
-    setId(result.id);setRevision(result.revision);return result;
-  },onSuccess:r=>{setOutcome(r);refreshMomentQueries(client);toast(r.status==="draft"?(en?"Private draft saved":"Đã lưu bản nháp riêng tư"):r.reason);},onError:e=>{setError(e.message);toast.error(e.message);}});
-  if(outcome&&outcome.status!=="draft")return <div className="page-width"><div className="auth-layout"><CheckCircle2 className="mx-auto text-primary mb-5"/><h1>{outcome.status==="published"?t.published:outcome.status==="hidden"?(en?"Not published":"Chưa được đăng"):t.pending}</h1><p>{outcome.reason}</p><Button asChild><Link to="/profile">{t.posts}</Link></Button></div></div>;
-  return <div className="page-width"><div className="form-layout feedback-layout"><div className="page-heading"><p className="section-eyebrow">MEKONG FEEDBACK</p><h1>{initial?(en?"Edit your experience":"Sửa trải nghiệm"):(en?"Your firsthand experience":"Trải nghiệm của bạn")}</h1></div>
-    <form className="form-panel" onSubmit={e=>{e.preventDefault();mutation.mutate(false);}}>
+    void restore(); return () => { active = false; };
+  }, [cacheKey, get, initial, place]);
+  useEffect(() => { const urls = files.map(f => URL.createObjectURL(f)); setPreviews(urls); return () => urls.forEach(u => URL.revokeObjectURL(u)); }, [files]);
+  const find = useServerFn(findFeedbackPlaces);
+  const matches = useQuery({ queryKey: ["feedback-place-matches", search.trim()], queryFn: () => find({ data: { name: search.trim(), address: "" } }), enabled: search.trim().length >= 2, staleTime: 30000 });
+  const local = (discovery.data?.places ?? []).filter(p => !search.trim() || normalizedPlaceText(`${p.name} ${p.name_vi}`).includes(normalizedPlaceText(search)));
+  const places = [...new Map([...(discovery.data?.places ?? []).filter(p => p.id === placeId), ...local, ...(matches.data ?? [])].map(p => [p.id, p])).values()];
+  const mutation = useMutation({ mutationFn: async (draft: boolean) => {
+    if (!user) throw new Error(t.authNeeded);
+    setError("");
+    if (!draft && (!placeId || !rating)) throw new Error(en ? "Select a place and 1–5 stars" : "Chọn địa điểm và 1–5 sao");
+    let uploaded = [...attachments];
+    const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm" };
+    for (let n = 0; n < files.length; n++) {
+      const file = files[n]; if (!file) continue;
+      const ext = extensions[file.type];
+      if (!ext || file.size > 20 * 1024 * 1024) throw new Error(en ? "Use JPEG, PNG, WebP, MP4 or WebM, up to 20 MB each" : "Dùng JPEG, PNG, WebP, MP4 hoặc WebM tối đa 20 MB");
+      const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+      const result = await secureUpload("community-media", path, file, { contentType: file.type });
+      if (result.error) throw new Error(result.error.message);
+      uploaded = [...uploaded, { path, type: file.type.startsWith("video/") ? "video" : "image", caption: "" }];
+      setAttachments(uploaded); setFiles(files.slice(n + 1));
+    }
+    const data: FeedbackInput = { id, revision, is_draft: draft, place_id: placeId || null, rating: rating || null, body, attachments: uploaded, language };
+    const result = await save({ data });
+    setId(result.id); setRevision(result.revision);
+    savedSignature.current = JSON.stringify({ body, rating, placeId, attachments: uploaded, files: [] });
+    if (draft) {
+      try { localStorage.setItem(cacheKey, JSON.stringify({ ...data, id: result.id, revision: result.revision })); } catch {}
+    } else { stopped.current = true; try { localStorage.removeItem(cacheKey); } catch {} }
+    return result;
+  }, onSuccess: result => {
+    setSaved(true); refreshMomentQueries(client);
+    if (result.status !== "draft") { setOutcome(result); toast(result.reason); }
+  }, onError: e => { setError(e.message); stopped.current = false; submitting.current = false; } });
+  useEffect(() => {
+    if (!restored || stopped.current || submitting.current || mutation.isPending || signature === savedSignature.current) return;
+    if (!body && !rating && !placeId && !attachments.length && !files.length) return;
+    setSaved(false);
+    try { localStorage.setItem(cacheKey, JSON.stringify({ id, revision, is_draft: true, place_id: placeId || null, rating: rating || null, body, attachments, language })); } catch {}
+    const timer = setTimeout(() => { if (!stopped.current && !submitting.current) mutation.mutate(true); }, 1200);
+    return () => clearTimeout(timer);
+  }, [restored, signature, mutation.isPending, cacheKey, id, revision, body, rating, placeId, attachments, files, language, mutation.mutate]);
+  if (outcome) return <div className="page-width"><div className="auth-layout"><CheckCircle2 className="mx-auto text-primary mb-5" /><h1>{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? "Not published" : "Chưa được đăng") : t.pending}</h1><p>{outcome.reason}</p><Button asChild><Link to="/profile">{t.posts}</Link></Button></div></div>;
+  if (!restored) return <div className="page-width py-12">{t.loading}</div>;
+  return <div className="page-width"><div className="form-layout feedback-layout"><div className="page-heading"><p className="section-eyebrow">MEKONG FEEDBACK</p><h1>{en ? "Your review" : "Đánh giá của bạn"}</h1></div>
+    <form className="form-panel" onSubmit={e => { e.preventDefault(); if (mutation.isPending) return; submitting.current = true; mutation.mutate(false); }}>
       <fieldset disabled={mutation.isPending} className="feedback-fields">
-      <div className="field"><label htmlFor="body">{t.story}</label><Textarea id="body" value={body} onChange={e=>setBody(e.target.value)} minLength={10} maxLength={3000} rows={5} required/></div>
-      <div className="field-row"><div className="field"><label htmlFor="business">{t.business}</label><Input id="business" value={business} onChange={e=>{setBusiness(e.target.value);setPlaceId("");}} maxLength={120}/></div><div className="field"><label htmlFor="date">{t.date}</label><Input id="date" type="date" value={date} onChange={e=>setDate(e.target.value)} max={new Date().toISOString().slice(0,10)}/></div></div>
-      <div className="field"><label htmlFor="place-match">{en?"Confirm place":"Xác nhận địa điểm"}</label><select id="place-match" className="field-select" value={placeId} onChange={e=>setPlaceId(e.target.value)}><option value="">{en?"No confirmed match":"Chưa xác nhận"}</option>{[...new Map([...(discovery.data?.places??[]).filter(p=>p.id===placeId),...matches].map(p=>[p.id,p])).values()].map(p=><option key={p.id} value={p.id}>{p.name} · {p.address||p.city}</option>)}</select></div>
-      {!placeId&&<label className="field">{en?"Suggest a new place for review":"Đề xuất địa điểm mới để xét duyệt"}<Input value={suggest} onChange={e=>setSuggest(e.target.value)} maxLength={120}/></label>}
-      <div className="field"><label htmlFor="address">{t.address}</label><Input id="address" value={address} onChange={e=>setAddress(e.target.value)} maxLength={300}/></div>
-      <div className="field"><label>{t.rating}</label><div className="rating-control">{[1,2,3,4,5].map(n=><Button key={n} type="button" variant="ghost" size="icon" className={n<=rating?"filled":""} aria-label={`${n} ${en?"stars":"sao"}`} aria-pressed={rating===n} onClick={()=>setRating(n)}><Star/></Button>)}</div></div>
-      <div className="feedback-section-heading"><h2>{en?"Photos & videos":"Ảnh và video"}</h2><span>{attachments.length+files.length}/8</span></div>
-      <div className="upload-zone"><Camera/><label htmlFor="media">{en?"Add your original captures":"Thêm ảnh/video do bạn chụp"}</label><input id="media" type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={e=>{const next=Array.from(e.target.files??[]);if(next.length+attachments.length+files.length>8){toast.error(en?"Maximum 8 uploads":"Tối đa 8 tệp");return;}setFiles([...files,...next]);setCaptions([...captions,...next.map(()=>"")]);e.target.value="";}}/><small>{en?"20 MB each · Videos stay unpublished pending video safety":"20 MB/tệp · Video chưa được đăng khi chưa có kiểm tra an toàn"}</small></div>
-      <div className="feedback-media-grid">{attachments.map((a,n)=><div key={a.path}><MomentMedia postId={id??""} path={a.path} type={a.type} alt={a.caption} attachmentPath={a.path}/><Input aria-label={`${en?"Caption":"Chú thích"} ${n+1}`} value={a.caption} maxLength={300} onChange={e=>setAttachments(attachments.map((x,i)=>i===n?{...x,caption:e.target.value}:x))}/><Button type="button" variant="ghost" size="icon" aria-label={en?"Remove media":"Bỏ ảnh"} onClick={()=>setAttachments(attachments.filter((_,i)=>i!==n))}><Trash2/></Button></div>)}{files.map((f,n)=><div key={`${f.name}-${n}`}>{f.type.startsWith("video/")?<video src={previews[n]} controls/>:<img src={previews[n]} alt={f.name}/>}<Input aria-label={`${en?"New caption":"Chú thích mới"} ${n+1}`} value={captions[n]??""} maxLength={300} onChange={e=>setCaptions(captions.map((x,i)=>i===n?e.target.value:x))}/><Button type="button" variant="ghost" size="icon" aria-label={en?"Remove media":"Bỏ ảnh"} onClick={()=>{setFiles(files.filter((_,i)=>i!==n));setCaptions(captions.filter((_,i)=>i!==n));}}><Trash2/></Button></div>)}</div>
-      <div className="feedback-section-heading"><h2>{en?"Items & original prices":"Món hàng và giá gốc"}</h2><Button variant="outline" size="sm" type="button" disabled={items.length>=30} onClick={()=>setItems([...items,{name:"",kind:"food",amount:0,currency:"VND"}])}><Plus/>{en?"Add item":"Thêm món"}</Button></div>
-      {items.map((item,n)=><div className="review-item-input" key={n}><Input aria-label={`${en?"Item name":"Tên món"} ${n+1}`} placeholder={en?"Item name":"Tên món"} value={item.name} required maxLength={120} onChange={e=>setItems(items.map((x,i)=>i===n?{...x,name:e.target.value}:x))}/><select className="field-select" aria-label={`${en?"Item type":"Loại"} ${n+1}`} value={item.kind} onChange={e=>setItems(items.map((x,i)=>i===n?{...x,kind:e.target.value==="product"?"product":e.target.value==="service"?"service":"food"}:x))}>{["food","product","service"].map(k=><option key={k}>{k}</option>)}</select><Input aria-label={`${en?"Original price":"Giá gốc"} ${n+1}`} type="number" min="0" max="999999999999" step="0.0001" value={item.amount} onChange={e=>setItems(items.map((x,i)=>i===n?{...x,amount:Number(e.target.value)}:x))}/><select className="field-select" aria-label={`${en?"Original currency":"Tiền tệ gốc"} ${n+1}`} value={item.currency} onChange={e=>setItems(items.map((x,i)=>i===n?{...x,currency:e.target.value}:x))}>{["VND","USD","CAD","EUR",...FIAT_CODES.filter(c=>!["VND","USD","CAD","EUR"].includes(c))].map(c=><option key={c}>{c}</option>)}</select><Button variant="ghost" size="icon" type="button" aria-label={en?"Remove item":"Bỏ món"} onClick={()=>setItems(items.filter((_,i)=>i!==n))}><Trash2/></Button></div>)}
-      {items.map((item,n)=><div key={`conversion-${n}`} className="feedback-total">{item.name}: {originalPrice(item.amount,item.currency,language)}<PriceConversion amount={item.amount} currency={item.currency}/></div>)}
-      {Object.entries(totals).map(([currency,amount])=><div className="feedback-total" key={currency}>{en?"Total":"Tổng"}: {originalPrice(amount,currency,language)}<PriceConversion amount={amount} currency={currency}/></div>)}
-      <label className="field">Google Maps<Input value={maps} onChange={e=>setMaps(e.target.value)} maxLength={500} type="url"/></label>
-      <label className="evidence-row"><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)setGps({latitude:null,longitude:null});}}/>{en?"I consent to sharing these GPS coordinates publicly":"Tôi đồng ý công khai tọa độ GPS này"}</label>
-      <Button type="button" variant="outline" disabled={!consent||locating} onClick={locate}><MapPin/>{locating?t.loading:(en?"Use my location":"Dùng vị trí của tôi")}</Button>
-      {consent&&<div className="field-row mt-3">{(["latitude","longitude"] as const).map(k=><label className="field" key={k}>{k}<Input type="number" step="any" min={k==="latitude"?-90:-180} max={k==="latitude"?90:180} value={gps[k]??""} onChange={e=>setGps({...gps,[k]:e.target.value?Number(e.target.value):null})}/></label>)}</div>}
-      <label className="evidence-row mt-4"><input type="checkbox" checked={evidence} onChange={e=>setEvidence(e.target.checked)}/>{en?"This is my firsthand experience, with photos/videos I captured myself":"Đây là trải nghiệm thực tế với ảnh/video do chính tôi chụp"}</label>
-      {outcome?.status==="draft"&&<p className="text-primary" role="status">{en?"Draft saved privately":"Đã lưu bản nháp riêng tư"}</p>}
+        <div className="field"><label htmlFor="place-search">{en ? "Business or place" : "Cơ sở hoặc địa điểm"}</label><Input id="place-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={en ? "Search places" : "Tìm địa điểm"} maxLength={120} />
+          <select id="place-match" aria-label={en ? "Select place" : "Chọn địa điểm"} className="field-select" value={placeId} onChange={e => setPlaceId(e.target.value)} required><option value="">{en ? "Select a place" : "Chọn địa điểm"}</option>{placeId && !places.some(p => p.id === placeId) && <option value={placeId}>{name || initial?.business_name || (en ? "Selected place" : "Địa điểm đã chọn")}</option>}{places.map(p => <option key={p.id} value={p.id}>{p.name} · {p.city || p.address}</option>)}</select>
+        </div>
+        <div className="field"><label>{en ? "Rating" : "Đánh giá"}</label><div className="rating-control" role="group" aria-label={en ? "Rating" : "Đánh giá"}>{[1, 2, 3, 4, 5].map(n => <Button key={n} type="button" variant="ghost" size="icon" className={n <= rating ? "filled" : ""} aria-label={`${n} ${en ? "stars" : "sao"}`} aria-pressed={rating === n} onClick={() => setRating(n)}><Star /></Button>)}</div></div>
+        <div className="field"><label htmlFor="body">{en ? "Experience · optional" : "Trải nghiệm · không bắt buộc"}</label><Textarea id="body" value={body} onChange={e => setBody(e.target.value)} maxLength={3000} rows={3} /></div>
+        <div className="feedback-section-heading"><h2>{en ? "Photos & videos · optional" : "Ảnh và video · không bắt buộc"}</h2><span>{attachments.length + files.length}/8</span></div>
+        <div className="upload-zone"><Camera /><label htmlFor="media">{en ? "Add photos or videos" : "Thêm ảnh hoặc video"}</label><input id="media" type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={e => { const next = Array.from(e.target.files ?? []); if (next.length + attachments.length + files.length > 8) { toast.error(en ? "Maximum 8 uploads" : "Tối đa 8 tệp"); return; } setFiles([...files, ...next]); e.target.value = ""; }} /></div>
+        <div className="feedback-media-grid">{attachments.map((a, n) => <div key={a.path}><MomentMedia postId={id ?? ""} path={a.path} type={a.type} alt={a.caption} attachmentPath={a.path} /><Button type="button" variant="ghost" size="icon" aria-label={en ? "Remove media" : "Bỏ ảnh"} onClick={() => setAttachments(attachments.filter((_, i) => i !== n))}><Trash2 /></Button></div>)}{files.map((f, n) => <div key={`${f.name}-${n}`}>{f.type.startsWith("video/") ? <video src={previews[n]} controls /> : <img src={previews[n]} alt={f.name} />}<Button type="button" variant="ghost" size="icon" aria-label={en ? "Remove media" : "Bỏ ảnh"} onClick={() => setFiles(files.filter((_, i) => i !== n))}><Trash2 /></Button></div>)}</div>
       </fieldset>
-      {error&&<p role="alert" className="form-errors mt-3">{error}</p>}
-      <div className="feedback-submit-row"><Button type="button" variant="outline" disabled={mutation.isPending||body.trim().length<10} onClick={()=>mutation.mutate(true)}><Save/>{en?"Save draft":"Lưu bản nháp"}</Button><Button disabled={mutation.isPending}><Send/>{mutation.isPending?(en?"Checking safety…":"Đang kiểm tra…"):(en?"Submit feedback":"Gửi phản hồi")}</Button></div>
+      {error && <p role="alert" className="form-errors mt-3">{error}</p>}
+      <div className="feedback-submit-row"><span className="text-sm text-muted-foreground" role="status">{saved ? (en ? "Draft saved" : "Đã lưu bản nháp") : mutation.isPending ? (en ? "Saving…" : "Đang lưu…") : ""}</span><Button disabled={mutation.isPending || !placeId || !rating}><Send />{submitting.current && mutation.isPending ? (en ? "Checking…" : "Đang kiểm tra…") : (en ? "Publish review" : "Đăng đánh giá")}</Button></div>
     </form></div></div>;
 }

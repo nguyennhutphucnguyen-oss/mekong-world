@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { momentSchema } from "./validation";
 import { FIAT_CODES, validMapsUrl } from "./place-validation";
 export const reviewItemSchema = z.object({
   kind: z.enum(["food", "product", "service"]),
@@ -18,13 +17,25 @@ export const feedbackFields = z.object({
   google_maps_url: z.string().max(500).refine(validMapsUrl, "Use a secure Google Maps link"),
   suggested_place: z.string().trim().max(120),
 });
-export const feedbackSchema = momentSchema.extend(feedbackFields.shape).extend({
-  evidence: z.boolean(), id: z.uuid().nullable(), revision: z.number().int().min(0), is_draft: z.boolean(),
-}).refine((p) => (p.latitude === null) === (p.longitude === null), "Both GPS coordinates required")
-.refine((p) => p.latitude === null || p.gps_consent, "Consent is required to share GPS")
-.refine((p) => p.is_draft || p.evidence, "Confirm that this is your firsthand experience and original media")
-.refine((p) => p.is_draft || (p.rating !== null && p.visit_date !== null && p.attachments.length > 0), "A firsthand review needs a rating, visit date and your original media")
-.refine((p) => !p.visit_date || (Number.isFinite(Date.parse(p.visit_date)) && p.visit_date <= new Date().toISOString().slice(0,10)), "Use a valid past visit date");
+export const feedbackSchema = z.object({
+  id: z.uuid().nullable(), revision: z.number().int().min(0), is_draft: z.boolean(),
+  place_id: z.uuid().nullable(), rating: z.number().int().min(1).max(5).nullable(),
+  body: z.string().trim().max(3000), attachments: z.array(attachmentSchema).max(8),
+  language: z.enum(["en", "vi"]),
+}).refine(p => p.is_draft || (p.place_id !== null && p.rating !== null), "Select a place and 1–5 stars");
+// Legacy fields are deliberately absent: editing the compact form must not erase them.
+export function feedbackWriteValues(data: FeedbackInput) {
+  const first = data.attachments[0];
+  return { body: data.body, place_id: data.place_id, rating: data.rating,
+    attachments: data.attachments, language: data.language, is_draft: data.is_draft,
+    is_feedback: true, status: "pending" as const, moderation_decision: "unchecked" as const,
+    moderation_reason: "", reward_eligible: false,
+    media_path: first?.path ?? null, media_type: first?.type ?? null };
+}
+export function contradictsFeedbackExperience(body: string) {
+  return /\b(?:i have not visited|i haven['’]t visited|i never visited|i did not visit|i have never been|not a genuine review)\b/i.test(body)
+    || /(?:tôi chưa (?:đến|tới|trải nghiệm)|tôi không (?:đến|tới|trải nghiệm)|không phải đánh giá thật)/iu.test(body);
+}
 export function currencyTotals(items: z.infer<typeof reviewItemSchema>[]) {
   const sums: Record<string, number> = {};
   for (const i of items) sums[i.currency] = Math.round(((sums[i.currency] ?? 0) + i.amount) * 10000) / 10000;

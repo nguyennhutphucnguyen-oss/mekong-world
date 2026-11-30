@@ -8,6 +8,8 @@ export const saveRewardConfig = createServerFn({ method: "POST" }).middleware([r
   if(r.error) throw new Error(r.error.message); return true;
 });
 export const submitShareEvidence = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => shareEvidenceSchema.parse(i)).handler(async ({data,context}) => {
+  const { requireRewardRecipient } = await import("./reward-access.server");
+  await requireRewardRecipient(context.supabase);
   const post=await context.supabase.from("posts").select("is_gallery,forum_country").eq("id",data.post_id).eq("status","published").single();
   if(post.error)throw new Error("Published post required");
   const origin=new URL(getRequest().url).origin;
@@ -21,6 +23,12 @@ export const submitShareEvidence = createServerFn({ method: "POST" }).middleware
   return {id:challenge.data.id,token:challenge.data.verification_token,canonical};
 });
 export const reviewRewardShare = createServerFn({ method: "POST" }).middleware([requireFounder]).inputValidator(i => z.object({id:z.uuid(),approve:z.boolean(),reason:z.string().trim().min(10).max(1000)}).parse(i)).handler(async ({data,context}) => {
+  if (data.approve) {
+    const claim = await context.supabase.from("reward_share_claims").select("user_id").eq("id", data.id).single();
+    if (claim.error) throw new Error("Share claim unavailable");
+    const { requireRewardRecipient } = await import("./reward-access.server");
+    await requireRewardRecipient(context.supabase, claim.data.user_id);
+  }
   const r = await context.supabase.rpc("review_reward_share", {_id:data.id,_approve:data.approve,_reason:data.reason});
   if(r.error) throw new Error(r.error.message); return true;
 });

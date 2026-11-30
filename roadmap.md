@@ -1,4 +1,9 @@
 # MEKONG WORLD MVP
+## Current scoped Feedback and reward update
+- [x] Exclude business/Founder earnings at database and server layers, without suppressing interactions or rankings.
+- [x] Compact Feedback with prefilled place, 1–5 stars, optional text/media and automatic private drafts; preserve history, pricing, statistics and QR.
+- [x] Run 44 focused tests, rollback reward checks and signed-in Feedback checks; report limitations, no publication or payments.
+
 - [x] Bilingual home, explore, community, create-post and profile navigation.
 - [x] Cloud accounts and saved profiles (confirmed by user).
 - [x] Persistent photo/video moments, ratings, comments, likes and favorites.

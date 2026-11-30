@@ -2728,6 +2728,7 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
+      account_reward_excluded: { Args: { _user: string }; Returns: boolean }
       acknowledge_policy: { Args: { _version: string }; Returns: boolean }
       active_travel_source: { Args: { _id: string }; Returns: boolean }
       admin_members: {
@@ -3075,6 +3076,7 @@ export type Database = {
       }
       media_usage_summary: { Args: never; Returns: Json }
       my_passport: { Args: never; Returns: Json }
+      my_reward_eligibility: { Args: never; Returns: boolean }
       normalize_place_name: { Args: { _text: string }; Returns: string }
       owned_profile_media_paths: {
         Args: { _refs: Json }
@@ -3310,6 +3312,7 @@ export type Database = {
         Args: { _approve: boolean; _id: string; _reason: string }
         Returns: boolean
       }
+      reward_recipient_eligible: { Args: { _user: string }; Returns: boolean }
       reward_reference: { Args: never; Returns: Json }
       reward_summary: { Args: never; Returns: Json }
       safe_flow_media: {

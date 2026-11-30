@@ -58,8 +58,10 @@ export const setRewardEligibility = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.uuid(), eligible: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.eligible) {
-      const post = await context.supabase.from("posts").select("is_gallery,forum_country,photo_provenance").eq("id", data.id).eq("status", "published").single();
+      const post = await context.supabase.from("posts").select("user_id,is_gallery,forum_country,photo_provenance").eq("id", data.id).eq("status", "published").single();
       if (post.error || !postingRewardAllowed(post.data)) throw new Error("Externally sourced posts cannot earn posting Points");
+      const { requireRewardRecipient } = await import("./reward-access.server");
+      await requireRewardRecipient(context.supabase, post.data.user_id);
     }
     const result = await context.supabase.from("posts").update({ reward_eligible: data.eligible }).eq("id", data.id).eq("status", "published").select("id").single();
     if (result.error) throw new Error("Only published contributions can be eligible");

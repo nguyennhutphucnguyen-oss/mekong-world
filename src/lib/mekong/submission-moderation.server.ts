@@ -2,12 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { checkCommunityContent } from "./moderation.server";
 import { publicationStatus, type ModerationResult } from "./moderation";
-import { readAttachments, readItems } from "./feedback-validation";
+import { readAttachments, readItems, contradictsFeedbackExperience } from "./feedback-validation";
 import { checkSharedMedia } from "./media-check.server";
 
 export async function moderateSubmission(db: SupabaseClient<Database>, userId: string, kind: "post" | "comment", id: string, retryMedia = false) {
   let outcome: ModerationResult = { decision: "review", reason: "Safety check unavailable. Your content remains unpublished for review." };
   let revision = 0;
+  let contradictedExperience = false;
   try {
     // Read back the immutable, owner-scoped row: never classify client-supplied substitutes.
     const row = await db.from(kind === "post" ? "posts" : "comments").select("*").eq("id", id).eq("user_id", userId).single();
@@ -30,11 +31,13 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
       context += JSON.stringify({ post: post.data, parent, thread: thread.data });
     } else {
       revision = row.data.revision;
+      contradictedExperience = row.data.is_feedback && contradictsFeedbackExperience(row.data.body);
       if (row.data.is_draft) return { status: "pending" as const, decision: "review" as const, reason: "Draft saved privately." };
       const attachments = readAttachments(row.data.attachments);
       submitted = JSON.stringify({ body: row.data.body, business_name: row.data.business_name, food_name: row.data.food_name, address: row.data.address, rating: row.data.rating, suggested_place: row.data.suggested_place, items: readItems(row.data.review_items), captions: attachments.map(a => a.caption), ...(row.data.is_gallery ? { gallery: row.data.photo_provenance, subject: "Authentic landscapes, culture, people and local life worldwide. A caption or known location is optional; missing metadata is not unsafe or fraudulent." } : {}), ...(row.data.forum_country ? { country: row.data.forum_country, attribution: row.data.photo_provenance, subject: "Respectful global cultural discussions, authentic local life and honest personal stories" } : {}) });
       const media = attachments.length ? attachments : row.data.media_path ? [{ path: row.data.media_path, type: row.data.media_type === "video" ? "video" as const : "image" as const, caption: "" }] : [];
-      const source = row.data.is_feedback ? "original" : row.data.photo_provenance && typeof row.data.photo_provenance === "object" && !Array.isArray(row.data.photo_provenance) && row.data.photo_provenance["source"] === "external" ? "external" : "original";
+      // A review attachment is not a declaration that the customer captured it.
+      const source = row.data.is_feedback && !row.data.firsthand_confirmed ? "external" : row.data.photo_provenance && typeof row.data.photo_provenance === "object" && !Array.isArray(row.data.photo_provenance) && row.data.photo_provenance["source"] === "external" ? "external" : "original";
       const checks = [];
       for (const m of media) checks.push(await checkSharedMedia(db,{bucket:"community-media",path:m.path,type:m.type,userId,entityId:id,entityType:"post",revision,source,retry:retryMedia}));
       const failed = checks.find(c => c.decision === "reject") ?? checks.find(c => c.decision === "review");
@@ -43,9 +46,12 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
       if(recorded.error || !recorded.data) { console.warn("Media finalization failed",{code:recorded.error?.code,message:recorded.error?.message});throw new Error("Media checks could not be finalized"); }
       if(failed) { outcome={decision:failed.decision === "reject" ? "reject" : "review",reason:failed.reason};mediaBlocked=true; }
       context += JSON.stringify({mediaChecks:checks.map(c=>({decision:c.decision})),firsthandDeclaration:row.data.firsthand_confirmed,attribution:source,...(row.data.is_flow?{flow:true,policy:"Allow harmless humor, funny clips, dancing, trends and everyday entertainment. Reject off-topic political campaigning; legitimate cultural discussion remains allowed. Do not treat light entertainment as off-topic."}:{})});
+      if (row.data.is_feedback) context += JSON.stringify({ feedbackPolicy: "Review of a real customer experience at the selected place. A 1–5 star rating is sufficient; description and media are optional. Missing visit date, GPS, capture declaration or short/empty description is not fraud. Check any supplied text/media for deception, spam, copyright violations and harmful content. Do not invent experience evidence, original-capture proof, verified visits or reward eligibility." });
     }
     if (!mediaBlocked) {
-      outcome = await checkCommunityContent({ text: submitted, context, mediaChecksComplete:kind === "post" });
+      outcome = contradictedExperience
+        ? { decision: "reject", reason: "Feedback must describe a genuine customer experience. This text explicitly says no experience occurred." }
+        : await checkCommunityContent({ text: submitted, context, mediaChecksComplete:kind === "post" });
     }
   } catch (error) {
     console.warn("Submission media pipeline unavailable",{stage:error instanceof Error ? error.message : "unknown"});

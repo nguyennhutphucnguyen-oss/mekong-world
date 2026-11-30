@@ -1,11 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
-import { feedbackSchema, paymentSchema, readAttachments } from "./feedback-validation";
+import { feedbackSchema, feedbackWriteValues, paymentSchema, readAttachments } from "./feedback-validation";
 import { ownsProfilePath } from "./validation";
 export const saveFeedback = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
 .inputValidator((input) => feedbackSchema.parse(input)).handler(async ({ data, context }) => {
-  const { id, revision, evidence, ...values } = data;
+  const { id, revision } = data;
+  const values = feedbackWriteValues(data);
   const db = context.supabase;
   for (const a of values.attachments) {
     if (!ownsProfilePath(a.path, context.userId)) throw new Error("Invalid media owner");
@@ -15,10 +16,12 @@ export const saveFeedback = createServerFn({ method: "POST" }).middleware([requi
   if (values.place_id) {
     const place = await db.from("places").select("id").eq("id", values.place_id).eq("is_published", true).is("deleted_at", null).single();
     if (place.error) throw new Error("Selected place unavailable");
-    values.suggested_place = "";
   }
-  const first = values.attachments[0];
-  const payload = { ...values, is_feedback: true, firsthand_confirmed: evidence, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, media_path: first?.path ?? null, media_type: first?.type ?? null };
+  if (id) {
+    const original = await db.from("posts").select("is_feedback,is_simple_moment,is_gallery,is_flow,forum_country").eq("id", id).eq("user_id", context.userId).single();
+    if (original.error || original.data.is_simple_moment || original.data.is_gallery || original.data.is_flow || original.data.forum_country) throw new Error("Your Feedback review is unavailable");
+  }
+  const payload = values;
   const result = id
     ? await db.from("posts").update(payload).eq("id", id).eq("user_id", context.userId).eq("revision", revision).select("id,is_draft,revision").single()
     : await db.from("posts").insert({ ...payload, user_id: context.userId }).select("id,is_draft,revision").single();
