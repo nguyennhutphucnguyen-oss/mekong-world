@@ -17,6 +17,7 @@ import { usePassportIdentities } from "./use-passport";
 import { useProfileExtras } from "./use-profile-extras";
 import { useMekong } from "./context";
 import { MusicAudio,NO_MUSIC } from "./flow-music";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 export function FlowSlide({post,data,active,dataSaver}:{post:FlowData["posts"][number];data:FlowData;active:boolean;dataSaver:boolean}){
  const {user}=useMekong(),get=useServerFn(getPublishedMomentMedia);const media=useQuery({queryKey:["flow-media",post.id,post.revision],queryFn:()=>get({data:{postId:post.id}}),enabled:active,staleTime:240000,retry:false});
  const ref=useRef<HTMLVideoElement|null>(null);const [muted,setMuted]=useState(true),[playing,setPlaying]=useState(!dataSaver),[details,setDetails]=useState(false),[failed,setFailed]=useState(false);
@@ -24,7 +25,7 @@ export function FlowSlide({post,data,active,dataSaver}:{post:FlowData["posts"][n
  const directMusic=musicSelectionSchema.safeParse(parsed["music"]);const track=post.is_gallery?(permissions?.allow_music?data.music.find(t=>t.moods.includes(permissions.mood)):undefined):data.music.find(t=>t.id===(directMusic.success?directMusic.data.track_id:null));
  const selection=post.is_gallery?{...NO_MUSIC,track_id:track?.id??null,end:Math.min(15,track?.duration??15)}:directMusic.success?directMusic.data:NO_MUSIC;
  const identity=usePassportIdentities([post.user_id]);const extras=useProfileExtras();const saved=extras.data?.savedIds.includes(post.id)??false;const liked=post.likes.some(l=>l.user_id===user?.id);const client=useQueryClient();const like=useServerFn(toggleLike),save=useServerFn(toggleSavedPost);
- function refresh(){client.invalidateQueries({queryKey:["flow"]});client.invalidateQueries({queryKey:["gallery"]});client.invalidateQueries({queryKey:["discovery"]});client.invalidateQueries({queryKey:["private"]});}
+ function refresh(){refreshMomentQueries(client);}
  const liking=useMutation({mutationFn:()=>like({data:{post_id:post.id,liked}}),onSuccess:refresh,onError:e=>toast.error(e.message)}),saving=useMutation({mutationFn:()=>save({data:{post_id:post.id,saved}}),onSuccess:refresh,onError:e=>toast.error(e.message)});
  useEffect(()=>{const v=ref.current;if(!v)return;v.muted=muted;if(active&&playing&&!details)void v.play().catch(()=>setPlaying(false));else v.pause();return ()=>v.pause();},[active,playing,muted,details,media.data]);
  useEffect(()=>{if(!active&&dataSaver)setPlaying(false);},[active,dataSaver]);

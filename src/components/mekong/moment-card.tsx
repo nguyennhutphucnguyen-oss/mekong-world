@@ -32,6 +32,7 @@ import { ShareEvidence } from "./share-evidence";
 import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings, BeautyMystery } from "./beauty-flow-settings";
 import { beautySettingsQuery } from "@/lib/mekong/flow.queries";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
@@ -92,13 +93,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   });
   const liked = moment.likes.some((l) => l.user_id === user?.id);
   function refresh() {
-    client.invalidateQueries({ queryKey: ["flow"] });
-    client.invalidateQueries({ queryKey: ["beauty-flow-settings"] });
-    client.invalidateQueries({ queryKey: ["discovery"] });
-    client.invalidateQueries({ queryKey: ["gallery"] });
-    client.invalidateQueries({ queryKey: ["forum"] });
-    client.invalidateQueries({ queryKey: ["private"] });
-    client.invalidateQueries({ queryKey: ["passport-identity"] });
+    refreshMomentQueries(client);
   }
   const like = useMutation({
     mutationFn: () => likeFn({ data: { post_id: moment.id, liked } }),

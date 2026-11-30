@@ -13,6 +13,7 @@ import { gallerySchema, PHOTO_FILE_TYPES, readProvenance } from "@/lib/mekong/ga
 import { useMekong } from "./context";
 import { MomentMedia } from "./media";
 import { SimpleMomentComposer } from "./simple-moment-composer";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Photo = Awaited<ReturnType<typeof getEditableGalleryPhoto>>;
 export function GalleryComposer({ edit }: { edit?: string | undefined }) {
   const { user, ready, t, language } = useMekong(); const fn = useServerFn(getEditableGalleryPhoto);
@@ -62,7 +63,7 @@ function PhotoForm({ initial }: { initial: Photo | undefined }) {
     }
     if (!next) throw new Error(en ? "Choose a photo" : "Chọn một ảnh");
     return fn({ data: { ...values, path: next } });
-  }, onSuccess: r => { setOutcome(r); client.invalidateQueries({ queryKey: ["gallery"] }); client.invalidateQueries({ queryKey: ["discovery"] }); client.invalidateQueries({ queryKey: ["private"] }); }, onError: e => toast.error(e.message) });
+  }, onSuccess: r => { setOutcome(r); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
   if (outcome) return <div className="page-width py-16"><CheckCircle2 className="text-primary mb-5"/><h1 className="section-title">{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? "Not published" : "Chưa được đăng") : t.pending}</h1><p className="my-5" role="status">{outcome.reason}</p><div className="flex gap-3"><Button asChild><Link to="/gallery">{en ? "Mekong Beauty" : "Vẻ đẹp Mekong"}</Link></Button><Button asChild variant="outline"><Link to="/profile">{t.posts}</Link></Button></div></div>;
   return <div className="page-width"><div className="form-layout gallery-upload-layout"><Link to="/gallery" className="text-primary">← {en ? "Mekong Beauty" : "Vẻ đẹp Mekong"}</Link><h1 className="section-title my-5">{initial ? (en ? "Edit photo" : "Sửa ảnh") : (en ? "Share a Mekong photo" : "Chia sẻ ảnh Mekong")}</h1>
     <form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset disabled={save.isPending} className="feedback-fields">

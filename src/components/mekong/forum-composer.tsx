@@ -15,6 +15,7 @@ import { readAttachments } from "@/lib/mekong/feedback-validation";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { MomentMedia } from "./media";
 import { useMekong } from "./context";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Post = Awaited<ReturnType<typeof getEditableForumPost>>;
 export function ForumComposer({ country, edit }: { country?: string | undefined; edit?: string | undefined }) {
   const { user, ready, t } = useMekong();
@@ -53,7 +54,7 @@ function ForumForm({ initial, country }: { initial: Post | undefined; country: s
     }
     setMedia(uploaded); setFiles([]);
     return submit({ data: { ...values, media: uploaded } });
-  }, onSuccess: r => { setOutcome(r); client.invalidateQueries({ queryKey: ["forum"] }); client.invalidateQueries({ queryKey: ["private"] }); }, onError: e => toast.error(e.message) });
+  }, onSuccess: r => { setOutcome(r); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
   if (outcome) return <div className="page-width py-16"><CheckCircle2 className="text-primary mb-5"/><h1 className="section-title">{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? "Not published" : "Chưa được đăng") : t.pending}</h1><p role="status" className="my-5">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/world/$country" params={{ country: code }} search={outcome.status === "published" ? { post: outcome.id } : {}}>{countryFlag(code)} {countryName(code, language)}</Link></Button><Button asChild variant="outline"><Link to="/profile">{t.posts}</Link></Button></div></div>;
   return <div className="page-width"><div className="form-layout gallery-upload-layout"><Link to="/world" className="text-primary">← World Forum</Link><h1 className="section-title my-5">{initial ? (en ? "Edit your story" : "Sửa câu chuyện") : (en ? "A story from your world" : "Câu chuyện từ thế giới của bạn")}</h1><form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset className="feedback-fields" disabled={save.isPending}>
     <div className="field-row"><label className="field">{en ? "Country / territory" : "Quốc gia / vùng lãnh thổ"}<select className="field-select" required value={code} onChange={e => setCode(e.target.value)}><option value="">{en ? "Choose country" : "Chọn quốc gia"}</option>{COUNTRY_CODES.map(c => <option key={c} value={c}>{countryFlag(c)} {countryName(c, language)}</option>)}</select></label><label className="field">{en ? "Locality (optional)" : "Địa phương (không bắt buộc)"}<Input maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label></div>

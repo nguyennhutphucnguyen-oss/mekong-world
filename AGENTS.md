@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- Refresh original-post projections through the shared moment synchronization helper after writes and interactions; this keeps profile, Beauty, Flow, country counts and place feedback consistent without duplicating posts or rewards.
 - Keep trips owner-only and revision-checked; sourced care/culture expire and guide claims are atomic; business insights expose aggregates only to verified owners/founder, never reward evidence.
 - Use flat TanStack content routes with a shared Mekong provider and shell in the root; each route has its own metadata.
 - Keep public discovery in loader-primed TanStack Query and validated authenticated writes in `src/lib/mekong/*.functions.ts`; this preserves SSR and secure account boundaries.

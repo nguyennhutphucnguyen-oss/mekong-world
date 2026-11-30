@@ -15,6 +15,7 @@ import { discoveryQuery } from "@/lib/mekong/queries";
 import { useMekong } from "./context";
 import { MomentMedia } from "./media";
 import { PriceConversion } from "./price-conversion";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Editable = Awaited<ReturnType<typeof getEditableFeedback>>;
 export function FeedbackComposer({edit,place,name}:{edit?:string|undefined;place?:string|undefined;name?:string|undefined}){
   const {user,t,ready}=useMekong();const fn=useServerFn(getEditableFeedback);
@@ -62,7 +63,7 @@ function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:str
     setFiles([]);setCaptions([]);
     const result=await fn({data:{id,revision,is_draft:draft,body,business_name:business,food_name:items[0]?.name??"",address,rating:rating||null,price_vnd:null,visit_date:date||null,latitude:consent?gps.latitude:null,longitude:consent?gps.longitude:null,gps_consent:consent,media_path:null,media_type:null,place_id:placeId||null,language,evidence,review_items:items,attachments:uploaded,google_maps_url:maps,suggested_place:placeId?"":suggest}});
     setId(result.id);setRevision(result.revision);return result;
-  },onSuccess:r=>{setOutcome(r);void client.invalidateQueries({queryKey:["private"]});void client.invalidateQueries({queryKey:["discovery"]});void client.invalidateQueries({queryKey:["place-feedback"]});toast(r.status==="draft"?(en?"Private draft saved":"Đã lưu bản nháp riêng tư"):r.reason);},onError:e=>{setError(e.message);toast.error(e.message);}});
+  },onSuccess:r=>{setOutcome(r);refreshMomentQueries(client);toast(r.status==="draft"?(en?"Private draft saved":"Đã lưu bản nháp riêng tư"):r.reason);},onError:e=>{setError(e.message);toast.error(e.message);}});
   if(outcome&&outcome.status!=="draft")return <div className="page-width"><div className="auth-layout"><CheckCircle2 className="mx-auto text-primary mb-5"/><h1>{outcome.status==="published"?t.published:outcome.status==="hidden"?(en?"Not published":"Chưa được đăng"):t.pending}</h1><p>{outcome.reason}</p><Button asChild><Link to="/profile">{t.posts}</Link></Button></div></div>;
   return <div className="page-width"><div className="form-layout feedback-layout"><div className="page-heading"><p className="section-eyebrow">MEKONG FEEDBACK</p><h1>{initial?(en?"Edit your experience":"Sửa trải nghiệm"):(en?"Your firsthand experience":"Trải nghiệm của bạn")}</h1></div>
     <form className="form-panel" onSubmit={e=>{e.preventDefault();mutation.mutate(false);}}>

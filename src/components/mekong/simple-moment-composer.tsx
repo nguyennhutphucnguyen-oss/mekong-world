@@ -18,6 +18,7 @@ import { useMekong } from "./context";
 import { MomentCamera } from "./moment-camera";
 import { MomentMedia } from "./media";
 import { QuickRating } from "./quick-rating";
+import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Editable = Awaited<ReturnType<typeof getEditableSimpleMoment>>;
 export function SimpleMomentComposer({ edit, photoOnly = false }: { edit?: string | undefined; photoOnly?: boolean }) {
   const { user, ready, language, t } = useMekong(), get = useServerFn(getEditableSimpleMoment);
@@ -61,7 +62,7 @@ function MomentForm({ initial, photoOnly }: { initial?: Editable | undefined; ph
     if (chosenFile) { next = `${user.id}/${crypto.randomUUID()}.${video ? "mp4" : chosenFile.type === "image/png" ? "png" : "jpg"}`; const uploaded = await supabase.storage.from("community-media").upload(next, chosenFile, { contentType: chosenFile.type }); if (uploaded.error) throw new Error(uploaded.error.message); setPath(next); }
     const hidden = choice === "hidden";
     return submit({ data: simpleMomentSchema.parse({ id: post?.id ?? null, revision: post?.revision ?? 0, path: next, type: video ? "video" : "image", body, language, country: hidden ? null : country || null, locality: hidden ? "" : locality, visibility: choice, is_draft: sensitive || isDraft, sensitive, location: hidden ? null : location, place_id: hidden || choice === "mystery" ? null : selectedPlace?.id ?? null, allow_flow: allowFlow, provenance: { source, rights_confirmed: rights, credit, source_url: sourceUrl, license, province: "", locality: "" } }) });
-  }, onSuccess: result => { setOutcome(result); setPromptOpen(false); for (const key of ["gallery", "discovery", "flow", "forum", "world-directory", "beauty-flow-settings", "private"]) void client.invalidateQueries({ queryKey: [key] }); }, onError: e => toast.error(e.message) });
+  }, onSuccess: result => { setOutcome(result); setPromptOpen(false); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
   function publish() { if (locationPromptNeeded(visibility !== "public" || !!country || isDraft, prompted)) { setPrompted(true); setPromptOpen(true); } else save.mutate(visibility); }
   if (outcome) return <div className="page-width simple-create-page"><Check className="text-primary" size={32}/><h1>{outcome.is_draft ? (en ? "Saved privately" : "Đã lưu riêng tư") : outcome.status === "published" ? t.published : (en ? "Kept unpublished" : "Chưa công khai")}</h1><p className="my-5 text-sm" role="status">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/profile">{en ? "My moments" : "Khoảnh khắc của tôi"}</Link></Button>{outcome.status === "published" && <Button asChild variant="outline">{outcome.destination === "beauty" ? <Link to="/gallery" search={{ photo: outcome.id }}>Mekong Beauty</Link> : <Link to="/flow" search={{ post: outcome.id }}>Flow</Link>}</Button>}</div>{selectedPlace && !outcome.is_draft && <QuickRating placeId={selectedPlace.id} ownerId={selectedPlace.owner_id}/>}<CommunityLinks/></div>;
   return <div className="page-width simple-create-page"><header><p className="section-eyebrow">MEKONG WORLD</p><h1>{post ? (en ? "Edit your moment" : "Sửa khoảnh khắc") : (en ? "Share a moment" : "Chia sẻ khoảnh khắc")}</h1></header>

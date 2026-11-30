@@ -133,7 +133,13 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Populated recommendation and planned-route Home UI verification: no genuine matching published places or affected planned routes available; targeting is covered by regression tests.
 
 ## Task 15B — Simple Create, Beauty, Mystery & World Forum
-- [ ] Minimal media-first posting with optional details, one-time location prompt and separate privacy controls.
-- [ ] Safe photo routing, private location evidence, Mystery and valid Beauty discovery ranking.
-- [ ] Seven-continent country directory and evidence-filtered photo counts/top five.
-- [ ] Functional/security/mobile tests and actual limitations; no publication or Task 15C.
+- [x] Minimal media-first posting with optional details, one-time location prompt and separate privacy controls.
+- [x] Safe photo routing, private location evidence, Mystery and valid Beauty discovery ranking.
+- [x] Seven-continent country directory and evidence-filtered photo counts/top five.
+- [x] Functional/security/mobile tests and actual limitations documented in TASK15B-VERIFICATION.md; no publication or Task 15C.
+
+## Five-tab preservation and actual verification
+- [x] Preserve exactly Home, Flow, Create, Translate and Profile without changing security, data, rewards or privacy.
+- [x] Exercise signed-in posting synchronization, localization, GPS switching and mobile layouts; report unresolved limitations.
+- [x] No fabricated public content, new paid API, publication or Task 16.
+- [ ] Non-duplicate original photo synchronization through World Forum/featured Flow: the supplied verification photo duplicates an existing image and is correctly excluded; no distinct eligible author-permissioned photo was supplied for this check.
