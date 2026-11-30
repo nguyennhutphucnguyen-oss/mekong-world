@@ -13,11 +13,11 @@ export function explorerRank(count: number) {
   const next = explorerRanks.find((r) => r.min > n);
   return { rank, next, remaining: next ? next.min - n : 0, percent: next ? ((n - rank.min) / (next.min - rank.min)) * 100 : 100 };
 }
-type Checkin = { place_id: string; status: string; country_code: string; locality: string };
+type Checkin = { place_id: string | null; canonical_key?: string; status: string; country_code: string; locality: string };
 /** Counts only verified check-ins, each place once; stamps are separate from place achievements. */
 export function explorerSummary(rows: Checkin[]) {
   const verified = rows.filter((r) => r.status === "verified");
-  const places = new Set(verified.map((r) => r.place_id));
+  const places = new Set(verified.map((r) => r.canonical_key ?? r.place_id));
   return {
     places: places.size,
     countries: new Set(verified.map((r) => r.country_code).filter(Boolean)).size,

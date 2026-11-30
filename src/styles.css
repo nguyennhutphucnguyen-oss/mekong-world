@@ -2951,3 +2951,4 @@ select {
 .explorer-list { display: grid; gap: 6px; }
 .explorer-list li > a, .explorer-list li > div { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); }
 .explorer-list li > div { display: block; }
+.explorer-list li > .explorer-ref { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; }

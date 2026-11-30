@@ -22,9 +22,9 @@ export function AdminCheckins({ en }: { en: boolean }) {
     <div className="flex gap-2 my-3">{statuses.map((s) => <Button key={s} size="sm" variant={s === status ? "secondary" : "ghost"} onClick={() => { setStatus(s); setPage(0); }}>{s}</Button>)}</div>
     {q.isPending ? <p aria-busy="true">…</p> : q.isError ? <p role="alert">{q.error.message}</p> : q.data.rows.length === 0 ? <p className="muted-note">{en ? "Nothing here." : "Không có mục nào."}</p> :
       <ul className="grid gap-2">{q.data.rows.map((r) => <li key={r.id} className="form-panel grid gap-2">
-        <div className="flex justify-between gap-2 flex-wrap"><strong>{r.places?.name}</strong><small>@{r.profiles?.handle} · {new Date(r.created_at).toLocaleString()}</small></div>
+        <div className="flex justify-between gap-2 flex-wrap"><strong>{r.places?.name ?? r.reference_places?.name}</strong><small>@{r.profiles?.handle} · {new Date(r.created_at).toLocaleString()}</small></div>
         <small>{en ? "Distance" : "Khoảng cách"} {r.distance_m} m · ±{r.accuracy_m} m{r.signals.length ? ` · ${r.signals.join(", ")}` : ""}</small>
-        {r.checkin_appeals?.filter((a) => !a.resolved).map((a, i) => <p key={i} className="text-sm"><strong>{en ? "Appeal:" : "Khiếu nại:"}</strong> {a.reason}</p>)}
+        {r.explorer_checkin_appeals?.filter((a) => !a.resolved).map((a, i) => <p key={i} className="text-sm"><strong>{en ? "Appeal:" : "Khiếu nại:"}</strong> {a.reason}</p>)}
         <Input aria-label={en ? "Review note" : "Ghi chú"} value={notes[r.id] ?? ""} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} maxLength={1000} />
         <div className="flex gap-2">{r.status !== "verified" && <Button size="sm" disabled={m.isPending} onClick={() => m.mutate({ data: { id: r.id, status: "verified", note: notes[r.id] ?? "" } })}>{en ? "Approve" : "Duyệt"}</Button>}{r.status !== "revoked" && <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ data: { id: r.id, status: "revoked", note: notes[r.id] ?? "" } })}>{en ? "Revoke" : "Thu hồi"}</Button>}</div>
       </li>)}</ul>}

@@ -362,6 +362,7 @@ export type Database = {
           nonce: string
           outcome: string
           place_id: string | null
+          reference_id: string | null
           user_id: string
         }
         Insert: {
@@ -369,6 +370,7 @@ export type Database = {
           nonce: string
           outcome?: string
           place_id?: string | null
+          reference_id?: string | null
           user_id: string
         }
         Update: {
@@ -376,7 +378,26 @@ export type Database = {
           nonce?: string
           outcome?: string
           place_id?: string | null
+          reference_id?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      checkin_backup_20261130: {
+        Row: {
+          backed_up_at: string | null
+          rec: Json | null
+          src: string | null
+        }
+        Insert: {
+          backed_up_at?: string | null
+          rec?: Json | null
+          src?: string | null
+        }
+        Update: {
+          backed_up_at?: string | null
+          rec?: Json | null
+          src?: string | null
         }
         Relationships: []
       }
@@ -562,6 +583,127 @@ export type Database = {
           retry_after?: string | null
         }
         Relationships: []
+      }
+      explorer_checkin_appeals: {
+        Row: {
+          checkin_id: string
+          created_at: string
+          id: string
+          reason: string
+          resolution: string
+          resolved: boolean
+          user_id: string
+        }
+        Insert: {
+          checkin_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          resolution?: string
+          resolved?: boolean
+          user_id: string
+        }
+        Update: {
+          checkin_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          resolution?: string
+          resolved?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "explorer_checkin_appeals_checkin_id_fkey"
+            columns: ["checkin_id"]
+            isOneToOne: false
+            referencedRelation: "explorer_checkins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "explorer_checkin_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      explorer_checkins: {
+        Row: {
+          accuracy_m: number
+          canonical_key: string
+          country_code: string
+          created_at: string
+          distance_m: number
+          id: string
+          locality: string
+          place_id: string | null
+          reference_id: string | null
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          signals: string[]
+          status: string
+          user_id: string
+        }
+        Insert: {
+          accuracy_m: number
+          canonical_key: string
+          country_code?: string
+          created_at?: string
+          distance_m: number
+          id?: string
+          locality?: string
+          place_id?: string | null
+          reference_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signals?: string[]
+          status: string
+          user_id: string
+        }
+        Update: {
+          accuracy_m?: number
+          canonical_key?: string
+          country_code?: string
+          created_at?: string
+          distance_m?: number
+          id?: string
+          locality?: string
+          place_id?: string | null
+          reference_id?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signals?: string[]
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "explorer_checkins_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "explorer_checkins_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "reference_places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "explorer_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       favorites: {
         Row: {
@@ -1833,6 +1975,7 @@ export type Database = {
           payment_methods_verified: boolean
           price_vnd: number | null
           province: string
+          reference_id: string | null
           region_id: string | null
           reliable_rating: number | null
           reliable_rating_count: number
@@ -1889,6 +2032,7 @@ export type Database = {
           payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
+          reference_id?: string | null
           region_id?: string | null
           reliable_rating?: number | null
           reliable_rating_count?: number
@@ -1945,6 +2089,7 @@ export type Database = {
           payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
+          reference_id?: string | null
           region_id?: string | null
           reliable_rating?: number | null
           reliable_rating_count?: number
@@ -1978,6 +2123,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "places_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "reference_places"
             referencedColumns: ["id"]
           },
           {
@@ -2325,6 +2477,68 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reference_places: {
+        Row: {
+          active: boolean
+          canonical_ref: string | null
+          country_code: string
+          id: string
+          kind: string
+          latitude: number
+          license: string
+          locality: string
+          longitude: number
+          name: string
+          name_en: string
+          source: string
+          source_url: string
+          verified_at: string
+          wikidata: string
+        }
+        Insert: {
+          active?: boolean
+          canonical_ref?: string | null
+          country_code?: string
+          id: string
+          kind?: string
+          latitude: number
+          license: string
+          locality?: string
+          longitude: number
+          name: string
+          name_en?: string
+          source: string
+          source_url: string
+          verified_at?: string
+          wikidata?: string
+        }
+        Update: {
+          active?: boolean
+          canonical_ref?: string | null
+          country_code?: string
+          id?: string
+          kind?: string
+          latitude?: number
+          license?: string
+          locality?: string
+          longitude?: number
+          name?: string
+          name_en?: string
+          source?: string
+          source_url?: string
+          verified_at?: string
+          wikidata?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reference_places_canonical_ref_fkey"
+            columns: ["canonical_ref"]
+            isOneToOne: false
+            referencedRelation: "reference_places"
             referencedColumns: ["id"]
           },
         ]
@@ -2898,6 +3112,10 @@ export type Database = {
         Args: { _answer: string; _post: string }
         Returns: boolean
       }
+      appeal_explorer_checkin: {
+        Args: { _id: string; _reason: string }
+        Returns: undefined
+      }
       appeal_fraud_case: {
         Args: { _id: string; _reason: string }
         Returns: boolean
@@ -3034,6 +3252,7 @@ export type Database = {
           payment_methods_verified: boolean
           price_vnd: number | null
           province: string
+          reference_id: string | null
           region_id: string | null
           reliable_rating: number | null
           reliable_rating_count: number
@@ -3226,6 +3445,10 @@ export type Database = {
         Returns: boolean
       }
       is_founder: { Args: never; Returns: boolean }
+      link_place_reference: {
+        Args: { _place: string; _ref: string }
+        Returns: undefined
+      }
       link_verified_pi_identity: {
         Args: { _uid: string; _user: string; _username: string }
         Returns: boolean
@@ -3255,6 +3478,7 @@ export type Database = {
         Returns: Json
       }
       passport_identities: { Args: { _users: string[] }; Returns: Json }
+      place_canonical_key: { Args: { _place: string }; Returns: string }
       place_duplicates: {
         Args: {
           _address: string
@@ -3418,6 +3642,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_explorer_checkin: {
+        Args: {
+          _accuracy: number
+          _captured_at: string
+          _lat: number
+          _lng: number
+          _nonce: string
+          _place: string
+          _ref: string
+        }
+        Returns: Json
+      }
       record_media_cache_hit: { Args: { _sha: string }; Returns: undefined }
       record_place_checkin: {
         Args: {
@@ -3434,7 +3670,12 @@ export type Database = {
         Args: { _id: string; _revision: number; _state: string; _user: string }
         Returns: boolean
       }
+      reference_canonical_id: { Args: { _ref: string }; Returns: string }
       refresh_place_rating: { Args: { _place: string }; Returns: undefined }
+      remerge_checkin_identities: {
+        Args: { _ids: string[] }
+        Returns: undefined
+      }
       request_redemption: { Args: { _points: number }; Returns: string }
       reserve_content_translation: {
         Args: { _key: string; _model: string; _target: string }
@@ -3462,6 +3703,10 @@ export type Database = {
             }
             Returns: boolean
           }
+      review_explorer_checkin: {
+        Args: { _id: string; _note: string; _status: string }
+        Returns: undefined
+      }
       review_fraud_case: {
         Args: { _actor: string; _clear: boolean; _id: string; _reason: string }
         Returns: boolean
