@@ -34,6 +34,6 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Public feedback links, security/regression tests and signed-in desktop/mobile verification; no payments/publication.
 
 ## Task 04 — Open community and AI moderation
-- [ ] Real multilingual checks for posts, photos and comments; fail-closed publication and separate reward eligibility.
-- [ ] Rejection reasons, uncertain review, reporting and member appeals using existing admin tools.
-- [ ] Remove fixed interaction cooldowns, preserve suspended-account/security rules, and run focused signed-in tests without publishing.
+- [x] Real multilingual checks for posts, photos and comments; fail-closed publication and separate reward eligibility.
+- [x] Rejection reasons, uncertain review, reporting and member appeals using existing admin tools.
+- [x] No fixed interaction cooldowns; preserve suspended-account/security rules, and run focused signed-in tests without publishing.
