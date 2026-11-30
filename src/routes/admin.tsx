@@ -3,6 +3,7 @@ import { AdminTravelReferences } from "@/components/mekong/admin-travel-referenc
 import { AdminSafety } from "@/components/mekong/admin-safety";
 import { AdminRatingReviews } from "@/components/mekong/admin-rating-reviews";
 import { FraudReviews } from "@/components/mekong/fraud-reviews";
+import { AdminCheckins } from "@/components/mekong/admin-checkins";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -401,7 +402,7 @@ function Admin() {
             {module === "audit" && <AdminAudit />}
             {module === "security" && (
               <>
-                {data.isFounder && <FraudReviews admin/>}
+                {data.isFounder && <><FraudReviews admin/><AdminCheckins en={en}/></>}
                 <section className="founder-section">
                   <h2>{en ? "Access permissions" : "Quyền truy cập"}</h2>
                   <div className="founder-permissions">

@@ -31,3 +31,6 @@
 - Wikidata queries run sequentially with one backoff retry because the public endpoint rate-limits (429); OSM Overpass is not used for discovery because public instances time out.
 - Itinerary activities live on `journeys.activities` (Wikidata Q-id with its entity URL, or owner custom entries); costs are owner estimates only and the save RPC revalidates dates and sources.
 - Smart Arrival keeps only a hashed locality key and ~11 km rounded point on the device, needs a previous locality plus ≥3 km movement, and never awards locality stamps from GPS.
+
+## Smart Check-in
+- Check-ins are verified only in the `record_place_checkin` RPC (one-use nonce, ≤90 s fix, ≤150 m accuracy, ≤100 m + accuracy distance, one row per member/place); coordinates are never stored. Travel-speed/burst signals hold rather than reject, and founder review/appeals change status so ranks recalculate from verified rows.

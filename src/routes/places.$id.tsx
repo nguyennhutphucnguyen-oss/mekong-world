@@ -40,6 +40,7 @@ import { originalPrice } from "@/lib/mekong/place-validation";
 import { images, pageHead } from "@/lib/mekong/content";
 import { BusinessTrust } from "@/components/mekong/trust-indicators";
 import { TranslatedContent } from "@/components/mekong/translated-content";
+import { CheckInButton } from "@/components/mekong/explorer";
 const detailQuery = (id: string) =>
   queryOptions({
     queryKey: ["place-detail", id],
@@ -75,7 +76,7 @@ export const Route = createFileRoute("/places/$id")({
 function Place() {
   const { id } = Route.useParams();
   const { data: detail } = useSuspenseQuery(detailQuery(id));
-  const { t, language } = useMekong();
+  const { t, language, user } = useMekong();
   const en = language === "en";
   const [page, setPage] = useState(0);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
@@ -312,6 +313,7 @@ function Place() {
             {roomUrl && <Button asChild><a href={roomUrl} target="_blank" rel="noopener noreferrer"><BedDouble />{en ? "Book Room" : "Đặt phòng"}</a></Button>}
             {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer"><Navigation />{en?"Directions":"Chỉ đường"}</a></Button>}
             {place.latitude!==null&&place.longitude!==null&&<SmartRide destination={{ name, address: place.address, latitude: place.latitude, longitude: place.longitude, country: place.country_code, city: place.city }}/>}
+            {user&&place.latitude!==null&&place.longitude!==null&&<CheckInButton placeId={place.id} en={en}/>}
           </div>
           <TravelCare/>
           {place.is_business && <BusinessPayments place={place}/>}

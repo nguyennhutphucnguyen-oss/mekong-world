@@ -19,7 +19,6 @@ import { saveProfile, setProfilePhoto } from "@/lib/mekong/data.functions";
 import { profileSchema } from "@/lib/mekong/validation";
 import { rankProgress, verifiedStampAllowed } from "@/lib/mekong/passport";
 import { useMyPassport, usePassportIdentities } from "@/components/mekong/use-passport";
-import { readAttachments } from "@/lib/mekong/feedback-validation";
 import { Avatar } from "@/components/mekong/avatar";
 import { PhotoCropper } from "@/components/mekong/photo-cropper";
 import { useProfileExtras } from "@/components/mekong/use-profile-extras";
@@ -30,6 +29,8 @@ import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 import { LanguagePicker } from "@/components/mekong/language-picker";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
+import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
+import { explorerSummary } from "@/lib/mekong/explorer";
 export const Route = createFileRoute("/profile")({
   head: () =>
     pageHead(
@@ -72,6 +73,7 @@ function Profile() {
   const extras = useProfileExtras();
   const passport = useMyPassport(historyPage);
   const identity = usePassportIdentities([user?.id]);
+  const explorer = useMyExplorer(!!user);
   const photoFn = useServerFn(setProfilePhoto);
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; src: string } | null>(null);
   const upload = useMutation({
@@ -137,8 +139,9 @@ function Profile() {
   const badges = identity.data?.[profile.id]?.badges ?? [];
   const stampPosts = posts.filter(verifiedStampAllowed);
   const stampPlaces = [...new Map(stampPosts.map((p) => [p.place_id, p])).values()];
-  const hasType = (p: (typeof posts)[number], type: "image" | "video") => p.media_type === type || readAttachments(p.attachments).some((a) => a.type === type);
-  const shown = tab === "photos" ? posts.filter((p) => hasType(p, "image")) : tab === "videos" ? posts.filter((p) => hasType(p, "video")) : tab === "feedback" ? posts.filter((p) => p.is_feedback) : posts;
+  const shown = tab === "feedback" ? posts.filter((p) => p.is_feedback) : posts;
+  const explored = explorerSummary(explorer.data?.checkins ?? []).places;
+  const showRewards = explorer.data?.showRewards === true;
   const ex = extras.data;
   const en = language === "en";
   const favoritePlaces = discovery.places.filter((p) => favorites.some((f) => f.place_id === p.id));
@@ -165,10 +168,13 @@ function Profile() {
               {profile.country} · {profile.bio || t.tagline}
             </p>
             <div className="profile-stats">
-              {rank && <span className="rank-chip">{en ? rank.en : rank.vi}</span>}
+              <ExplorerChip en={en} count={explored} onOpen={() => setSettings("explorer")} />
               {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
-              <Button variant="ghost" size="sm" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong> {en ? "followers" : "người theo dõi"}</Button>
-              <span><strong>{lifetime.toLocaleString()}</strong> MK Point</span>
+            </div>
+            <div className="profile-metrics" style={showRewards ? undefined : { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+              {showRewards && <button type="button" onClick={() => setSettings("history")}><strong>{lifetime.toLocaleString()}</strong><small>MK Point</small></button>}
+              <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? "Followers" : "Người theo dõi"}</small></button>
+              <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></button>
             </div>
           </div>
         </div>
@@ -211,7 +217,7 @@ function Profile() {
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
             {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
           {settings === "menu" && <ul className="settings-menu">
@@ -221,8 +227,8 @@ function Profile() {
             <li><Link to="/policies"><FileText size={18} className="text-primary"/><span><strong>{en ? "Policies & transparency" : "Chính sách & minh bạch"}</strong><small>{en ? "Community, privacy and business rules" : "Cộng đồng, quyền riêng tư, doanh nghiệp"}</small></span><ChevronRight size={16}/></Link></li>
 
             <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("passport")}><BookOpen/><span>{en ? "Passport & stamps" : "Hộ chiếu & dấu"}</span><ChevronRight/></Button></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("history")}><BookOpen/><span>{en ? "Points history" : "Lịch sử Điểm"}</span><ChevronRight/></Button></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("rewards")}><BookOpen/><span>{en ? "Rewards" : "Phần thưởng"}</span><ChevronRight/></Button></li>
+            {showRewards && <><li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("history")}><BookOpen/><span>{en ? "Points history" : "Lịch sử Điểm"}</span><ChevronRight/></Button></li>
+            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("rewards")}><BookOpen/><span>{en ? "Rewards" : "Phần thưởng"}</span><ChevronRight/></Button></li></>}
             <li><Link to="/journey"><BookOpen/><span>{en ? "My Trip" : "Chuyến đi của tôi"}</span><ChevronRight/></Link></li>
             <li><Link to="/connect"><UserRound/><span>{en ? "My Business" : "Doanh nghiệp của tôi"}</span><ChevronRight/></Link></li>
             <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("favorites")}><BookOpen/><span>{t.favorites}</span><ChevronRight/></Button></li>
@@ -258,7 +264,7 @@ function Profile() {
         )}
       </section>
 <Button variant="outline" onClick={() => setSettings("stamps")}>{t.stamps}</Button></>}
-        {settings === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : settings === "stamps" ? (
+        {settings === "explorer" ? <ExplorerPassport en={en} /> : settings === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : settings === "stamps" ? (
           stampPlaces.length ? (
             <div className="stamp-grid">
               {stampPlaces.map((p) => {
@@ -360,7 +366,7 @@ function Profile() {
       </Sheet>
       <section className="profile-content">
         <div className="profile-tabs" role="tablist" aria-label={en ? "Your content" : "Nội dung của bạn"}>
-          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["photos", en ? "Photos" : "Ảnh"], ["videos", en ? "Videos" : "Video"], ["feedback", en ? "Reviews" : "Đánh giá"]] as const).map(([id, label]) => <Button role="tab" aria-selected={tab === id} key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>)}
+          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["feedback", en ? "Reviews" : "Đánh giá"]] as const).map(([id, label]) => <Button role="tab" aria-selected={tab === id} key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>)}
         </div>
         {shown.length ? (
             <>{shown.map((p) => <MomentCard key={p.id} moment={p} />)}{tab === "posts" && <MyCommentReviews />}</>

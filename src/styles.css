@@ -2932,3 +2932,22 @@ select {
 .care-topic h4 { font-weight: 700; }
 .care-text { white-space: pre-line; font-size: .9rem; line-height: 1.55; max-height: 14rem; overflow: auto; }
 .arrival-list { display: grid; gap: .35rem; }
+.explorer-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--primary); color: var(--primary-foreground); }
+.explorer-chip small { opacity: .8; font-weight: 500; }
+.profile-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; max-width: 340px; }
+.profile-metrics button { display: grid; justify-items: center; padding: 6px 4px; border-radius: 12px; background: var(--secondary); line-height: 1.2; }
+.profile-metrics strong { font-size: 15px; color: var(--primary); }
+.profile-metrics small { font-size: 11px; color: var(--muted-foreground); }
+.explorer-passport { display: grid; gap: 12px; }
+.explorer-passport h3 { font-weight: 600; margin-top: 6px; }
+.explorer-hero { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--primary); color: var(--primary-foreground); }
+.explorer-hero strong { display: block; font-size: 20px; }
+.explorer-progress { height: 8px; border-radius: 999px; background: var(--secondary); overflow: hidden; }
+.explorer-progress span { display: block; height: 100%; background: var(--primary); }
+.explorer-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.explorer-stats div { padding: 8px; border-radius: 12px; border: 1px solid var(--border); }
+.explorer-stats dd { font-size: 18px; font-weight: 700; color: var(--primary); }
+.explorer-stats dt { font-size: 11px; color: var(--muted-foreground); }
+.explorer-list { display: grid; gap: 6px; }
+.explorer-list li > a, .explorer-list li > div { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); }
+.explorer-list li > div { display: block; }
