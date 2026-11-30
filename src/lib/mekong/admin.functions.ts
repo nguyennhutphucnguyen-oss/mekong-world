@@ -7,7 +7,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
   .middleware([requireAdministrator])
   .handler(async ({ context }) => {
     const db = context.supabase;
-    const [members, places, pending, published, hidden, reports, media, suspended, founder] =
+    const [members, places, pending, published, hidden, reports, media, suspended, founder, rewarded] =
       await Promise.all([
         db.from("profiles").select("id", { count: "exact", head: true }),
         db.from("places").select("id", { count: "exact", head: true }),
@@ -26,6 +26,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
           .select("user_id", { count: "exact", head: true })
           .eq("suspended", true),
         db.rpc("is_founder"),
+        db.from("posts").select("id", { count: "exact", head: true }).eq("status", "published").eq("reward_eligible", true),
       ]);
     for (const result of [
       members,
@@ -37,6 +38,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
       media,
       suspended,
       founder,
+      rewarded,
     ])
       if (result.error) throw new Error("Unable to load management overview");
     return {
@@ -49,6 +51,7 @@ export const getAdminOverview = createServerFn({ method: "POST" })
       media: media.count ?? 0,
       suspended: suspended.count ?? 0,
       isFounder: founder.data === true,
+      rewarded: rewarded.count ?? 0,
     };
   });
 export const getAdminMembers = createServerFn({ method: "POST" })
@@ -86,6 +89,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
         page: z.number().int().min(0).max(100000),
         module: z.enum(["posts", "media", "reports", "places"]),
         filter: z.enum(["all", "pending", "published", "hidden", "open", "resolved"]),
+        galleryOnly: z.boolean().optional(),
       })
       .parse(input),
   )
@@ -119,6 +123,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
       .from("posts")
       .select("*,profiles!posts_user_id_fkey(username)", { count: "exact" }).eq("is_draft", false);
     if (data.module === "media") query = query.not("media_path", "is", null);
+    if (data.galleryOnly) query = query.eq("is_gallery", true);
     if (["pending", "published", "hidden"].includes(data.filter))
       query = query.eq("status", data.filter);
     const result = await query

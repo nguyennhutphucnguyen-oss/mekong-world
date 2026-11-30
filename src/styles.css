@@ -2346,3 +2346,54 @@ select {
 }
 
 @media(max-width:600px){.moment-header { display:flex; flex-wrap:wrap; }.moment-header>.flex { margin-left:auto; }}
+
+/* One editorial photo gallery; no sample photographs or simulated activity. */
+.gallery-page { padding-bottom: 48px; }
+.gallery-heading { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:42px 0 30px; border-bottom:1px solid var(--border); margin-bottom:28px; }
+.gallery-heading h1 { font-family:var(--font-display); font-size:42px; line-height:1.2; font-weight:500; }
+.gallery-heading p:last-child { color:var(--muted-foreground); font-size:14px; margin-top:12px; }
+.gallery-masonry { columns:3; column-gap:22px; }
+.gallery-tile { break-inside:avoid; margin:0 0 22px; border-radius:6px; box-shadow:none; }
+.gallery-photo { display:flex; flex-direction:column; min-width:0; }
+.gallery-photo .feedback-gallery, .gallery-open { order:-2; }
+.gallery-photo .moment-header { order:-1; }
+.gallery-open { padding:0; height:auto; display:block; width:100%; min-height:180px; border-radius:0; overflow:hidden; background:var(--muted); white-space:normal; }
+.gallery-open .moment-media { display:block; width:100%; height:auto; max-height:none; object-fit:contain; margin:0; transition:filter 200ms ease; }
+.gallery-open:hover .moment-media { filter:brightness(1.04); }
+.gallery-tile .moment-header { padding:14px 16px 0; }
+.gallery-tile .moment-author strong { font-size:13px; overflow-wrap:anywhere; }
+.gallery-tile .moment-author small { display:none; }
+.gallery-tile .moment-author .handle { display:block; font-size:11px; margin-left:0; }
+.gallery-tile .moment-content { padding:10px 16px 14px; }
+.gallery-tile .moment-content p { font-size:13px; line-height:1.65; margin:0 0 8px; overflow-wrap:anywhere; }
+.gallery-credit { display:flex; flex-direction:column; gap:6px; color:var(--muted-foreground); font-size:11px; overflow-wrap:anywhere; line-height:1.6; }
+.gallery-credit a { color:var(--primary); text-decoration:underline; }
+.gallery-tile .moment-details { display:none; }
+.gallery-tile .moment-actions { padding:7px 9px; gap:0; justify-content:space-between; flex-wrap:wrap; }
+.gallery-tile .moment-actions button { padding:6px 8px; min-width:34px; font-size:12px; }
+.gallery-tile .moment-actions svg { width:16px; height:16px; }
+.gallery-empty { min-height:340px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; }
+.gallery-empty svg { color:var(--gold); stroke-width:1; }
+.gallery-empty h2 { font-family:var(--font-display); font-size:26px; }
+.gallery-empty p { color:var(--muted-foreground); font-size:14px; }
+.gallery-viewer { width:100vw!important; max-width:none!important; height:100dvh; border:0; border-radius:0!important; padding:42px 24px 24px; overflow-y:auto; display:block; background:var(--background); }
+.gallery-viewer .moment-card { max-width:1100px; margin:0 auto; box-shadow:none; border:0; background:transparent; }
+.gallery-viewer .feedback-gallery { overflow:visible; }
+.gallery-viewer .moment-media { width:100%; height:64dvh; max-height:none; object-fit:contain; background:var(--muted); border-radius:0; }
+.gallery-viewer .moment-content { padding-top:8px; padding-bottom:12px; }
+.gallery-viewer .moment-actions { justify-content:flex-start; }
+.gallery-viewer-controls { max-width:1100px; margin:16px auto 0; display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; }
+.gallery-upload-layout { max-width:740px; }
+.gallery-upload-preview { max-height:440px; width:100%; object-fit:contain; background:var(--muted); margin:16px 0; }
+.gallery-upload-layout .field { margin-top:16px; }
+.gallery-upload-layout .evidence-row { margin:20px 0; }
+@media(max-width:1000px) { .gallery-masonry { columns:2; } }
+@media(max-width:600px) {
+  .gallery-heading { flex-direction:column; align-items:flex-start; padding-top:28px; gap:18px; }
+  .gallery-heading h1 { font-size:32px; }
+  .gallery-masonry { columns:1; }
+  .gallery-viewer { padding:42px 8px 24px; }
+  .gallery-viewer .moment-media { height:50dvh; }
+  .gallery-tile .moment-author { flex-basis:auto; }
+}
+@media(prefers-reduced-motion:reduce) { .gallery-open .moment-media { transition:none; } }

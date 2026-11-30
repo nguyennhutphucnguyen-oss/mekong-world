@@ -15,12 +15,14 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IntegrationRouteImport } from './routes/integration'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
 import { Route as ApiPublicJobsRefreshRatesRouteImport } from './routes/api/public/jobs/refresh-rates'
 
@@ -54,6 +56,11 @@ const ExploreRoute = ExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GalleryRoute = GalleryRouteImport.update({
+  id: '/gallery',
+  path: '/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuidelinesRoute = GuidelinesRouteImport.update({
   id: '/guidelines',
   path: '/guidelines',
@@ -84,6 +91,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GalleryUploadRoute = GalleryUploadRouteImport.update({
+  id: '/gallery_/upload',
+  path: '/gallery/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlacesIdRoute = PlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
@@ -103,12 +115,14 @@ export interface FileRoutesByFullPath {
   '/community': typeof CommunityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/gallery/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
@@ -119,12 +133,14 @@ export interface FileRoutesByTo {
   '/community': typeof CommunityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/gallery/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
@@ -136,12 +152,14 @@ export interface FileRoutesById {
   '/community': typeof CommunityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
+  '/gallery': typeof GalleryRoute
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/gallery_/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
@@ -154,12 +172,14 @@ export interface FileRouteTypes {
     | '/community'
     | '/create'
     | '/explore'
+    | '/gallery'
     | '/guidelines'
     | '/integration'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/gallery/upload'
     | '/places/$id'
     | '/api/public/jobs/refresh-rates'
   fileRoutesByTo: FileRoutesByTo
@@ -170,12 +190,14 @@ export interface FileRouteTypes {
     | '/community'
     | '/create'
     | '/explore'
+    | '/gallery'
     | '/guidelines'
     | '/integration'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/gallery/upload'
     | '/places/$id'
     | '/api/public/jobs/refresh-rates'
   id:
@@ -186,12 +208,14 @@ export interface FileRouteTypes {
     | '/community'
     | '/create'
     | '/explore'
+    | '/gallery'
     | '/guidelines'
     | '/integration'
     | '/privacy'
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/gallery_/upload'
     | '/places/$id'
     | '/api/public/jobs/refresh-rates'
   fileRoutesById: FileRoutesById
@@ -203,12 +227,14 @@ export interface RootRouteChildren {
   CommunityRoute: typeof CommunityRoute
   CreateRoute: typeof CreateRoute
   ExploreRoute: typeof ExploreRoute
+  GalleryRoute: typeof GalleryRoute
   GuidelinesRoute: typeof GuidelinesRoute
   IntegrationRoute: typeof IntegrationRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  GalleryUploadRoute: typeof GalleryUploadRoute
   PlacesIdRoute: typeof PlacesIdRoute
   ApiPublicJobsRefreshRatesRoute: typeof ApiPublicJobsRefreshRatesRoute
 }
@@ -257,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gallery': {
+      id: '/gallery'
+      path: '/gallery'
+      fullPath: '/gallery'
+      preLoaderRoute: typeof GalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guidelines': {
       id: '/guidelines'
       path: '/guidelines'
@@ -299,6 +332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gallery_/upload': {
+      id: '/gallery_/upload'
+      path: '/gallery/upload'
+      fullPath: '/gallery/upload'
+      preLoaderRoute: typeof GalleryUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/places/$id': {
       id: '/places/$id'
       path: '/places/$id'
@@ -323,12 +363,14 @@ const rootRouteChildren: RootRouteChildren = {
   CommunityRoute: CommunityRoute,
   CreateRoute: CreateRoute,
   ExploreRoute: ExploreRoute,
+  GalleryRoute: GalleryRoute,
   GuidelinesRoute: GuidelinesRoute,
   IntegrationRoute: IntegrationRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  GalleryUploadRoute: GalleryUploadRoute,
   PlacesIdRoute: PlacesIdRoute,
   ApiPublicJobsRefreshRatesRoute: ApiPublicJobsRefreshRatesRoute,
 }

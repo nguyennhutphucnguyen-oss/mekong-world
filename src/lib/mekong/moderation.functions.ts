@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount, requireAdministrator } from "./account-middleware";
+import { postingRewardAllowed } from "./gallery-validation";
 
 export const appealModeration = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
@@ -56,6 +57,10 @@ export const setRewardEligibility = createServerFn({ method: "POST" })
   .middleware([requireAdministrator])
   .inputValidator((input) => z.object({ id: z.uuid(), eligible: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
+    if (data.eligible) {
+      const post = await context.supabase.from("posts").select("is_gallery,photo_provenance").eq("id", data.id).eq("status", "published").single();
+      if (post.error || !postingRewardAllowed(post.data)) throw new Error("Externally sourced photos cannot earn posting Points");
+    }
     const result = await context.supabase.from("posts").update({ reward_eligible: data.eligible }).eq("id", data.id).eq("status", "published").select("id").single();
     if (result.error) throw new Error("Only published contributions can be eligible");
     return true;

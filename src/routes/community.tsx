@@ -39,6 +39,7 @@ function Community() {
       </div>
       <div className="community-layout">
         <section>
+          <Button asChild variant="outline" className="mb-6"><Link to="/gallery">{language === "en" ? "Mekong Beauty · Photo gallery" : "Vẻ đẹp Mekong · Thư viện ảnh"} →</Link></Button>
           {posts.length ? posts.map((p) => <MomentCard key={p.id} moment={p} />) : <EmptyMoments />}
         </section>
         <aside className="community-aside">

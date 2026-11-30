@@ -1,0 +1,19 @@
+import { describe, it, expect } from "vitest";
+import { gallerySchema, provenanceSchema, postingRewardAllowed, localityLookupSchema, galleryTripContext } from "@/lib/mekong/gallery-validation";
+import { passportSummary } from "@/lib/mekong/validation";
+const original = { source: "original", rights_confirmed: true, credit: "", source_url: "", license: "", province: "Dong Thap", locality: "Sa Dec" };
+const external = { ...original, source: "external", credit: "Photographer", source_url: "https://example.org/photo", license: "CC BY 4.0" };
+const photo = { id: null, revision: 0, body: "", path: "owner/photo.jpg", provenance: original, language: "en", latitude: null, longitude: null, gps_consent: false };
+describe("Mekong gallery rules", () => {
+  it("does not send coordinates for locality lookup without explicit consent", () => { expect(localityLookupSchema.safeParse({ latitude: 10.3, longitude: 105.7, language: "en", consent: false }).success).toBe(false); expect(localityLookupSchema.safeParse({ latitude: 10.3, longitude: 105.7, language: "en", consent: true }).success).toBe(true); });
+  it("prepares contextual trip data without creating a trip", () => expect(galleryTripContext({ id: "photo", place_id: null, latitude: 10.3, longitude: 105.7, photo_provenance: original })).toEqual({ photoId: "photo", placeId: null, latitude: 10.3, longitude: 105.7, province: "Dong Thap", locality: "Sa Dec" }));
+  it("permits a photo without a caption", () => expect(gallerySchema.safeParse(photo).success).toBe(true));
+  it("requires credit for sourced photos", () => { expect(provenanceSchema.safeParse(external).success).toBe(true); expect(provenanceSchema.safeParse({ ...external, credit: "" }).success).toBe(false); });
+  it("requires source link and license for sourced photos", () => { expect(provenanceSchema.safeParse({ ...external, source_url: "http://example.org" }).success).toBe(false); expect(provenanceSchema.safeParse({ ...external, license: "" }).success).toBe(false); });
+  it("requires legal use declaration for every photo", () => expect(provenanceSchema.safeParse({ ...original, rights_confirmed: false }).success).toBe(false));
+  it("requires locality's province", () => expect(provenanceSchema.safeParse({ ...original, province: "" }).success).toBe(false));
+  it("requires consent before publishing detected coordinates", () => { expect(gallerySchema.safeParse({ ...photo, latitude: 10.3, longitude: 105.7 }).success).toBe(false); expect(gallerySchema.safeParse({ ...photo, latitude: 10.3, longitude: 105.7, gps_consent: true }).success).toBe(true); });
+  it("permits manual location correction but rejects incomplete coordinates", () => { expect(gallerySchema.safeParse({ ...photo, latitude: 10.4, longitude: 105.8, gps_consent: true }).success).toBe(true); expect(gallerySchema.safeParse({ ...photo, latitude: 10.4, gps_consent: true }).success).toBe(false); });
+  it("never grants posting Points for externally sourced photos", () => { expect(postingRewardAllowed({ is_gallery: true, photo_provenance: external })).toBe(false); expect(passportSummary([{ status: "published", reward_eligible: true, place_id: null, is_gallery: true, photo_provenance: external }]).points).toBe(0); });
+  it("keeps original-photo Points separate from publication and moderation", () => { expect(passportSummary([{ status: "published", reward_eligible: false, place_id: null, is_gallery: true, photo_provenance: original }]).points).toBe(0); expect(passportSummary([{ status: "pending", reward_eligible: true, place_id: null, is_gallery: true, photo_provenance: original }]).points).toBe(0); expect(passportSummary([{ status: "published", reward_eligible: true, place_id: null, is_gallery: true, photo_provenance: original }]).points).toBe(10); });
+});

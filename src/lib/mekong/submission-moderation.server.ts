@@ -32,7 +32,7 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
       revision = row.data.revision;
       if (row.data.is_draft) return { status: "pending" as const, decision: "review" as const, reason: "Draft saved privately." };
       const attachments = readAttachments(row.data.attachments);
-      submitted = JSON.stringify({ body: row.data.body, business_name: row.data.business_name, food_name: row.data.food_name, address: row.data.address, rating: row.data.rating, suggested_place: row.data.suggested_place, items: readItems(row.data.review_items), captions: attachments.map(a => a.caption) });
+      submitted = JSON.stringify({ body: row.data.body, business_name: row.data.business_name, food_name: row.data.food_name, address: row.data.address, rating: row.data.rating, suggested_place: row.data.suggested_place, items: readItems(row.data.review_items), captions: attachments.map(a => a.caption), ...(row.data.is_gallery ? { gallery: row.data.photo_provenance, subject: "Authentic Mekong Delta landscapes, culture, people and local life" } : {}) });
       hasVideo = row.data.media_type === "video" || attachments.some(a => a.type === "video");
       if (hasVideo) outcome = { decision: "review", reason: "Videos remain unpublished until video safety checks are available." };
       else {

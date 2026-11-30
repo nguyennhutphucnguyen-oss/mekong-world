@@ -685,6 +685,7 @@ export type Database = {
           id: string
           is_draft: boolean
           is_feedback: boolean
+          is_gallery: boolean
           language: string
           latitude: number | null
           longitude: number | null
@@ -692,6 +693,7 @@ export type Database = {
           media_type: string | null
           moderation_decision: string
           moderation_reason: string
+          photo_provenance: Json
           place_id: string | null
           price_vnd: number | null
           rating: number | null
@@ -716,6 +718,7 @@ export type Database = {
           id?: string
           is_draft?: boolean
           is_feedback?: boolean
+          is_gallery?: boolean
           language?: string
           latitude?: number | null
           longitude?: number | null
@@ -723,6 +726,7 @@ export type Database = {
           media_type?: string | null
           moderation_decision?: string
           moderation_reason?: string
+          photo_provenance?: Json
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null
@@ -747,6 +751,7 @@ export type Database = {
           id?: string
           is_draft?: boolean
           is_feedback?: boolean
+          is_gallery?: boolean
           language?: string
           latitude?: number | null
           longitude?: number | null
@@ -754,6 +759,7 @@ export type Database = {
           media_type?: string | null
           moderation_decision?: string
           moderation_reason?: string
+          photo_provenance?: Json
           place_id?: string | null
           price_vnd?: number | null
           rating?: number | null

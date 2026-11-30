@@ -376,6 +376,7 @@ function Admin() {
               </>
             )}
             {module === "users" && <AdminUsers founder={data.isFounder} />}
+            {module === "beauty" && <><Button asChild variant="outline" className="mb-5"><Link to="/gallery">{en ? "Open Mekong Beauty" : "Mở Vẻ đẹp Mekong"} →</Link></Button><AdminModeration module="posts" galleryOnly/></>}
             {(module === "posts" || module === "media" || module === "reports") && (
               <AdminModeration key={module} module={module} />
             )}
@@ -461,9 +462,9 @@ function Admin() {
               <section className="founder-section">
                 <h2>{en ? "Contribution points" : "Điểm đóng góp"}</h2>
                 <div className="founder-point-total">
-                  <strong>{(data.published * CONTRIBUTION_POINTS).toLocaleString()}</strong>
+                  <strong>{(data.rewarded * CONTRIBUTION_POINTS).toLocaleString()}</strong>
                   <span>
-                    {en ? "points across published moments" : "điểm từ khoảnh khắc đã xuất bản"}
+                    {en ? "points across eligible published moments" : "điểm từ khoảnh khắc đã xuất bản đủ điều kiện"}
                   </span>
                 </div>
                 <dl className="founder-facts">

@@ -1,0 +1,56 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireActiveAccount } from "./account-middleware";
+import { gallerySchema, localityLookupSchema } from "./gallery-validation";
+import { ownsProfilePath } from "./validation";
+import { postSelect } from "./data.functions";
+export const getGallery = createServerFn({ method: "GET" })
+  .inputValidator(input => z.object({ page: z.number().int().min(0).max(100000), photo: z.uuid().optional() }).parse(input))
+  .handler(async ({ data }) => {
+    const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key) throw new Error("Gallery unavailable");
+    const { publicDatabase } = await import("./public-db.server");
+    const db = publicDatabase(url, key);
+    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("is_gallery", true).eq("status", "published").eq("is_draft", false);
+    if (data.photo) query = query.eq("id", data.photo);
+    const r = await query.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
+    if (r.error) throw new Error("Gallery unavailable");
+    const { signProfileMedia } = await import("./media.server");
+    return { posts: r.data, total: r.count ?? 0, avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+  });
+export const getEditableGalleryPhoto = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+  .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {
+    const r = await context.supabase.from("posts").select("*").eq("id", data).eq("user_id", context.userId).eq("is_gallery", true).single();
+    if (r.error) throw new Error("Your photo is unavailable"); return r.data;
+  });
+export const saveGalleryPhoto = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
+  .inputValidator(input => gallerySchema.parse(input)).handler(async ({ data, context }) => {
+    if (!ownsProfilePath(data.path, context.userId)) throw new Error("Invalid photo owner");
+    const image = await context.supabase.storage.from("community-media").download(data.path);
+    if (image.error || !image.data || !["image/jpeg", "image/png", "image/webp"].includes(image.data.type) || image.data.size > 20 * 1024 * 1024) throw new Error("Use JPEG, PNG or WebP photos up to 20 MB");
+    const hash = await crypto.subtle.digest("SHA-256", await image.data.arrayBuffer());
+    const sha256 = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+    const values = { is_gallery: true, is_feedback: false, body: data.body, photo_provenance: { ...data.provenance, sha256, duplicate_detection: "unchecked", synthetic_detection: "unchecked" }, language: data.language,
+      media_path: data.path, media_type: "image", attachments: [{ path: data.path, type: "image", caption: data.body }], latitude: data.latitude, longitude: data.longitude, gps_consent: data.gps_consent,
+      status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, is_draft: false, rating: null, price_vnd: null, visit_date: null, review_items: [], address: data.provenance.locality, business_name: "", food_name: "" };
+    const r = data.id
+      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).eq("is_gallery", true).eq("revision", data.revision).select("id,revision").single()
+      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision").single();
+    if (r.error) throw new Error(data.id ? "Photo changed or unavailable; reload before editing" : r.error.message);
+    const { moderateSubmission } = await import("./submission-moderation.server");
+    return { ...r.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
+  });
+export const detectGalleryLocality = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+  .inputValidator(input => localityLookupSchema.parse(input))
+  .handler(async ({ data }) => {
+    try {
+      const url = new URL("https://nominatim.openstreetmap.org/reverse");
+      url.search = new URLSearchParams({ format: "jsonv2", lat: String(data.latitude), lon: String(data.longitude), "accept-language": data.language, zoom: "12" }).toString();
+      const response = await fetch(url, { headers: { "User-Agent": "MEKONG WORLD consented locality lookup", Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+      if (!response.ok) return null;
+      const parsed = z.object({ address: z.record(z.string(), z.string()) }).safeParse(await response.json());
+      if (!parsed.success) return null;
+      const a = parsed.data.address;
+      return { province: a["state"] ?? a["province"] ?? "", locality: a["town"] ?? a["city"] ?? a["village"] ?? a["county"] ?? "" };
+    } catch { return null; }
+  });

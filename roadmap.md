@@ -46,3 +46,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Focused functional/security tests and signed-in verification; no payments or publication.
 
 - [x] Complete approved free reference FX and real market Pi pricing: shared customer-local currency, simultaneous Pi, managed five-minute refresh, 72 passing tests and signed-in/public verification. Live-market fiat is not required under the approved policy.
+
+## Photo-first Mekong gallery
+- [x] Unified masonry gallery, fullscreen photos and existing social interactions.
+- [x] Secure attributed uploads, consented/correctable location and existing AI moderation.
+- [x] Enforce no external-photo posting Points; prepare Task 08/12 hooks without activating them.
+- [x] Focused rules/security tests and signed-in/mobile verification; no publication.

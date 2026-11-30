@@ -61,7 +61,7 @@ export const adminModules = [
     vi: "Vẻ đẹp Mekong",
     group: "community",
     icon: Flower2,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "forum",

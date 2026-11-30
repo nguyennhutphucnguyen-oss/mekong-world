@@ -51,3 +51,4 @@ use the editor.
 - Coordinate account-triggered and managed-cron rate refresh through one server-only helper and durable singleton lease; separate retry delays from actual check timestamps and preserve last-good snapshots on failures.
 - Keep customer-local currency in the shared provider, inferred from profile country/browser region with an explicit persistent override; all price views reuse simultaneous fiat/Pi conversion to prevent inconsistent selections.
 - Keep payment-method edits behind a founder/verified-owner RPC and database trigger; member corrections cannot alter verified business information.
+- Store gallery photos as existing posts with immutable gallery identity and attributed provenance; reuse private media, revision-safe moderation and social actions, while database guards exclude external-photo rewards. Fingerprints are preparation only, not active authenticity/duplicate detection.

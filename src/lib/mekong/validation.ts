@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postingRewardAllowed } from "./gallery-validation";
 export const momentSchema = z.object({
   body: z.string().trim().min(10).max(3000),
   business_name: z.string().trim().max(120),
@@ -36,8 +37,8 @@ export const commentSchema = z.object({
   parent_id: z.uuid().nullable(),
 });
 export const CONTRIBUTION_POINTS = 10;
-export function passportSummary(posts: { status: string; place_id: string | null; reward_eligible: boolean }[]) {
-  const published = posts.filter((p) => p.status === "published" && p.reward_eligible);
+export function passportSummary(posts: { status: string; place_id: string | null; reward_eligible: boolean; is_gallery?: boolean; photo_provenance?: unknown }[]) {
+  const published = posts.filter((p) => p.status === "published" && p.reward_eligible && postingRewardAllowed(p));
   return {
     points: published.length * CONTRIBUTION_POINTS,
     stamps: new Set(published.map((p) => p.place_id).filter(Boolean)).size,

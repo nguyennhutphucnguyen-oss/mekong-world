@@ -10,7 +10,7 @@ import {
   profilePhotoSchema,
   ownsProfilePath,
 } from "./validation";
-const postSelect =
+export const postSelect =
   "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];

@@ -23,10 +23,12 @@ import { Avatar } from "./avatar";
 import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
-export function MomentCard({ moment }: { moment: Moment }) {
+import { readProvenance } from "@/lib/mekong/gallery-validation";
+export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
+  const provenance = readProvenance(moment.photo_provenance);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comment, setComment] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
     userId === user?.id
       ? extras.data?.avatarUrl
       : path
-        ? discovery?.avatars[path]
+        ? avatars?.[path] ?? discovery?.avatars[path]
         : null;
   const following = !!extras.data?.following.some((f) => f.id === moment.user_id);
   const saved = !!extras.data?.savedIds.includes(moment.id);
@@ -78,6 +80,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
   const liked = moment.likes.some((l) => l.user_id === user?.id);
   function refresh() {
     client.invalidateQueries({ queryKey: ["discovery"] });
+    client.invalidateQueries({ queryKey: ["gallery"] });
     client.invalidateQueries({ queryKey: ["private"] });
   }
   const like = useMutation({
@@ -114,7 +117,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
     action();
   }
   async function share() {
-    const url = `${window.location.origin}/community?moment=${moment.id}`;
+    const url = moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
     try {
       if (navigator.share)
         await navigator.share({ title: "MEKONG WORLD", text: moment.body.slice(0, 120), url });
@@ -125,7 +128,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
     } catch {}
   }
   return (
-    <article className="moment-card">
+    <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}`}>
       <header className="moment-header">
         <div className="moment-author">
           <Avatar
@@ -144,7 +147,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {user && user.id !== moment.user_id && (
+          {!photoTile && user && user.id !== moment.user_id && (
             <Button
               variant={following ? "secondary" : "outline"}
               size="sm"
@@ -159,15 +162,15 @@ export function MomentCard({ moment }: { moment: Moment }) {
               </span>
             </Button>
           )}
-          <span className="status-pill">
+          <span className={`status-pill ${photoTile ? "hidden" : ""}`}>
             {moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
               ? t.pending
               : moment.status === "hidden"
                 ? t.hidden
                 : t.published}
           </span>
-          {user?.id === moment.user_id && <Button asChild variant="outline" size="sm"><Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link></Button>}
-          {user?.id === moment.user_id && (
+          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
+          {!photoTile && user?.id === moment.user_id && (
             <Button
               variant="ghost"
               size="icon"
@@ -193,6 +196,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
       <div className="moment-content">
         {moment.business_name && <h3>{moment.business_name}</h3>}
         <p>{moment.body}</p>
+        {provenance && <div className="gallery-credit"><span className="flex items-center gap-1"><MapPin size={13}/>{[provenance.locality, provenance.province].filter(Boolean).join(" · ")}</span>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><strong>{originalPrice(moment.price_vnd,"VND",language)}</strong><PriceConversion amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
@@ -216,7 +220,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
           {moment.suggested_place&&<span>{language==="en"?"Suggested place":"Đề xuất địa điểm"}: {moment.suggested_place}</span>}
         </div>
       </div>
-      {attachments.length ? <div className="feedback-gallery">{attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||moment.business_name} index={index}/>{a.caption&&<figcaption>{a.caption}</figcaption>}</figure>)}</div> : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}
+      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? "View photo fullscreen" : "Xem ảnh toàn màn hình"} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || "Mekong Delta"}/></Button> : attachments.length ? <div className="feedback-gallery">{attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>)}</div> : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}
 
       {user?.id === moment.user_id && !moment.is_draft && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
@@ -231,7 +235,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
               <Heart className={liked ? "text-lotus" : ""} fill={liked ? "currentColor" : "none"} />
               {moment.likes.length}
             </Button>
-            <Button variant="ghost" onClick={() => setCommentsOpen(!commentsOpen)}>
+            <Button variant="ghost" aria-label={language === "en" ? "Comments" : "Bình luận"} onClick={() => setCommentsOpen(!commentsOpen)}>
               <MessageCircle />
               {moment.comments.filter((c) => c.status === "published").length}
             </Button>
@@ -246,13 +250,13 @@ export function MomentCard({ moment }: { moment: Moment }) {
                 <Bookmark className={saved ? "text-gold" : ""} fill={saved ? "currentColor" : "none"} />
               </Button>
             )}
-            <Button variant="ghost" onClick={share}>
+            <Button variant="ghost" aria-label={t.shareAction} onClick={share}>
               <Share2 />
-              {t.shareAction}
+              {!photoTile && t.shareAction}
             </Button>
-            <Button variant="ghost" onClick={() => requireUser(() => { setReportedComment(null); setReporting(!reporting); })}>
+            <Button variant="ghost" aria-label={t.report} onClick={() => requireUser(() => { setReportedComment(null); setReporting(!reporting); })}>
               <Flag />
-              {t.report}
+              {!photoTile && t.report}
             </Button>
           </div>
           {commentsOpen && (

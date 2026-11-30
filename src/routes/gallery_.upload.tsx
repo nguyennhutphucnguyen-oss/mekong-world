@@ -1,0 +1,10 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { GalleryComposer } from "@/components/mekong/gallery-composer";
+import { pageHead } from "@/lib/mekong/content";
+export const Route = createFileRoute("/gallery_/upload")({
+  validateSearch: z.object({ edit: z.uuid().optional() }),
+  head: () => pageHead("Share a Mekong photo", "Contribute original or legally attributed Mekong Delta photos with consented location and safety review."),
+  component: Upload,
+});
+function Upload() { return <GalleryComposer edit={Route.useSearch().edit}/>; }
