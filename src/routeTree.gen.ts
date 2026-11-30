@@ -22,6 +22,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
+import { Route as ApiPublicJobsRefreshRatesRouteImport } from './routes/api/public/jobs/refresh-rates'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,12 @@ const PlacesIdRoute = PlacesIdRouteImport.update({
   path: '/places/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsRefreshRatesRoute =
+  ApiPublicJobsRefreshRatesRouteImport.update({
+    id: '/api/public/jobs/refresh-rates',
+    path: '/api/public/jobs/refresh-rates',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +126,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +143,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/places/$id': typeof PlacesIdRoute
+  '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/places/$id'
+    | '/api/public/jobs/refresh-rates'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/places/$id'
+    | '/api/public/jobs/refresh-rates'
   id:
     | '__root__'
     | '/'
@@ -181,6 +193,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/places/$id'
+    | '/api/public/jobs/refresh-rates'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +210,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   PlacesIdRoute: typeof PlacesIdRoute
+  ApiPublicJobsRefreshRatesRoute: typeof ApiPublicJobsRefreshRatesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/refresh-rates': {
+      id: '/api/public/jobs/refresh-rates'
+      path: '/api/public/jobs/refresh-rates'
+      fullPath: '/api/public/jobs/refresh-rates'
+      preLoaderRoute: typeof ApiPublicJobsRefreshRatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +330,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   PlacesIdRoute: PlacesIdRoute,
+  ApiPublicJobsRefreshRatesRoute: ApiPublicJobsRefreshRatesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

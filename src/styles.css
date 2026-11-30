@@ -2316,6 +2316,12 @@ select {
 .price-conversion { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; font-weight:400; color:var(--muted-foreground); max-width:100%; }
 .price-conversion .field-select { width:84px; min-height:30px; padding:4px 8px; }
 .price-conversion small { flex-basis:100%; overflow-wrap:anywhere; }
+.price-conversion .conversion-value { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--foreground); }
+.price-conversion .conversion-value em { font-style:normal; color:var(--destructive); font-size:11px; }
+.conversion-source { flex-basis:100%; min-width:0; overflow-wrap:anywhere; }
+.conversion-source summary { cursor:pointer; font-size:11px; }
+.conversion-source small { display:block; margin-top:6px; line-height:1.6; }
+.feedback-item-list .price-conversion { flex-basis:100%; }
 .payment-method-list { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .payment-method-list span { border-bottom:2px solid var(--gold); font-size:13px; padding:4px 0; }
 .payment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; font-size:13px; margin:12px 0; }

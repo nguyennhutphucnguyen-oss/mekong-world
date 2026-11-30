@@ -45,4 +45,4 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Secure business payment methods and member correction suggestions.
 - [x] Focused functional/security tests and signed-in verification; no payments or publication.
 
-- [ ] Live market FX (blocked: an approved market-rate provider/credentials are not supplied; free reference FX is active instead).
+- [x] Complete approved free reference FX and real market Pi pricing: shared customer-local currency, simultaneous Pi, managed five-minute refresh, 72 passing tests and signed-in/public verification. Live-market fiat is not required under the approved policy.

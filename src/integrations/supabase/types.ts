@@ -201,6 +201,7 @@ export type Database = {
           pi_error: string
           pi_usd: number | null
           refresh_seconds: number
+          retry_after: string | null
         }
         Insert: {
           checked_at?: string | null
@@ -214,6 +215,7 @@ export type Database = {
           pi_error?: string
           pi_usd?: number | null
           refresh_seconds?: number
+          retry_after?: string | null
         }
         Update: {
           checked_at?: string | null
@@ -227,6 +229,7 @@ export type Database = {
           pi_error?: string
           pi_usd?: number | null
           refresh_seconds?: number
+          retry_after?: string | null
         }
         Relationships: []
       }

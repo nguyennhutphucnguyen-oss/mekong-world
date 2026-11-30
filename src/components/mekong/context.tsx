@@ -4,19 +4,47 @@ import { useRouter } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { words, type Language } from "@/lib/mekong/content";
+import { customerCurrency } from "@/lib/mekong/pricing";
+import { FIAT_CODES } from "@/lib/mekong/place-validation";
 const Context = createContext<{
   language: Language;
   setLanguage: (l: Language) => void;
   t: typeof words.en;
   user: User | null;
   ready: boolean;
-}>({ language: "en", setLanguage: () => {}, t: words.en, user: null, ready: false });
+  localCurrency: string;
+  setLocalCurrency: (currency: string) => void;
+}>({ language: "en", setLanguage: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {} });
 export function MekongProvider({ children }: { children: ReactNode }) {
   const [language, setLang] = useState<Language>("en");
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [localCurrency, setCurrency] = useState("USD");
+  const [currencyChosen, setCurrencyChosen] = useState(false);
   const client = useQueryClient();
   const router = useRouter();
+  const country = useQuery({
+    queryKey: ["private", "currency-country", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return null;
+      const result = await supabase.from("profiles").select("country").eq("id", user.id).single();
+      return result.error ? null : result.data.country;
+    },
+  });
+  useEffect(() => {
+    const stored = localStorage.getItem("mekong-local-currency");
+    if (stored && FIAT_CODES.includes(stored)) {
+      setCurrency(stored); setCurrencyChosen(true);
+    } else if (!currencyChosen) {
+      setCurrency(customerCurrency(country.data ?? "", navigator.languages) ?? "USD");
+    }
+  }, [country.data, currencyChosen]);
+  function setLocalCurrency(currency: string) {
+    if (!FIAT_CODES.includes(currency)) return;
+    setCurrency(currency); setCurrencyChosen(true);
+    localStorage.setItem("mekong-local-currency", currency);
+  }
   useEffect(() => {
     const stored = localStorage.getItem("mekong-language");
     if (stored === "vi") setLang("vi");
@@ -58,7 +86,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("mekong-language", l);
   }
   return (
-    <Context.Provider value={{ language, setLanguage, t: words[language], user, ready }}>
+    <Context.Provider value={{ language, setLanguage, t: words[language], user, ready, localCurrency, setLocalCurrency }}>
       {children}
     </Context.Provider>
   );

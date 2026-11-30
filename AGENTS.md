@@ -48,5 +48,6 @@ use the editor.
 - Keep videos, unavailable AI checks and uncertain decisions unpublished; store owner appeals separately and reuse administrator review/audit tools rather than automatically replaying unknown inference outcomes.
 
 - Extend existing posts with atomic item/media JSON and a revision-checked AI finalization guard; owner edits reset publication/rewards and drafts stay private.
-- Coordinate rate refresh through a durable singleton lease; free provider failures preserve last good snapshots, with reference-FX and indicative-Pi labels.
+- Coordinate account-triggered and managed-cron rate refresh through one server-only helper and durable singleton lease; separate retry delays from actual check timestamps and preserve last-good snapshots on failures.
+- Keep customer-local currency in the shared provider, inferred from profile country/browser region with an explicit persistent override; all price views reuse simultaneous fiat/Pi conversion to prevent inconsistent selections.
 - Keep payment-method edits behind a founder/verified-owner RPC and database trigger; member corrections cannot alter verified business information.

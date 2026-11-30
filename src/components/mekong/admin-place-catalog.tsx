@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getPlaceItems, savePlaceItem, deletePlaceItem } from "@/lib/mekong/places.functions";
 import { FIAT_CODES, originalPrice } from "@/lib/mekong/place-validation";
 import { useMekong } from "./context";
+import { PriceConversion } from "./price-conversion";
 type Item = Awaited<ReturnType<typeof getPlaceItems>>[number];
 export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
   const { user, language } = useMekong();
@@ -77,11 +78,6 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           {en ? "Add item" : "Thêm mục"}
         </Button>
       </div>
-      <p className="muted-note mb-4">
-        {en
-          ? "Original fiat prices only. Live fiat/Pi conversion and checkout are not active."
-          : "Chỉ giá tiền gốc. Chưa bật quy đổi tiền/Pi hay thanh toán."}
-      </p>
       {query.isPending && <p>{en ? "Loading…" : "Đang tải…"}</p>}
       {query.isError && <p role="alert">{query.error.message}</p>}
       {query.data?.map((i) => (
@@ -92,6 +88,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
               {i.kind} · {originalPrice(i.price_amount, i.currency_code, language)} ·{" "}
               {i.active ? (en ? "Visible" : "Hiện") : en ? "Hidden" : "Ẩn"}
             </small>
+            {i.price_amount!==null&&<PriceConversion amount={i.price_amount} currency={i.currency_code}/>}
           </div>
           <div className="flex gap-2">
             <Button
