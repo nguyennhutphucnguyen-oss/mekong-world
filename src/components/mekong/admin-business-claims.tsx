@@ -20,6 +20,7 @@ export function AdminBusinessClaims() {
   const [status, setStatus] = useState<"pending" | "approved" | "rejected">("pending");
   const [review, setReview] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
+  const [evidenceKind,setEvidenceKind]=useState<"unclassified"|"official_record"|"business_contact"|"independent_attestation">("unclassified");
   const [error, setError] = useState("");
   const fetch = useServerFn(getBusinessClaims);
   const save = useServerFn(reviewBusinessClaim);
@@ -31,7 +32,7 @@ export function AdminBusinessClaims() {
   const mutation = useMutation({
     mutationFn: () => {
       if (!review) throw new Error("Select a claim");
-      return save({ data: { ...review, note } });
+      return save({ data: { ...review, note, evidence_kind:evidenceKind } });
     },
     onSuccess: () => {
       setReview(null);
@@ -124,6 +125,7 @@ export function AdminBusinessClaims() {
                 : "Duyệt sẽ gán chủ sở hữu và xác minh doanh nghiệp. Kiểm tra bằng chứng trước khi xác nhận."}
             </DialogDescription>
           </DialogHeader>
+          <label className="field">{en?"Reliable ownership evidence":"Bằng chứng sở hữu đáng tin"}<select aria-label={en?"Ownership evidence category":"Loại bằng chứng sở hữu"} className="field-select" value={evidenceKind} onChange={e=>{const v=e.target.value;if(v==="unclassified"||v==="official_record"||v==="business_contact"||v==="independent_attestation")setEvidenceKind(v);}}><option value="unclassified">{en?"Not independently checked":"Chưa kiểm tra độc lập"}</option><option value="official_record">{en?"Official ownership record":"Hồ sơ sở hữu chính thức"}</option><option value="business_contact">{en?"Independent business contact verification":"Xác minh liên hệ cơ sở độc lập"}</option><option value="independent_attestation">{en?"Independent ownership attestation":"Xác nhận sở hữu độc lập"}</option></select></label>
           <label htmlFor="claim-review-note">{en ? "Review note" : "Ghi chú xét duyệt"}</label>
           <Textarea
             id="claim-review-note"
@@ -133,7 +135,7 @@ export function AdminBusinessClaims() {
           />
           {error && <p role="alert">{error}</p>}
           <Button
-            disabled={mutation.isPending || note.trim().length < 3}
+            disabled={mutation.isPending || note.trim().length < 10 || (review?.approve===true && evidenceKind==="unclassified")}
             onClick={() => mutation.mutate()}
           >
             {en ? "Confirm review" : "Xác nhận"}

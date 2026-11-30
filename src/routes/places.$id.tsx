@@ -1,3 +1,5 @@
+import { countryName } from "@/lib/mekong/countries";
+import { QuickRating } from "@/components/mekong/quick-rating";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useState } from "react";
@@ -116,7 +118,7 @@ function Place() {
           <h1>{name}</h1>
           <p className="flex gap-1 items-center">
             <MapPin size={13} />
-            {place.city}, {place.province}
+            {place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}
           </p>
         </div>
         <Button asChild size="sm">
@@ -126,7 +128,7 @@ function Place() {
           </Link>
         </Button>
       </div>
-      {place.cover_path && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? "Photo awaiting media checks" : "Ảnh chờ kiểm tra media"}</div> : <img
+      {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? "Place photo not available" : "Chưa có ảnh địa điểm"}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
         alt={name}
@@ -205,6 +207,7 @@ function Place() {
               </section>
             );
           })}
+          <QuickRating placeId={place.id} ownerId={place.owner_id}/>
           <h2>{en ? "Community feedback" : "Phản hồi cộng đồng"}</h2>
           {feedback.isPending ? (
             <p>{t.loading}</p>
@@ -297,6 +300,9 @@ function Place() {
               {place.contact || (en ? "Not supplied" : "Chưa cung cấp")}
             </p>
           </div>
+          <div><strong>{en?"Reliable ratings":"Đánh giá đáng tin"}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?"No verified ratings yet":"Chưa có đánh giá xác minh")}</p>{place.latest_experience&&<small>{en?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}</div>
+          <div><strong>{en?"Status & seasons":"Tình trạng & mùa"}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?"Available months":"Tháng phục vụ"}: {place.season_months.join(", ")}</p>}</div>
+          {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer">{en?"Directions":"Chỉ đường"}<ExternalLink/></a></Button>}
           {place.is_business && <BusinessPayments place={place}/>}
           {place.is_business && (
             <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />

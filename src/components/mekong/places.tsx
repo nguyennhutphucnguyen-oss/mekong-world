@@ -1,3 +1,4 @@
+import { countryName } from "@/lib/mekong/countries";
 import { Link } from "@tanstack/react-router";
 import {
   Bookmark,
@@ -81,8 +82,8 @@ export function PlaceCard({ place }: { place: Place }) {
     <article className="place-card">
       <div className="place-image">
         <Link to="/places/$id" params={{ id: place.id }}>
-          {place.cover_path && !place.cover_url ? <div className="flex items-center justify-center h-full bg-muted text-muted-foreground text-xs">{language === "en" ? "Photo awaiting media checks" : "Ảnh chờ kiểm tra media"}</div> : <img
-            src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
+          {!place.is_demo && !place.cover_url ? <div className="flex items-center justify-center h-full bg-muted text-muted-foreground text-xs">{language === "en" ? "Place photo not available" : "Chưa có ảnh địa điểm"}</div> : <img
+            src={place.cover_url ?? (place.is_demo ? images[place.image_key] ?? images["flowers"] : undefined)}
             alt={language === "vi" ? place.name_vi : place.name}
             loading="lazy"
           />}
@@ -115,8 +116,11 @@ export function PlaceCard({ place }: { place: Place }) {
         </Link>
         <div className="place-meta">
           <MapPin size={11} />
-          {place.city}, {place.province}
+          {place.city}, {countryName(place.country_code,language)}
         </div>
+        <div className="place-meta">{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count} ${language==="en"?"evidence-backed ratings":"đánh giá có bằng chứng"}`:(language==="en"?"No evidence-backed rating yet":"Chưa có đánh giá có bằng chứng")}</div>
+        {place.latest_experience&&<small className="muted-note">{language==="en"?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}
+        {place.business_status!=="unknown"&&<small className="muted-note block">{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</small>}
         <div className="place-bottom">
           <span>
             <i className="demo-dot" />

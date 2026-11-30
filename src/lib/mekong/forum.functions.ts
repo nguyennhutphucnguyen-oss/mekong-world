@@ -47,12 +47,6 @@ export const saveForumPost = createServerFn({ method: "POST" }).middleware([requ
   });
 export const detectForumCountry = createServerFn({ method: "GET" })
   .inputValidator(input => localityLookupSchema.parse(input)).handler(async ({ data }) => {
-    try {
-      const url = new URL("https://nominatim.openstreetmap.org/reverse");
-      url.search = new URLSearchParams({ format: "jsonv2", lat: String(data.latitude), lon: String(data.longitude), zoom: "3", "accept-language": data.language }).toString();
-      const r = await fetch(url, { headers: { "User-Agent": "MEKONG WORLD consented country lookup", Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
-      if (!r.ok) return null;
-      const p = z.object({ address: z.object({ country_code: countryCodeSchema }) }).safeParse(await r.json());
-      return p.success ? p.data.address.country_code : null;
-    } catch { return null; }
+    const {lookupLocation}=await import("./global-location.server");
+    const location=await lookupLocation(data);return location?.country??null;
   });

@@ -1,0 +1,15 @@
+import { useState } from "react";
+import { useQuery,useMutation,useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { getRatingReviews,reviewQuickRating } from "@/lib/mekong/global-places.functions";
+import { useMekong } from "./context";
+import { AdminPagination } from "./admin-pagination";
+export function AdminRatingReviews(){
+ const {user,language}=useMekong(),en=language==="en";const [page,setPage]=useState(0),[note,setNote]=useState(""),[evidence,setEvidence]=useState<"none"|"receipt"|"business_attestation"|"independent_record">("none");
+ const get=useServerFn(getRatingReviews),review=useServerFn(reviewQuickRating),client=useQueryClient();const q=useQuery({queryKey:["private","rating-reviews",user?.id,page],queryFn:()=>get({data:{page}})});
+ const m=useMutation({mutationFn:({id,revision,approve}:{id:string;revision:number;approve:boolean})=>review({data:{id,revision,approve,evidence,note}}),onSuccess:()=>{client.invalidateQueries();toast(en?"Rating review recorded":"Đã ghi nhận xét duyệt");},onError:e=>toast.error(e.message)});
+ return <section className="founder-section"><h2>{en?"Quick ratings · evidence review":"Đánh giá nhanh · xét bằng chứng"}</h2>{q.isError&&<p role="alert">{q.error.message}</p>}{q.isPending&&<p>{en?"Loading…":"Đang tải…"}</p>}{q.data?.rows.length===0&&<p className="muted-note py-4">{en?"No pending ratings":"Không có đánh giá chờ duyệt"}</p>}{!!q.data?.rows.length&&<><select aria-label={en?"Rating visit evidence":"Bằng chứng lượt ghé"} className="field-select my-3" value={evidence} onChange={e=>{const v=e.target.value;if(v==="none"||v==="receipt"||v==="business_attestation"||v==="independent_record")setEvidence(v);}}><option value="none">{en?"Select independent evidence":"Chọn bằng chứng độc lập"}</option><option value="receipt">{en?"Receipt":"Biên nhận"}</option><option value="business_attestation">{en?"Business attestation":"Xác nhận cơ sở"}</option><option value="independent_record">{en?"Independent record":"Hồ sơ độc lập"}</option></select><Textarea aria-label={en?"Rating evidence review note":"Ghi chú xét bằng chứng"} value={note} onChange={e=>setNote(e.target.value)} maxLength={1000}/></>}{q.data?.rows.map(r=><div className="admin-row" key={r.id}><div><strong>{r.places?.name} · {r.stars}/5</strong><p>{r.visit_date} · {r.user_id}</p></div><div className="flex gap-2"><Button size="sm" disabled={m.isPending||evidence==="none"||note.trim().length<10||r.user_id===user?.id} onClick={()=>m.mutate({id:r.id,revision:r.revision,approve:true})}>{en?"Approve":"Duyệt"}</Button><Button variant="outline" size="sm" disabled={m.isPending||note.trim().length<10||r.user_id===user?.id} onClick={()=>m.mutate({id:r.id,revision:r.revision,approve:false})}>{en?"Reject":"Từ chối"}</Button></div></div>)}{q.data&&<AdminPagination page={page} total={q.data.total} onPage={setPage}/>}</section>;
+}

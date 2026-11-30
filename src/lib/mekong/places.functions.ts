@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAdministrator, requireActiveAccount, requireFounder } from "./account-middleware";
+import { countrySchema } from "./global-places";
 import { placeSchema, taxonomySchema, itemSchema, claimSchema } from "./place-validation";
 const listSchema = z.object({
   page: z.number().int().min(0).max(100000),
@@ -57,13 +58,13 @@ export const checkPlaceDuplicates = createServerFn({ method: "POST" })
         address: z.string().max(500),
         latitude: z.number().min(-90).max(90).nullable(),
         longitude: z.number().min(-180).max(180).nullable(),
-        id: z.uuid().nullable(),
+        id: z.uuid().nullable(),country:countrySchema.default("VN"),city:z.string().max(100).default(""),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const r = await context.supabase.rpc("place_duplicates", {
-      _name: data.name,
+    const r = await context.supabase.rpc("place_duplicates_global", {
+      _name: data.name,_country:data.country,_city:data.city,
       _address: data.address,
       ...(data.latitude === null ? {} : { _lat: data.latitude }),
       ...(data.longitude === null ? {} : { _lng: data.longitude }),
@@ -105,7 +106,8 @@ export const savePlace = createServerFn({ method: "POST" })
       : null;
     if (data.id && (!existing?.data || existing.data.deleted_at))
       throw new Error("Restore this place before editing");
-    const duplicates = await db.rpc("place_duplicates", {
+    const duplicates = await db.rpc("place_duplicates_global", {
+      _country:data.country_code,_city:data.city,
       _name: data.name,
       _address: data.address,
       ...(data.latitude === null ? {} : { _lat: data.latitude }),
@@ -242,9 +244,12 @@ export const saveTaxonomy = createServerFn({ method: "POST" })
     return r.data;
   });
 export const getPlaceItems = createServerFn({ method: "POST" })
-  .middleware([requireAdministrator])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.uuid().parse(input))
   .handler(async ({ data, context }) => {
+    const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
+    const owned=await context.supabase.from("places").select("owner_id,verified").eq("id",data).single();
+    if(role.data!==true&&!(owned.data?.owner_id===context.userId&&owned.data.verified))throw new Error("Administrator or verified owner required");
     const r = await context.supabase
       .from("place_items")
       .select("*")
@@ -256,9 +261,19 @@ export const getPlaceItems = createServerFn({ method: "POST" })
     return r.data;
   });
 export const savePlaceItem = createServerFn({ method: "POST" })
-  .middleware([requireAdministrator])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => itemSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
+    if(role.data!==true){
+      const owned=await context.supabase.from("places").select("owner_id,verified").eq("id",data.place_id).single();
+      if(owned.data?.owner_id!==context.userId||!owned.data.verified)throw new Error("Verified owner required");
+      const {checkCommunityContent}=await import("./moderation.server");
+      const checked=await checkCommunityContent({text:JSON.stringify(data),context:"Verified-owner factual business catalog. Allow normal menu/product/services information; do not infer ownership or endorse claims.",mediaChecksComplete:true});
+      if(checked.decision!=="approve")throw new Error(checked.reason);
+      const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+      const r=await supabaseAdmin.rpc("owner_catalog_change",{_user:context.userId,_action:"save",_values:data});if(r.error)throw new Error(r.error.message);return z.object({id:z.uuid()}).parse(r.data);
+    }
     const place = await context.supabase
       .from("places")
       .select("id")
@@ -280,9 +295,11 @@ export const savePlaceItem = createServerFn({ method: "POST" })
     return r.data;
   });
 export const deletePlaceItem = createServerFn({ method: "POST" })
-  .middleware([requireAdministrator])
+  .middleware([requireActiveAccount])
   .inputValidator((input) => z.uuid().parse(input))
   .handler(async ({ data, context }) => {
+    const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
+    if(role.data!==true){const {supabaseAdmin}=await import("@/integrations/supabase/client.server");const result=await supabaseAdmin.rpc("owner_catalog_change",{_user:context.userId,_action:"delete",_values:{id:data}});if(result.error)throw new Error("Verified owner required");return true;}
     const r = await context.supabase
       .from("place_items")
       .delete()
@@ -343,10 +360,10 @@ export const getBusinessClaims = createServerFn({ method: "POST" })
     return { claims: r.data, total: r.count ?? 0 };
   });
 export const reviewBusinessClaim = createServerFn({ method: "POST" })
-  .middleware([requireAdministrator])
+  .middleware([requireFounder])
   .inputValidator((input) =>
     z
-      .object({ id: z.uuid(), approve: z.boolean(), note: z.string().trim().min(3).max(500) })
+      .object({ id: z.uuid(), approve: z.boolean(), note: z.string().trim().min(10).max(500), evidence_kind:z.enum(["unclassified","official_record","business_contact","independent_attestation"]) })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -354,6 +371,7 @@ export const reviewBusinessClaim = createServerFn({ method: "POST" })
       _id: data.id,
       _approve: data.approve,
       _note: data.note,
+      _evidence_kind:data.evidence_kind,
     });
     if (r.error) throw new Error(r.error.message);
     return true;

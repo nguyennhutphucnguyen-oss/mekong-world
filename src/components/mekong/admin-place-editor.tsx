@@ -1,3 +1,5 @@
+import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
+import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -77,6 +79,7 @@ export function AdminPlaceEditor({
     const num = (key: string) => (str(key) ? Number(str(key)) : null);
     return placeSchema.parse({
       id: place?.id ?? null,
+      country_code: str("country_code"),locality:str("locality"),currency_code:str("currency_code"),vegetarian:f.get("vegetarian")==="on",serves_beer:f.get("serves_beer")==="on",business_status:str("business_status"),status_as_of:str("status_as_of")||null,season_months:f.getAll("season_months").map(Number),
       name: str("name"),
       name_vi: str("name_vi"),
       category_id: str("category_id"),
@@ -167,6 +170,10 @@ export function AdminPlaceEditor({
           }
         }}
       >
+        <div className="field-row"><label className="field">{en?"Country / territory":"Quốc gia / lãnh thổ"}<select name="country_code" className="field-select" defaultValue={place?.country_code??"VN"}>{COUNTRY_CODES.map(c=><option key={c} value={c}>{countryName(c,language)}</option>)}</select></label><label className="field">{en?"Local currency":"Tiền tệ địa phương"}<select name="currency_code" className="field-select" defaultValue={place?.currency_code??"VND"}>{FIAT_CODES.map(c=><option key={c}>{c}</option>)}</select></label></div>
+        <label className="field">{en?"Locality":"Địa phương"}<Input name="locality" defaultValue={place?.locality??""} maxLength={100}/></label>
+        <div className="field-row"><label className="field">{en?"Business status":"Tình trạng hoạt động"}<select name="business_status" className="field-select" defaultValue={place?.business_status??"unknown"}>{["unknown","operating","temporarily_closed","permanently_closed","seasonal"].map(v=><option key={v} value={v}>{v.replaceAll("_"," ")}</option>)}</select></label><label className="field">{en?"Status date":"Ngày cập nhật tình trạng"}<Input name="status_as_of" type="date" defaultValue={place?.status_as_of??""}/></label></div>
+        <div className="place-toggles"><label className="evidence-row"><input type="checkbox" name="vegetarian" defaultChecked={place?.vegetarian??false}/>{en?"Vegetarian":"Chay"}</label><label className="evidence-row"><input type="checkbox" name="serves_beer" defaultChecked={place?.serves_beer??false}/>{en?"Serves beer":"Có bia"}</label></div><div className="season-months">{Array.from({length:12},(_,i)=>i+1).map(n=><label className="evidence-row" key={n}><input type="checkbox" name="season_months" value={n} defaultChecked={place?.season_months.includes(n)??false}/>{n}</label>)}</div>
         <div className="field-row">
           <div className="field">
             <label htmlFor="place-name">{en ? "English place name" : "Tên tiếng Anh"}</label>
@@ -586,7 +593,7 @@ export function AdminPlaceEditor({
               const values = readForm(form);
               const matches = await check({
                 data: {
-                  id: values.id,
+                  id: values.id,country:values.country_code,city:values.city,
                   name: values.name,
                   address: values.address,
                   latitude: values.latitude,

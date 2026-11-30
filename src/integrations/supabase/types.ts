@@ -81,6 +81,7 @@ export type Database = {
           contact: string
           created_at: string
           evidence: string
+          evidence_kind: string
           id: string
           place_id: string
           review_note: string
@@ -93,6 +94,7 @@ export type Database = {
           contact: string
           created_at?: string
           evidence: string
+          evidence_kind?: string
           id?: string
           place_id: string
           review_note?: string
@@ -105,6 +107,7 @@ export type Database = {
           contact?: string
           created_at?: string
           evidence?: string
+          evidence_kind?: string
           id?: string
           place_id?: string
           review_note?: string
@@ -468,6 +471,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      location_lookup_cache: {
+        Row: {
+          cache_key: string
+          expires_at: string
+          payload: Json
+        }
+        Insert: {
+          cache_key: string
+          expires_at: string
+          payload: Json
+        }
+        Update: {
+          cache_key?: string
+          expires_at?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
+      location_lookup_lease: {
+        Row: {
+          id: string
+          next_allowed_at: string
+        }
+        Insert: {
+          id: string
+          next_allowed_at?: string
+        }
+        Update: {
+          id?: string
+          next_allowed_at?: string
+        }
+        Relationships: []
       }
       media_assets: {
         Row: {
@@ -911,15 +947,80 @@ export type Database = {
           },
         ]
       }
+      place_ratings: {
+        Row: {
+          created_at: string
+          evidence_kind: string
+          id: string
+          place_id: string
+          review_note: string
+          reviewed_by: string | null
+          revision: number
+          stars: number
+          status: string
+          updated_at: string
+          user_id: string
+          visit_date: string
+        }
+        Insert: {
+          created_at?: string
+          evidence_kind?: string
+          id?: string
+          place_id: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          stars: number
+          status?: string
+          updated_at?: string
+          user_id: string
+          visit_date: string
+        }
+        Update: {
+          created_at?: string
+          evidence_kind?: string
+          id?: string
+          place_id?: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          stars?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+          visit_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_ratings_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "place_ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       places: {
         Row: {
           address: string
+          business_status: string
           category: string
           category_id: string | null
           city: string
           contact: string
+          contributor_id: string | null
+          coordinate_source: string
+          country_code: string
           cover_path: string | null
           created_at: string
+          currency_code: string
           deleted_at: string | null
           description: string
           description_vi: string
@@ -931,7 +1032,12 @@ export type Database = {
           is_business: boolean
           is_demo: boolean
           is_published: boolean
+          latest_experience: string | null
           latitude: number | null
+          listing_decision: string
+          listing_reason: string
+          listing_revision: number
+          locality: string
           longitude: number | null
           media_review_state: string
           name: string
@@ -944,18 +1050,29 @@ export type Database = {
           price_vnd: number | null
           province: string
           region_id: string | null
+          reliable_rating: number | null
+          reliable_rating_count: number
+          season_months: number[]
+          serves_beer: boolean
+          status_as_of: string | null
           translations: Json
           updated_at: string
+          vegetarian: boolean
           verified: boolean
         }
         Insert: {
           address?: string
+          business_status?: string
           category: string
           category_id?: string | null
           city?: string
           contact?: string
+          contributor_id?: string | null
+          coordinate_source?: string
+          country_code?: string
           cover_path?: string | null
           created_at?: string
+          currency_code?: string
           deleted_at?: string | null
           description?: string
           description_vi?: string
@@ -967,7 +1084,12 @@ export type Database = {
           is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
+          latest_experience?: string | null
           latitude?: number | null
+          listing_decision?: string
+          listing_reason?: string
+          listing_revision?: number
+          locality?: string
           longitude?: number | null
           media_review_state?: string
           name: string
@@ -980,18 +1102,29 @@ export type Database = {
           price_vnd?: number | null
           province?: string
           region_id?: string | null
+          reliable_rating?: number | null
+          reliable_rating_count?: number
+          season_months?: number[]
+          serves_beer?: boolean
+          status_as_of?: string | null
           translations?: Json
           updated_at?: string
+          vegetarian?: boolean
           verified?: boolean
         }
         Update: {
           address?: string
+          business_status?: string
           category?: string
           category_id?: string | null
           city?: string
           contact?: string
+          contributor_id?: string | null
+          coordinate_source?: string
+          country_code?: string
           cover_path?: string | null
           created_at?: string
+          currency_code?: string
           deleted_at?: string | null
           description?: string
           description_vi?: string
@@ -1003,7 +1136,12 @@ export type Database = {
           is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
+          latest_experience?: string | null
           latitude?: number | null
+          listing_decision?: string
+          listing_reason?: string
+          listing_revision?: number
+          locality?: string
           longitude?: number | null
           media_review_state?: string
           name?: string
@@ -1016,8 +1154,14 @@ export type Database = {
           price_vnd?: number | null
           province?: string
           region_id?: string | null
+          reliable_rating?: number | null
+          reliable_rating_count?: number
+          season_months?: number[]
+          serves_beer?: boolean
+          status_as_of?: string | null
           translations?: Json
           updated_at?: string
+          vegetarian?: boolean
           verified?: boolean
         }
         Relationships: [
@@ -1026,6 +1170,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "place_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "places_contributor_id_fkey"
+            columns: ["contributor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1511,6 +1662,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      claim_location_lookup: { Args: never; Returns: boolean }
       claim_rate_refresh: { Args: never; Returns: boolean }
       configure_passport_badge: {
         Args: { _badge: Json; _reason: string }
@@ -1529,6 +1681,71 @@ export type Database = {
         }
         Returns: boolean
       }
+      explore_global_places: {
+        Args: { _filters: Json }
+        Returns: {
+          address: string
+          business_status: string
+          category: string
+          category_id: string | null
+          city: string
+          contact: string
+          contributor_id: string | null
+          coordinate_source: string
+          country_code: string
+          cover_path: string | null
+          created_at: string
+          currency_code: string
+          deleted_at: string | null
+          description: string
+          description_vi: string
+          featured: boolean
+          gallery_paths: string[]
+          google_maps_url: string
+          id: string
+          image_key: string
+          is_business: boolean
+          is_demo: boolean
+          is_published: boolean
+          latest_experience: string | null
+          latitude: number | null
+          listing_decision: string
+          listing_reason: string
+          listing_revision: number
+          locality: string
+          longitude: number | null
+          media_review_state: string
+          name: string
+          name_vi: string
+          opening_hours: string
+          owner_id: string | null
+          payment_methods: string[]
+          payment_methods_note: string
+          payment_methods_verified: boolean
+          price_vnd: number | null
+          province: string
+          region_id: string | null
+          reliable_rating: number | null
+          reliable_rating_count: number
+          season_months: number[]
+          serves_beer: boolean
+          status_as_of: string | null
+          translations: Json
+          updated_at: string
+          vegetarian: boolean
+          verified: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "places"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      explore_localities: {
+        Args: { _city: string; _country: string; _region: string }
+        Returns: Json
+      }
       feedback_payload_valid: {
         Args: { _items: Json; _media: Json }
         Returns: boolean
@@ -1540,6 +1757,16 @@ export type Database = {
           _kind: string
           _reason: string
           _user_id: string
+        }
+        Returns: boolean
+      }
+      finalize_connect_place: {
+        Args: {
+          _decision: string
+          _id: string
+          _reason: string
+          _revision: number
+          _user: string
         }
         Returns: boolean
       }
@@ -1605,6 +1832,7 @@ export type Database = {
         Args: { _metadata: Json; _post: string; _type: string; _user: string }
         Returns: string[]
       }
+      global_place_key: { Args: { _text: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1625,10 +1853,31 @@ export type Database = {
       media_usage_summary: { Args: never; Returns: Json }
       my_passport: { Args: never; Returns: Json }
       normalize_place_name: { Args: { _text: string }; Returns: string }
+      owner_catalog_change: {
+        Args: { _action: string; _user: string; _values: Json }
+        Returns: Json
+      }
       passport_identities: { Args: { _users: string[] }; Returns: Json }
       place_duplicates: {
         Args: {
           _address: string
+          _exclude?: string
+          _lat?: number
+          _lng?: number
+          _name: string
+        }
+        Returns: {
+          address: string
+          city: string
+          id: string
+          name: string
+        }[]
+      }
+      place_duplicates_global: {
+        Args: {
+          _address: string
+          _city: string
+          _country: string
           _exclude?: string
           _lat?: number
           _lng?: number
@@ -1646,11 +1895,22 @@ export type Database = {
         Args: { _id: string; _revision: number; _state: string; _user: string }
         Returns: boolean
       }
+      refresh_place_rating: { Args: { _place: string }; Returns: undefined }
       request_redemption: { Args: { _points: number }; Returns: string }
-      review_business_claim: {
-        Args: { _approve: boolean; _id: string; _note: string }
-        Returns: boolean
-      }
+      review_business_claim:
+        | {
+            Args: { _approve: boolean; _id: string; _note: string }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              _approve: boolean
+              _evidence_kind: string
+              _id: string
+              _note: string
+            }
+            Returns: boolean
+          }
       review_fraud_case: {
         Args: { _actor: string; _clear: boolean; _id: string; _reason: string }
         Returns: boolean
@@ -1665,6 +1925,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      review_quick_rating: {
+        Args: {
+          _approve: boolean
+          _evidence: string
+          _id: string
+          _note: string
+          _revision: number
+        }
+        Returns: boolean
+      }
       review_reward_share: {
         Args: { _approve: boolean; _id: string; _reason: string }
         Returns: boolean
@@ -1674,6 +1944,14 @@ export type Database = {
       save_business_payment_methods: {
         Args: { _methods: string[]; _note: string; _place: string }
         Returns: boolean
+      }
+      save_connect_place: {
+        Args: { _user: string; _values: Json }
+        Returns: Json
+      }
+      save_quick_rating: {
+        Args: { _date: string; _place: string; _stars: number }
+        Returns: string
       }
       set_reward_like: {
         Args: { _liked: boolean; _post: string }

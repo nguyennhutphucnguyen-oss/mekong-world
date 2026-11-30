@@ -43,14 +43,7 @@ export const saveGalleryPhoto = createServerFn({ method: "POST" }).middleware([r
 export const detectGalleryLocality = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator(input => localityLookupSchema.parse(input))
   .handler(async ({ data }) => {
-    try {
-      const url = new URL("https://nominatim.openstreetmap.org/reverse");
-      url.search = new URLSearchParams({ format: "jsonv2", lat: String(data.latitude), lon: String(data.longitude), "accept-language": data.language, zoom: "12" }).toString();
-      const response = await fetch(url, { headers: { "User-Agent": "MEKONG WORLD consented locality lookup", Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
-      if (!response.ok) return null;
-      const parsed = z.object({ address: z.record(z.string(), z.string()) }).safeParse(await response.json());
-      if (!parsed.success) return null;
-      const a = parsed.data.address;
-      return { province: a["state"] ?? a["province"] ?? "", locality: a["town"] ?? a["city"] ?? a["village"] ?? a["county"] ?? "" };
-    } catch { return null; }
+    const {lookupLocation}=await import("./global-location.server");
+    const location=await lookupLocation(data);
+    return location?{province:location.region,locality:location.city||location.locality}:null;
   });

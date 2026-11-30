@@ -1,145 +1,37 @@
-import { createFileRoute, ClientOnly, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { z } from "zod";
-import { Search, Map, LayoutGrid } from "lucide-react";
+import { createFileRoute,ClientOnly,Link } from "@tanstack/react-router";
+import { lazy,Suspense,useState } from "react";
+import { useQuery,useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Search,Map,LayoutGrid,MapPin,Plus,Bookmark,ArrowLeft,ArrowRight,X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMekong } from "@/components/mekong/context";
 import { PlaceCard } from "@/components/mekong/places";
-import { discoveryQuery } from "@/lib/mekong/queries";
+import { globalExploreQuery } from "@/lib/mekong/global-places.queries";
+import { getSavedGlobalExplore } from "@/lib/mekong/global-places.functions";
+import { exploreSearchSchema,TASTE_FILTERS,distanceKm } from "@/lib/mekong/global-places";
+import { COUNTRY_CODES,countryName,countryFlag } from "@/lib/mekong/countries";
 import { pageHead } from "@/lib/mekong/content";
-const MekongMap = lazy(() => import("@/components/mekong/map"));
-export const Route = createFileRoute("/explore")({
-  validateSearch: z.object({
-    q: z.string().max(120).optional(),
-    category: z.string().max(30).optional(),
-  }),
-  head: () =>
-    pageHead(
-      "Explore the Mekong",
-      "Find flower villages, local food, coffee shops and authentic Mekong Delta experiences.",
-    ),
-  loader: ({ context }) => context.queryClient.ensureQueryData(discoveryQuery),
-  component: Explore,
-});
-function Explore() {
-  const { t, language } = useMekong();
-  const { data } = useSuspenseQuery(discoveryQuery);
-  const search = Route.useSearch();
-  const [q, setQ] = useState(search.q ?? "");
-  const [view, setView] = useState("list");
-  const [city, setCity] = useState("all");
-  const navigate = useNavigate();
-  const places = data.places.filter(
-    (p) =>
-      (!search.category || p.category === search.category) &&
-      (!search.q ||
-        `${p.name} ${p.name_vi} ${p.category} ${p.city}`
-          .toLowerCase()
-          .includes(search.q.toLowerCase())) &&
-      (city === "all" || p.city === city),
-  );
-  return (
-    <div className="page-width fade-in">
-      <div className="page-heading">
-        <p className="section-eyebrow">{t.eyebrow}</p>
-        <h1>{t.explore}</h1>
-        <p>{t.findCopy}</p>
-      </div>
-      <div className="filter-bar">
-        <form
-          className="filter-search flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate({ to: "/explore", search: { ...search, q } });
-          }}
-        >
-          <Input
-            aria-label={t.searchAction}
-            value={q}
-            maxLength={120}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t.search}
-          />
-          <Button size="icon" aria-label={t.searchAction}>
-            <Search />
-          </Button>
-        </form>
-        <select
-          className="field-select"
-          aria-label={language === "en" ? "Category" : "Danh mục"}
-          value={search.category ?? ""}
-          onChange={(e) =>
-            navigate({ to: "/explore", search: { ...search, category: e.target.value } })
-          }
-        >
-          <option value="">{t.all}</option>
-          {data.categories.map((c) => (
-            <option key={c.id} value={c.slug}>
-              {language === "vi" ? c.name_vi : c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field-select"
-          aria-label={language === "en" ? "City" : "Thành phố"}
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-        >
-          <option value="all">{language === "en" ? "All cities" : "Mọi thành phố"}</option>
-          {[...new Set(data.places.map((place) => place.city))].sort().map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-        <Button
-          variant={view === "list" ? "secondary" : "ghost"}
-          size="icon"
-          aria-label={t.list}
-          title={t.list}
-          onClick={() => setView("list")}
-        >
-          <LayoutGrid />
-        </Button>
-        <Button
-          variant={view === "map" ? "secondary" : "ghost"}
-          size="icon"
-          aria-label={t.map}
-          title={t.map}
-          onClick={() => setView("map")}
-        >
-          <Map />
-        </Button>
-      </div>
-      <div className="explore-grid">
-        {view === "list" ? (
-          places.length ? (
-            <div className="place-grid">
-              {places.map((p) => (
-                <PlaceCard key={p.id} place={p} />
-              ))}
-            </div>
-          ) : (
-            <p className="muted-note py-12">{t.noResults}</p>
-          )
-        ) : (
-          <>
-            <ClientOnly
-              fallback={<div className="map-frame grid place-items-center">{t.loading}</div>}
-            >
-              <Suspense fallback={<p>{t.loading}</p>}>
-                <MekongMap places={places} />
-              </Suspense>
-            </ClientOnly>
-            <p className="map-disclaimer">
-              {language === "en"
-                ? "Sa Dec area map. Demo guides have no verified coordinates; only located places appear as pins."
-                : "Bản đồ khu vực Sa Đéc. Hướng dẫn mẫu chưa có tọa độ xác minh; chỉ địa điểm có tọa độ mới hiện ghim."}
-            </p>
-          </>
-        )}
-        <p className="guide-note">{t.guideNote}</p>
-      </div>
-    </div>
-  );
+const MekongMap=lazy(()=>import("@/components/mekong/map"));
+export const Route=createFileRoute("/explore")({validateSearch:exploreSearchSchema,head:()=>pageHead("Global Explore","Discover genuine places and businesses worldwide, from countries to neighbourhoods, with nearby maps, dated experiences and reliable ratings."),loaderDeps:({search})=>search,loader:({context,deps})=>context.queryClient.ensureQueryData(globalExploreQuery(deps)),component:Explore});
+function Explore(){
+ const {user,language}=useMekong(),en=language==="en",search=Route.useSearch(),navigate=Route.useNavigate();
+ const {data:base}=useSuspenseQuery(globalExploreQuery(search));const [q,setQ]=useState(search.q??""),[view,setView]=useState("list"),[consent,setConsent]=useState(false),[locating,setLocating]=useState(false),[position,setPosition]=useState<{latitude:number;longitude:number}|null>(null);
+ const nearby=useQuery({...globalExploreQuery({...search,...(position??{}),...(position&&search.radius?{radius:search.radius}:{})}),enabled:!!position});
+ const saved=useServerFn(getSavedGlobalExplore);const savedQuery=useQuery({queryKey:["private","global-saved",user?.id,search,position],queryFn:()=>saved({data:{...search,...(position??{})}}),enabled:!!user&&!!search.saved});
+ const data=position&&nearby.data?nearby.data:base;
+ const places=search.saved?(savedQuery.data?.places??[]):data.places,total=search.saved?(savedQuery.data?.total??0):data.total;
+ const change=(key:"country"|"region"|"city"|"locality"|"category"|"taste"|"sort",value:string)=>{const next={...search,page:0};if(key==="country"){delete next.region;delete next.city;delete next.locality;}if(key==="region"){delete next.city;delete next.locality;}if(key==="city")delete next.locality;void navigate({search:exploreSearchSchema.parse({...next,[key]:value||undefined})});};
+ function locate(){if(!consent||!navigator.geolocation)return;setLocating(true);navigator.geolocation.getCurrentPosition(p=>{setPosition({latitude:p.coords.latitude,longitude:p.coords.longitude});setLocating(false);},()=>{setLocating(false);toast.error(en?"Location unavailable; explore manually":"Không có vị trí; chọn thủ công");},{timeout:10000,maximumAge:0});}
+ const unique=(key:"province"|"city"|"locality")=>[...new Set(data.locations.map(p=>p[key]).filter(Boolean))].sort();
+ return <div className="page-width global-explore fade-in"><header className="page-heading"><div className="global-explore-heading"><div><p className="section-eyebrow">MEKONG WORLD · LOCAL STORIES. GLOBAL CONNECTIONS.</p><h1>{en?"Global Explore":"Khám phá toàn cầu"}</h1><p>{en?"From the Mekong to your next neighbourhood.":"Từ Mekong đến địa phương bạn muốn ghé."}</p></div><Button asChild variant="outline"><Link to="/connect"><Plus/>{en?"Add place / business":"Thêm địa điểm / doanh nghiệp"}</Link></Button></div></header>
+ <div className="global-filter-top"><form className="filter-search flex gap-2" onSubmit={e=>{e.preventDefault();void navigate({search:{...search,q,page:0}});}}><Input aria-label={en?"Search global places":"Tìm địa điểm toàn cầu"} placeholder={en?"Place, street or neighbourhood":"Địa điểm, đường hoặc khu phố"} value={q} maxLength={120} onChange={e=>setQ(e.target.value)}/><Button size="icon" aria-label={en?"Search":"Tìm kiếm"}><Search/></Button></form><div className="flex gap-1"><Button variant={view==="list"?"secondary":"ghost"} size="icon" title={en?"List":"Danh sách"} aria-label={en?"List view":"Dạng danh sách"} onClick={()=>setView("list")}><LayoutGrid/></Button><Button variant={view==="map"?"secondary":"ghost"} size="icon" title={en?"Map":"Bản đồ"} aria-label={en?"Map view":"Dạng bản đồ"} onClick={()=>setView("map")}><Map/></Button><Button variant={search.saved?"secondary":"ghost"} size="icon" title={en?"Saved places":"Địa điểm đã lưu"} aria-label={en?"Saved places filter":"Lọc địa điểm đã lưu"} onClick={()=>void navigate({search:{...search,saved:!search.saved,page:0}})}><Bookmark/></Button></div></div>
+ <div className="global-hierarchy"><label className="field">{en?"Country / territory":"Quốc gia / lãnh thổ"}<select aria-label={en?"Explore country":"Quốc gia khám phá"} className="field-select" value={search.country??""} onChange={e=>change("country",e.target.value)}><option value="">{en?"All countries & territories":"Mọi quốc gia & lãnh thổ"}</option>{COUNTRY_CODES.map(c=><option value={c} key={c}>{countryFlag(c)} {countryName(c,language)}</option>)}</select></label>{(["region","city","locality"] as const).map(key=><label className="field" key={key}>{key==="region"?(en?"Region / province":"Khu vực / tỉnh"):key==="city"?(en?"City":"Thành phố"):(en?"Locality":"Địa phương")}<select className="field-select" aria-label={`Explore ${key}`} value={search[key]??""} onChange={e=>change(key,e.target.value)}><option value="">{en?"All":"Tất cả"}</option>{unique(key==="region"?"province":key).map(v=><option key={v}>{v}</option>)}</select></label>)}</div>
+ <div className="global-filter-bottom"><select className="field-select" aria-label={en?"Explore category":"Danh mục khám phá"} value={search.category??""} onChange={e=>change("category",e.target.value)}><option value="">{en?"All categories":"Mọi danh mục"}</option>{data.categories.map(c=><option key={c.id} value={c.slug}>{en?c.name:c.name_vi}</option>)}</select><div className="taste-filter" role="group" aria-label="Mekong Taste"><span>Mekong Taste</span>{TASTE_FILTERS.map(v=><Button size="sm" variant={(search.taste??"all")===v?"secondary":"ghost"} key={v} aria-pressed={(search.taste??"all")===v} onClick={()=>change("taste",v)}>{v==="all"?(en?"All":"Tất cả"):v==="vegetarian"?(en?"Vegetarian":"Chay"):(en?"Serves beer":"Có bia")}</Button>)}</div><select className="field-select" aria-label={en?"Sort places":"Sắp xếp địa điểm"} value={search.sort??"reliable"} onChange={e=>change("sort",e.target.value)}><option value="reliable">{en?"Reliable ratings":"Đánh giá đáng tin"}</option><option value="recent">{en?"Recent experiences":"Trải nghiệm gần đây"}</option><option value="distance" disabled={!position}>{en?"Nearest":"Gần nhất"}</option></select></div>
+ <details className="nearby-controls"><summary><MapPin size={15}/>{en?"Nearby places":"Địa điểm gần tôi"}</summary><div className="nearby-controls-body"><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)setPosition(null);}}/>{en?"Use my current location for distances only. No visit verification.":"Dùng vị trí hiện tại chỉ để tính khoảng cách. Không xác minh lượt ghé."}</label><Button size="sm" variant="outline" disabled={!consent||locating} onClick={locate}><MapPin/>{locating?(en?"Locating…":"Đang định vị…"):(en?"Find nearby":"Tìm quanh đây")}</Button><select aria-label={en?"Distance radius":"Bán kính"} className="field-select" disabled={!position} value={search.radius??""} onChange={e=>void navigate({search:{...search,radius:e.target.value?Number(e.target.value):undefined,page:0}})}><option value="">{en?"Any distance":"Mọi khoảng cách"}</option>{[1,5,10,25,50,100,500].map(n=><option key={n} value={n}>{n} km</option>)}</select>{position&&<Button variant="ghost" size="icon" aria-label={en?"Clear current location":"Xóa vị trí hiện tại"} onClick={()=>{setPosition(null);setConsent(false);void navigate({search:{...search,radius:undefined,sort:"reliable"}});}}><X/></Button>}</div></details>
+ <div className="global-results-heading"><span>{total} {en?"places":"địa điểm"}</span>{(nearby.isFetching||savedQuery.isFetching)&&<span aria-busy="true">{en?"Updating…":"Đang cập nhật…"}</span>}</div>
+ {search.saved&&!user?<Button asChild variant="outline"><Link to="/auth">{en?"Sign in to see saved places":"Đăng nhập xem địa điểm đã lưu"}</Link></Button>:view==="map"?<ClientOnly fallback={<div className="map-frame"/>}><Suspense fallback={<p>{en?"Loading map…":"Đang tải bản đồ…"}</p>}><MekongMap places={places} origin={position}/></Suspense></ClientOnly>:places.length?<div className="place-grid">{places.map(p=><div key={p.id}><PlaceCard place={p}/>{position&&p.latitude!==null&&p.longitude!==null&&<p className="place-distance"><MapPin size={12}/>{distanceKm(position,{latitude:p.latitude,longitude:p.longitude}).toFixed(1)} km · {en?"straight-line":"đường thẳng"}</p>}</div>)}</div>:<p className="muted-note py-12">{en?"No matching published places yet.":"Chưa có địa điểm công khai phù hợp."}</p>}
+ {total>24&&<nav className="founder-pagination" aria-label={en?"Explore pages":"Trang khám phá"}><span>{(search.page??0)+1}/{Math.ceil(total/24)}</span><div className="flex gap-2"><Button size="icon" variant="outline" aria-label={en?"Previous page":"Trang trước"} disabled={!(search.page??0)} onClick={()=>void navigate({search:{...search,page:(search.page??0)-1}})}><ArrowLeft/></Button><Button size="icon" variant="outline" aria-label={en?"Next page":"Trang sau"} disabled={((search.page??0)+1)*24>=total} onClick={()=>void navigate({search:{...search,page:(search.page??0)+1}})}><ArrowRight/></Button></div></nav>}
+ </div>;
 }

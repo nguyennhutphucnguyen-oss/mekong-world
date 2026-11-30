@@ -239,6 +239,48 @@
       "when": 1796012807464,
       "tag": "0033_fraud_appeal_retention_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796013171511,
+      "tag": "0034_global_places_and_quick_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796013225513,
+      "tag": "0035_global_explore_queries_and_owner_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796013303757,
+      "tag": "0036_global_location_cache_and_listing_guardrails",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796013620991,
+      "tag": "0037_evidence_based_global_ownership",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796013686619,
+      "tag": "0038_global_place_evidence_and_duplicate_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796013966332,
+      "tag": "0039_keep_global_ratings_evidence_current",
+      "breakpoints": true
     }
   ]
 }

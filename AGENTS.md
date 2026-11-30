@@ -59,3 +59,5 @@ use the editor.
 - Owner Passport history queries always include user_id even for founders; founder-wide transaction reads belong only in the authorized reward workspace.
 
 - Gate reward candidates atomically through private fraud cases, leaving interactions intact; founder-reviewed eligibility controls metrics and appeals. Share automation requires public ownership challenges through a fixed provider API; GPS never substitutes for independent visit evidence. Flow must reference original post IDs and reward keys.
+
+- Global Explore uses paginated country-scoped place RPCs; Connect submissions are revision-checked, service-moderated and never confer ownership. Evidence-backed quick ratings stay private until eligible, with one score per member/place. Shared coarse reverse-location caching and a durable provider lease preserve free-service limits.

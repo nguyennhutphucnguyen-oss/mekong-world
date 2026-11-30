@@ -83,3 +83,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Shared atomic risk checks, reward holds, trustworthy counts and evidence safeguards.
 - [x] Automated public share evidence checks with safe fallback, founder monitoring and member appeals.
 - [x] Separate founder/member abuse and legitimate high-activity tests; document limits, no publication or Task 12.
+
+## Task 12A — Global Explore, Map & Mekong Connect
+- [x] Worldwide hierarchy, nearby distance/rating/recency discovery and interactive maps without changing Home.
+- [x] Secure self-service listings, atomic place matching, ownership claims and verified-owner edits.
+- [x] Exactly three Taste filters, dated status/seasonality and fraud-resistant quick ratings.
+- [x] Functional/account tests, real service costs and limitations; no publication or Task 12B.
