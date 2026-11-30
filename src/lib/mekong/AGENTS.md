@@ -28,7 +28,8 @@
 - Keep previous policy prose as a versioned archive; updated prose and acknowledgements never rewrite earlier acceptance.
 ## Global Knowledge (Phase 1)
 - Country guides and reference places come only from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA) and licence-checked Commons via `knowledge.server.ts`, cached in the service-only location cache (7 days, 1 hour when partial); never fabricate ratings, prices or hours for reference places.
-- Wikidata queries run sequentially with one backoff retry because the public endpoint rate-limits (429); OSM Overpass is not used for discovery because public instances time out.
+- Wikidata queries run sequentially with one backoff retry because the public endpoint rate-limits (429).
+- `reference-sync.server.ts` persists Wikidata+OSM Overpass reference places once per ~5 km cell (10 km radius, 30-day expiry, 1 h on partial) behind database cell/provider leases; Overpass failures are tolerated, dedupe links Wikidata id or same-name ≤75 m via canonical_ref, existing rows are never overwritten.
 - Itinerary activities live on `journeys.activities` (Wikidata Q-id with its entity URL, or owner custom entries); costs are owner estimates only and the save RPC revalidates dates and sources.
 - Smart Arrival keeps only a hashed locality key and ~11 km rounded point on the device, needs a previous locality plus ≥3 km movement, and never awards locality stamps from GPS.
 

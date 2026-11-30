@@ -42,6 +42,8 @@ export const reviewCheckin = createServerFn({ method: "POST" }).middleware([requ
 /** Candidate places near a fresh consented fix; the check-in itself is re-validated server-side. Coordinates are not stored. */
 export const getNearbyCheckinPlaces = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator((i) => z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).strict().parse(i)).handler(async ({ data, context }) => {
+    const { ensureReferenceCell } = await import("./reference-sync.server");
+    await ensureReferenceCell(data.latitude, data.longitude).catch(() => undefined);
     const d = 0.01, box = { la: [data.latitude - d, data.latitude + d], lo: [data.longitude - d, data.longitude + d] };
     const [refs, places] = await Promise.all([
       context.supabase.from("reference_places").select("id,name,name_en,kind,latitude,longitude,source_url,canonical_ref").is("canonical_ref", null).gte("latitude", box.la[0]).lte("latitude", box.la[1]).gte("longitude", box.lo[0]).lte("longitude", box.lo[1]).limit(50),

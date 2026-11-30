@@ -575,6 +575,13 @@
       "when": 1796051386440,
       "tag": "0081_explorer_checkins_reference_places",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796051766409,
+      "tag": "0082_reference_place_auto_sync",
+      "breakpoints": true
     }
   ]
 }

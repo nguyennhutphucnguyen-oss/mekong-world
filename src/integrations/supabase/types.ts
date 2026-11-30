@@ -2543,6 +2543,57 @@ export type Database = {
           },
         ]
       }
+      reference_sync_cells: {
+        Row: {
+          cell: string
+          checked_at: string | null
+          expires_at: string | null
+          lease_until: string | null
+          osm_rows: number
+          status: string
+          wikidata_rows: number
+        }
+        Insert: {
+          cell: string
+          checked_at?: string | null
+          expires_at?: string | null
+          lease_until?: string | null
+          osm_rows?: number
+          status?: string
+          wikidata_rows?: number
+        }
+        Update: {
+          cell?: string
+          checked_at?: string | null
+          expires_at?: string | null
+          lease_until?: string | null
+          osm_rows?: number
+          status?: string
+          wikidata_rows?: number
+        }
+        Relationships: []
+      }
+      reference_sync_providers: {
+        Row: {
+          daily_requests: number
+          id: string
+          last_request_at: string | null
+          request_day: string
+        }
+        Insert: {
+          daily_requests?: number
+          id: string
+          last_request_at?: string | null
+          request_day?: string
+        }
+        Update: {
+          daily_requests?: number
+          id?: string
+          last_request_at?: string | null
+          request_day?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           comment_id: string | null
@@ -3151,6 +3202,8 @@ export type Database = {
       claim_culture_guide: { Args: { _id: string }; Returns: boolean }
       claim_location_lookup: { Args: never; Returns: boolean }
       claim_rate_refresh: { Args: never; Returns: boolean }
+      claim_reference_cell: { Args: { _cell: string }; Returns: boolean }
+      claim_reference_provider: { Args: { _id: string }; Returns: boolean }
       claim_travel_climate: {
         Args: { _key: string; _source: string }
         Returns: boolean

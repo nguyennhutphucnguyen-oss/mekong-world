@@ -50,6 +50,7 @@ function toRefs(rows: any[], kind: ReferencePlace["kind"], center?: { latitude: 
 const label = (lang: string) => `OPTIONAL { ?item rdfs:label ?l1 FILTER(lang(?l1)="${lang}") } OPTIONAL { ?item rdfs:label ?l2 FILTER(lang(?l2)="en") } BIND(COALESCE(?l1, ?l2) AS ?label)`;
 /** Reference places (Wikidata, CC0) within a radius; independent of registered businesses. No ratings exist in this source. */
 export async function nearbyReferences(lat: number, lon: number, radiusKm: number, language: string) {
+  if (radiusKm <= 10) { const { ensureReferenceCell } = await import("./reference-sync.server"); await ensureReferenceCell(lat, lon).catch(() => undefined); }
   const key = `refs:v2:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
   const v = await cached(key, 7 * 86400_000, v => { const r = z.object({ rows: referencePlaceSchema.array(), unavailable: z.array(z.string()) }).safeParse(v); return r.success ? r.data : null; }, async () => {
     const out: ReferencePlace[] = [], unavailable: string[] = [];
