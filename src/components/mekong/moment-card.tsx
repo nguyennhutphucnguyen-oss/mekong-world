@@ -24,6 +24,7 @@ import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
+import { countryFlag, countryName } from "@/lib/mekong/countries";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
@@ -81,6 +82,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   function refresh() {
     client.invalidateQueries({ queryKey: ["discovery"] });
     client.invalidateQueries({ queryKey: ["gallery"] });
+    client.invalidateQueries({ queryKey: ["forum"] });
     client.invalidateQueries({ queryKey: ["private"] });
   }
   const like = useMutation({
@@ -117,7 +119,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     action();
   }
   async function share() {
-    const url = moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
+    const url = moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
     try {
       if (navigator.share)
         await navigator.share({ title: "MEKONG WORLD", text: moment.body.slice(0, 120), url });
@@ -169,7 +171,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 ? t.hidden
                 : t.published}
           </span>
-          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
+          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
           {!photoTile && user?.id === moment.user_id && (
             <Button
               variant="ghost"
@@ -194,6 +196,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         </div>
       </header>
       <div className="moment-content">
+        {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}>{countryFlag(moment.forum_country)} {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
         <p>{moment.body}</p>
         {provenance && <div className="gallery-credit"><span className="flex items-center gap-1"><MapPin size={13}/>{[provenance.locality, provenance.province].filter(Boolean).join(" · ")}</span>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}

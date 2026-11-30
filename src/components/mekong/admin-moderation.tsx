@@ -13,7 +13,7 @@ import { MomentMedia } from "@/components/mekong/media";
 import { AdminCommunityReviews, ReviewActions } from "./admin-community-reviews";
 import { setRewardEligibility } from "@/lib/mekong/moderation.functions";
 import { readProvenance, postingRewardAllowed } from "@/lib/mekong/gallery-validation";
-export function AdminModeration({ module, galleryOnly = false }: { module: "posts" | "media" | "reports" | "places"; galleryOnly?: boolean }) {
+export function AdminModeration({ module, galleryOnly = false, forumOnly = false }: { module: "posts" | "media" | "reports" | "places"; galleryOnly?: boolean; forumOnly?: boolean }) {
   const { t, user, language } = useMekong();
   const tab = module === "media" ? "posts" : module;
   const [page, setPage] = useState(0);
@@ -29,8 +29,8 @@ export function AdminModeration({ module, galleryOnly = false }: { module: "post
   const rewardFn = useServerFn(setRewardEligibility);
   const reward = useMutation({ mutationFn: ({ id, eligible }: { id: string; eligible: boolean }) => rewardFn({ data: { id, eligible } }), onSuccess: () => client.invalidateQueries(), onError: (e) => toast.error(e.message) });
   const query = useQuery({
-    queryKey: ["private", "admin-records", user?.id, module, page, filter, galleryOnly],
-    queryFn: () => fetchRecords({ data: { page, module, filter, galleryOnly } }),
+    queryKey: ["private", "admin-records", user?.id, module, page, filter, galleryOnly, forumOnly],
+    queryFn: () => fetchRecords({ data: { page, module, filter, galleryOnly, forumOnly } }),
   });
   const mutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "published" | "hidden" }) =>
@@ -125,7 +125,7 @@ export function AdminModeration({ module, galleryOnly = false }: { module: "post
               </small>
               <p className="mt-2">{post.body}</p>
               <p className="muted-note">{post.moderation_decision} · {post.moderation_reason}</p>
-              {post.is_gallery ? <small>{readProvenance(post.photo_provenance)?.province} · {readProvenance(post.photo_provenance)?.credit} · {readProvenance(post.photo_provenance)?.license}</small> : <small>{post.business_name} · {post.rating ?? "—"}/5</small>}
+              {post.is_gallery || post.forum_country ? <small>{post.forum_country} · {readProvenance(post.photo_provenance)?.province} · {readProvenance(post.photo_provenance)?.credit} · {readProvenance(post.photo_provenance)?.license}</small> : <small>{post.business_name} · {post.rating ?? "—"}/5</small>}
               <div className="admin-media">
                 <MomentMedia
                   postId={post.id}
@@ -139,7 +139,7 @@ export function AdminModeration({ module, galleryOnly = false }: { module: "post
               {post.status === "published" && <label className="evidence-row"><input type="checkbox" checked={post.reward_eligible} disabled={reward.isPending || !postingRewardAllowed(post)} onChange={(e) => reward.mutate({ id: post.id, eligible: e.target.checked })} />{postingRewardAllowed(post) ? (language === "en" ? "Reward eligible" : "Đủ điều kiện điểm") : (language === "en" ? "Sourced photo · no posting Points" : "Ảnh nguồn ngoài · không có Điểm đăng ảnh")}</label>}
               <Button
                 size="sm"
-                disabled={mutation.isPending || post.status === "published"}
+                disabled={mutation.isPending || post.status === "published" || (!!post.forum_country && !!post.media_path && !post.forum_media_checked)}
                 onClick={() => mutation.mutate({ id: post.id, status: "published" })}
               >
                 {t.approve}
@@ -263,7 +263,7 @@ export function AdminModeration({ module, galleryOnly = false }: { module: "post
           pending={query.isFetching}
         />
       )}
-      {!galleryOnly && (module === "posts" || module === "reports") && <AdminCommunityReviews />}
+      {!galleryOnly && !forumOnly && (module === "posts" || module === "reports") && <AdminCommunityReviews />}
     </div>
   );
 }

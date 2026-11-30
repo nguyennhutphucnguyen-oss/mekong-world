@@ -22,8 +22,11 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WorldRouteImport } from './routes/world'
 import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
+import { Route as WorldCountryRouteImport } from './routes/world_.$country'
+import { Route as WorldComposeRouteImport } from './routes/world_.compose'
 import { Route as ApiPublicJobsRefreshRatesRouteImport } from './routes/api/public/jobs/refresh-rates'
 
 const IndexRoute = IndexRouteImport.update({
@@ -91,6 +94,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorldRoute = WorldRouteImport.update({
+  id: '/world',
+  path: '/world',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GalleryUploadRoute = GalleryUploadRouteImport.update({
   id: '/gallery_/upload',
   path: '/gallery/upload',
@@ -99,6 +107,16 @@ const GalleryUploadRoute = GalleryUploadRouteImport.update({
 const PlacesIdRoute = PlacesIdRouteImport.update({
   id: '/places/$id',
   path: '/places/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorldCountryRoute = WorldCountryRouteImport.update({
+  id: '/world_/$country',
+  path: '/world/$country',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorldComposeRoute = WorldComposeRouteImport.update({
+  id: '/world_/compose',
+  path: '/world/compose',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicJobsRefreshRatesRoute =
@@ -122,8 +140,11 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/world': typeof WorldRoute
   '/gallery/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
+  '/world/$country': typeof WorldCountryRoute
+  '/world/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRoutesByTo {
@@ -140,8 +161,11 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/world': typeof WorldRoute
   '/gallery/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
+  '/world/$country': typeof WorldCountryRoute
+  '/world/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRoutesById {
@@ -159,8 +183,11 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/world': typeof WorldRoute
   '/gallery_/upload': typeof GalleryUploadRoute
   '/places/$id': typeof PlacesIdRoute
+  '/world_/$country': typeof WorldCountryRoute
+  '/world_/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-rates': typeof ApiPublicJobsRefreshRatesRoute
 }
 export interface FileRouteTypes {
@@ -179,8 +206,11 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/world'
     | '/gallery/upload'
     | '/places/$id'
+    | '/world/$country'
+    | '/world/compose'
     | '/api/public/jobs/refresh-rates'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -197,8 +227,11 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/world'
     | '/gallery/upload'
     | '/places/$id'
+    | '/world/$country'
+    | '/world/compose'
     | '/api/public/jobs/refresh-rates'
   id:
     | '__root__'
@@ -215,8 +248,11 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reset-password'
     | '/terms'
+    | '/world'
     | '/gallery_/upload'
     | '/places/$id'
+    | '/world_/$country'
+    | '/world_/compose'
     | '/api/public/jobs/refresh-rates'
   fileRoutesById: FileRoutesById
 }
@@ -234,8 +270,11 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  WorldRoute: typeof WorldRoute
   GalleryUploadRoute: typeof GalleryUploadRoute
   PlacesIdRoute: typeof PlacesIdRoute
+  WorldCountryRoute: typeof WorldCountryRoute
+  WorldComposeRoute: typeof WorldComposeRoute
   ApiPublicJobsRefreshRatesRoute: typeof ApiPublicJobsRefreshRatesRoute
 }
 
@@ -332,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/world': {
+      id: '/world'
+      path: '/world'
+      fullPath: '/world'
+      preLoaderRoute: typeof WorldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gallery_/upload': {
       id: '/gallery_/upload'
       path: '/gallery/upload'
@@ -344,6 +390,20 @@ declare module '@tanstack/react-router' {
       path: '/places/$id'
       fullPath: '/places/$id'
       preLoaderRoute: typeof PlacesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/world_/$country': {
+      id: '/world_/$country'
+      path: '/world/$country'
+      fullPath: '/world/$country'
+      preLoaderRoute: typeof WorldCountryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/world_/compose': {
+      id: '/world_/compose'
+      path: '/world/compose'
+      fullPath: '/world/compose'
+      preLoaderRoute: typeof WorldComposeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/refresh-rates': {
@@ -370,8 +430,11 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  WorldRoute: WorldRoute,
   GalleryUploadRoute: GalleryUploadRoute,
   PlacesIdRoute: PlacesIdRoute,
+  WorldCountryRoute: WorldCountryRoute,
+  WorldComposeRoute: WorldComposeRoute,
   ApiPublicJobsRefreshRatesRoute: ApiPublicJobsRefreshRatesRoute,
 }
 export const routeTree = rootRouteImport

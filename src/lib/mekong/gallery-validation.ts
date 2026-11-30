@@ -22,8 +22,8 @@ export const gallerySchema = z.object({
 export function readProvenance(value: unknown) {
   const p = provenanceSchema.safeParse(value); return p.success ? p.data : null;
 }
-export function postingRewardAllowed(post: { is_gallery?: boolean; photo_provenance?: unknown }) {
-  return !post.is_gallery || readProvenance(post.photo_provenance)?.source === "original";
+export function postingRewardAllowed(post: { is_gallery?: boolean; forum_country?: string | null; photo_provenance?: unknown }) {
+  return (!post.is_gallery && !post.forum_country) || readProvenance(post.photo_provenance)?.source === "original";
 }
 export const PHOTO_FILE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export type GalleryInput = z.infer<typeof gallerySchema>;

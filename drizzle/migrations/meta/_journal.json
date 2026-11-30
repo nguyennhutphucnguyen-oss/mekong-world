@@ -127,6 +127,20 @@
       "when": 1796003744884,
       "tag": "0017_secure_mekong_photo_gallery",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796004831206,
+      "tag": "0018_secure_world_forum_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796005012836,
+      "tag": "0019_preserve_forum_safety_finalization",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,58 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireActiveAccount } from "./account-middleware";
+import { countryCodeSchema, forumSchema, FORUM_FILE_TYPES } from "./forum-validation";
+import { localityLookupSchema } from "./gallery-validation";
+import { ownsProfilePath } from "./validation";
+import { postSelect } from "./data.functions";
+export const getCountryForum = createServerFn({ method: "GET" })
+  .inputValidator(input => z.object({ country: countryCodeSchema, page: z.number().int().min(0).max(100000), post: z.uuid().optional() }).parse(input))
+  .handler(async ({ data }) => {
+    const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key) throw new Error("World Forum unavailable");
+    const { publicDatabase } = await import("./public-db.server");
+    let q = publicDatabase(url, key).from("posts").select(postSelect, { count: "exact" }).eq("forum_country", data.country).eq("status", "published").eq("is_draft", false);
+    if (data.post) q = q.eq("id", data.post);
+    const r = await q.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
+    if (r.error) throw new Error("World Forum unavailable");
+    const { signProfileMedia } = await import("./media.server");
+    return { country: data.country, posts: r.data, total: r.count ?? 0, avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+  });
+export const getEditableForumPost = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+  .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {
+    const r = await context.supabase.from("posts").select("*").eq("id", data).eq("user_id", context.userId).not("forum_country", "is", null).single();
+    if (r.error) throw new Error("Your forum post is unavailable");
+    return r.data;
+  });
+export const saveForumPost = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
+  .inputValidator(input => forumSchema.parse(input)).handler(async ({ data, context }) => {
+    const fingerprints = [];
+    for (const item of data.media) {
+      if (!ownsProfilePath(item.path, context.userId)) throw new Error("Invalid media owner");
+      const r = await context.supabase.storage.from("community-media").download(item.path);
+      const spec = r.data ? FORUM_FILE_TYPES[r.data.type] : undefined;
+      if (r.error || !r.data || !spec || spec.type !== item.type || r.data.size > 20 * 1024 * 1024) throw new Error("Use JPEG, PNG, WebP, MP4 or WebM up to 20 MB each");
+      const hash = await crypto.subtle.digest("SHA-256", await r.data.arrayBuffer());
+      fingerprints.push({ path: item.path, sha256: Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join(""), duplicate_detection: "unchecked", synthetic_detection: "unchecked" });
+    }
+    const first = data.media[0];
+    const values = { forum_country: data.country, body: data.body, language: data.language, photo_provenance: { ...data.provenance, fingerprints }, attachments: data.media,
+      media_path: first?.path ?? null, media_type: first?.type ?? null, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, forum_media_checked: false, is_draft: false };
+    const r = data.id
+      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).not("forum_country", "is", null).eq("revision", data.revision).select("id,revision").single()
+      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision").single();
+    if (r.error) throw new Error(data.id ? "Post changed or unavailable; reload before editing" : "Unable to save forum post");
+    const { moderateSubmission } = await import("./submission-moderation.server");
+    return { ...r.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
+  });
+export const detectForumCountry = createServerFn({ method: "GET" })
+  .inputValidator(input => localityLookupSchema.parse(input)).handler(async ({ data }) => {
+    try {
+      const url = new URL("https://nominatim.openstreetmap.org/reverse");
+      url.search = new URLSearchParams({ format: "jsonv2", lat: String(data.latitude), lon: String(data.longitude), zoom: "3", "accept-language": data.language }).toString();
+      const r = await fetch(url, { headers: { "User-Agent": "MEKONG WORLD consented country lookup", Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return null;
+      const p = z.object({ address: z.object({ country_code: countryCodeSchema }) }).safeParse(await r.json());
+      return p.success ? p.data.address.country_code : null;
+    } catch { return null; }
+  });

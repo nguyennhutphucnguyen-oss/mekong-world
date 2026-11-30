@@ -680,6 +680,8 @@ export type Database = {
           created_at: string
           firsthand_confirmed: boolean
           food_name: string
+          forum_country: string | null
+          forum_media_checked: boolean
           google_maps_url: string
           gps_consent: boolean
           id: string
@@ -713,6 +715,8 @@ export type Database = {
           created_at?: string
           firsthand_confirmed?: boolean
           food_name?: string
+          forum_country?: string | null
+          forum_media_checked?: boolean
           google_maps_url?: string
           gps_consent?: boolean
           id?: string
@@ -746,6 +750,8 @@ export type Database = {
           created_at?: string
           firsthand_confirmed?: boolean
           food_name?: string
+          forum_country?: string | null
+          forum_media_checked?: boolean
           google_maps_url?: string
           gps_consent?: boolean
           id?: string

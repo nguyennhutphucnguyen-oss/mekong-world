@@ -2397,3 +2397,56 @@ select {
   .gallery-tile .moment-author { flex-basis:auto; }
 }
 @media(prefers-reduced-motion:reduce) { .gallery-open .moment-media { transition:none; } }
+
+/* Global stories retain the river's editorial identity without a new navigation tab. */
+.forum-page { padding-top:32px; padding-bottom:56px; }
+.forum-heading { position:relative; border-bottom:1px solid var(--border); padding:18px 56px 36px 0; }
+.forum-heading h1 { font:500 48px/1.2 var(--font-display); overflow-wrap:anywhere; }
+.forum-heading>p:last-of-type { margin-top:16px; color:var(--muted-foreground); font-size:15px; }
+.forum-heading>svg { position:absolute; right:0; top:24px; }
+.forum-discovery { padding:28px 0; border-bottom:1px solid var(--border); }
+.forum-search { display:flex; align-items:center; gap:12px; max-width:580px; }
+.forum-search>svg { color:var(--primary); flex-shrink:0; }
+.forum-suggestion { display:flex; align-items:flex-start; gap:18px; flex-wrap:wrap; margin-top:18px; font-size:12px; }
+.forum-suggestion>details { padding:8px 0; }
+.forum-suggestion summary { cursor:pointer; color:var(--muted-foreground); }
+.forum-suggestion small { display:block; margin-top:12px; color:var(--muted-foreground); }
+.forum-suggestion .evidence-row { max-width:450px; margin:14px 0; }
+.forum-directory-heading { display:flex; align-items:center; justify-content:space-between; margin:30px 0 16px; }
+.forum-directory-heading h2 { font:500 24px var(--font-display); }
+.forum-directory-heading>span { color:var(--muted-foreground); font-size:12px; }
+.country-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0 24px; }
+.country-link { display:flex; align-items:center; gap:12px; justify-content:flex-start; height:auto; min-height:86px; border-radius:0; border-bottom:1px solid var(--border); padding:12px 4px; white-space:normal; }
+.country-flag { font-size:28px; width:42px; flex-shrink:0; }
+.country-link>span:nth-child(2) { flex:1; min-width:0; text-align:left; }
+.country-link strong { display:block; font-size:13px; font-weight:500; line-height:1.5; overflow-wrap:anywhere; }
+.country-link small { display:block; color:var(--muted-foreground); font-size:10px; margin-top:5px; }
+.country-link>svg { flex-shrink:0; color:var(--gold); }
+.forum-country-title { display:flex; align-items:center; gap:16px; overflow-wrap:anywhere; }
+.forum-country-title>span { flex-shrink:0; font-family:var(--font-sans); font-size:36px; }
+.forum-stories { columns:2; }
+.forum-stories .moment-card { break-inside:avoid; margin:0 0 24px; box-shadow:none; }
+.forum-stories .moment-header { flex-wrap:wrap; gap:10px; }
+.forum-stories .moment-header>.flex { flex-wrap:wrap; }
+.forum-stories .moment-actions { flex-wrap:wrap; }
+.forum-stories .moment-content p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.forum-post-country { display:inline-flex; gap:6px; font-size:11px; color:var(--primary); margin-bottom:12px; }
+.forum-upload-media { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.forum-upload-media figure { position:relative; min-width:0; }
+.forum-upload-media img,.forum-upload-media video,.forum-upload-media .moment-media { width:100%; max-height:280px; object-fit:contain; background:var(--muted); }
+.forum-upload-media figure>button { position:absolute; right:4px; top:4px; background:var(--card); }
+.home-world-link { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:32px 0 44px; border-top:1px solid var(--border); }
+.home-world-link h2 { font:500 24px/1.4 var(--font-display); }
+@media(max-width:1000px) { .country-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .forum-heading { padding-right:0; }
+  .forum-heading h1 { font-size:32px; }
+  .forum-heading>svg { display:none; }
+  .country-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+  .country-link { gap:8px; min-height:92px; }
+  .country-link>svg { display:none; }
+  .country-flag { width:32px; font-size:23px; }
+  .forum-stories { columns:1; }
+  .forum-country-title>span { font-size:28px; }
+  .home-world-link { flex-direction:column; align-items:flex-start; }
+}

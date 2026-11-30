@@ -52,3 +52,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Secure attributed uploads, consented/correctable location and existing AI moderation.
 - [x] Enforce no external-photo posting Points; prepare Task 08/12 hooks without activating them.
 - [x] Focused rules/security tests and signed-in/mobile verification; no publication.
+
+## Task 07 — World Forum
+- [ ] ISO country/territory catalog, localized public forums and discreet homepage access.
+- [ ] Secure original/attributed stories and media; reuse moderation and social actions, exclude sourced posting Points.
+- [ ] Consent-based country suggestions and future Flow references without copied media.
+- [ ] Focused functional/security tests, desktop/mobile verification and limitations; no publication.

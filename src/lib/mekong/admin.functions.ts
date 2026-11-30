@@ -90,6 +90,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
         module: z.enum(["posts", "media", "reports", "places"]),
         filter: z.enum(["all", "pending", "published", "hidden", "open", "resolved"]),
         galleryOnly: z.boolean().optional(),
+        forumOnly: z.boolean().optional(),
       })
       .parse(input),
   )
@@ -124,6 +125,7 @@ export const getAdminRecords = createServerFn({ method: "POST" })
       .select("*,profiles!posts_user_id_fkey(username)", { count: "exact" }).eq("is_draft", false);
     if (data.module === "media") query = query.not("media_path", "is", null);
     if (data.galleryOnly) query = query.eq("is_gallery", true);
+    if (data.forumOnly) query = query.not("forum_country", "is", null);
     if (["pending", "published", "hidden"].includes(data.filter))
       query = query.eq("status", data.filter);
     const result = await query

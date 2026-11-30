@@ -377,6 +377,7 @@ function Admin() {
             )}
             {module === "users" && <AdminUsers founder={data.isFounder} />}
             {module === "beauty" && <><Button asChild variant="outline" className="mb-5"><Link to="/gallery">{en ? "Open Mekong Beauty" : "Mở Vẻ đẹp Mekong"} →</Link></Button><AdminModeration module="posts" galleryOnly/></>}
+            {module === "forum" && <><Button asChild variant="outline" className="mb-5"><Link to="/world">{en ? "Open World Forum" : "Mở Diễn đàn thế giới"} →</Link></Button><AdminModeration module="posts" forumOnly/></>}
             {(module === "posts" || module === "media" || module === "reports") && (
               <AdminModeration key={module} module={module} />
             )}

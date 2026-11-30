@@ -41,6 +41,7 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       .from("posts")
       .select(postSelect)
       .eq("status", "published")
+      .is("forum_country", null)
       .order("created_at", { ascending: false })
       .limit(30),
     db.from("place_categories").select("*").order("sort_order").order("name").limit(200),

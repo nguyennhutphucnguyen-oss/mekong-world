@@ -1,0 +1,23 @@
+import { describe, it, expect } from "vitest";
+import { COUNTRY_CODES, searchCountries, countryFromProfile, countryName, countryFlag } from "@/lib/mekong/countries";
+import { forumSchema, countryCodeSchema, forumMediaPublishable, forumFlowReference } from "@/lib/mekong/forum-validation";
+import { localityLookupSchema, postingRewardAllowed } from "@/lib/mekong/gallery-validation";
+import { passportSummary } from "@/lib/mekong/validation";
+const original = { source: "original", rights_confirmed: true, credit: "", source_url: "", license: "", province: "Canada", locality: "Montreal" };
+const external = { ...original, source: "external", credit: "Creator", source_url: "https://example.org/original", license: "CC BY 4.0" };
+const story = { id: null, revision: 0, country: "CA", body: "A story from everyday life.", language: "en", provenance: original, media: [] };
+describe("World Forum rules", () => {
+  it("uses all 249 ISO countries and territories without a user-assigned code", () => { expect(COUNTRY_CODES).toHaveLength(249); expect(COUNTRY_CODES).toContain("HK"); expect(COUNTRY_CODES).toContain("AX"); expect(COUNTRY_CODES).not.toContain("XK"); expect(countryCodeSchema.safeParse("ZZ").success).toBe(false); });
+  it("searches localized names and ISO codes", () => { expect(searchCountries("Việt Nam", "vi")).toContain("VN"); expect(searchCountries("Canada", "vi")).toContain("CA"); expect(searchCountries("hk", "en")).toEqual(["HK"]); });
+  it("suggests from a profile only when a real country matches", () => { expect(countryFromProfile("Việt Nam")).toBe("VN"); expect(countryFromProfile("CAN")).toBe("CA"); expect(countryFromProfile("Unknown")).toBeNull(); expect(countryFlag("CA")).toBe("🇨🇦"); expect(countryName("VN", "vi")).toBe("Việt Nam"); });
+  it("requires explicit consent for location lookup", () => expect(localityLookupSchema.safeParse({ latitude: 45.5, longitude: -73.5, consent: false, language: "en" }).success).toBe(false));
+  it("supports authentic short stories, photos and videos without reviews", () => { expect(forumSchema.safeParse(story).success).toBe(true); expect(forumSchema.safeParse({ ...story, body: "", media: [{ path: "owner/a.mp4", type: "video", caption: "Local life" }] }).success).toBe(true); expect(forumSchema.safeParse({ ...story, body: "" }).success).toBe(false); });
+  it("requires attribution for legally sourced media", () => { expect(forumSchema.safeParse({ ...story, provenance: external }).success).toBe(true); expect(forumSchema.safeParse({ ...story, provenance: { ...external, credit: "" } }).success).toBe(false); });
+  it("requires a secure source and license", () => { expect(forumSchema.safeParse({ ...story, provenance: { ...external, source_url: "http://example.org" } }).success).toBe(false); expect(forumSchema.safeParse({ ...story, provenance: { ...external, license: "" } }).success).toBe(false); });
+  it("requires rights confirmation", () => expect(forumSchema.safeParse({ ...story, provenance: { ...original, rights_confirmed: false } }).success).toBe(false));
+  it("keeps unchecked photos and all videos unpublished", () => { expect(forumMediaPublishable([{ type: "image" }], false)).toBe(false); expect(forumMediaPublishable([{ type: "image" }], true)).toBe(true); expect(forumMediaPublishable([{ type: "video" }], true)).toBe(false); });
+  it("never grants posting Points to sourced forum posts", () => { expect(postingRewardAllowed({ forum_country: "CA", photo_provenance: external })).toBe(false); expect(passportSummary([{ status: "published", reward_eligible: true, place_id: null, forum_country: "CA", photo_provenance: external }]).points).toBe(0); });
+  it("keeps original-post rewards separate from publication", () => { expect(passportSummary([{ status: "published", reward_eligible: false, place_id: null, forum_country: "CA", photo_provenance: original }]).points).toBe(0); expect(passportSummary([{ status: "pending", reward_eligible: true, place_id: null, forum_country: "CA", photo_provenance: original }]).points).toBe(0); });
+  it("imposes no daily Point cap", () => { const posts = Array.from({ length: 100 }, () => ({ status: "published", reward_eligible: true, place_id: null, forum_country: "CA", photo_provenance: original })); expect(passportSummary(posts).points).toBe(1000); });
+  it("prepares Flow references without copying media or exposing pending posts", () => { const p = { id: "post", forum_country: "CA", status: "published", forum_media_checked: true, attachments: [{ path: "owner/a.jpg", type: "image" }] }; expect(forumFlowReference(p)).toEqual({ postId: "post", country: "CA", attachments: p.attachments }); expect(forumFlowReference({ ...p, status: "pending" })).toBeNull(); });
+});

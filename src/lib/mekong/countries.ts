@@ -1,0 +1,22 @@
+import codes from "i18n-iso-countries/codes.json";
+import en from "i18n-iso-countries/langs/en.json";
+import vi from "i18n-iso-countries/langs/vi.json";
+// Import the maintained data directly: no CommonJS JSON loader in browser/Worker bundles.
+const localized: Record<string, Record<string, string | string[]>> = { en: en.countries, vi: vi.countries };
+// XK is a user-assigned code, not an ISO 3166-1 entry.
+export const COUNTRY_CODES = codes.flatMap(row => row[0] && row[0] !== "XK" ? [row[0]] : []).sort();
+function names(code: string, language: string): string[] { const value = localized[language]?.[code] ?? localized["en"]?.[code]; return typeof value === "string" ? [value] : value ?? [code]; }
+export function countryName(code: string, language = "en") { return names(code, language)[0] ?? code; }
+export function countryFlag(code: string) { return COUNTRY_CODES.includes(code) ? String.fromCodePoint(...Array.from(code, c => 127397 + c.charCodeAt(0))) : ""; }
+const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+export function countryFromProfile(value: string) {
+  const upper = value.trim().toUpperCase();
+  if (COUNTRY_CODES.includes(upper)) return upper;
+  const iso = codes.find(row => row[1] === upper || row[2] === upper)?.[0];
+  if (iso && COUNTRY_CODES.includes(iso)) return iso;
+  return COUNTRY_CODES.find(c => [...names(c, "en"), ...names(c, "vi")].some(n => normalize(n) === normalize(value))) ?? null;
+}
+export function searchCountries(search: string, language: string) {
+  const q = normalize(search);
+  return COUNTRY_CODES.filter(c => [c, ...names(c, language), ...names(c, "en")].some(n => normalize(n).includes(q))).sort((a,b) => countryName(a, language).localeCompare(countryName(b, language), language));
+}

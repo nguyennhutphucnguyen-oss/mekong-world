@@ -69,7 +69,7 @@ export const adminModules = [
     vi: "Diễn đàn thế giới",
     group: "community",
     icon: Globe2,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "banners",

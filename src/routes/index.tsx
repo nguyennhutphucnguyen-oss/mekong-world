@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 function Home() {
-  const { t } = useMekong();
+  const { t, language } = useMekong();
   const { data } = useSuspenseQuery(discoveryQuery);
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -132,6 +132,7 @@ function Home() {
           </section>
           <PassportBand />
         </div>
+        <section className="home-world-link"><div><p className="section-eyebrow">{language === "en" ? "BEYOND THE RIVER" : "VƯƠN XA TỪ DÒNG SÔNG"}</p><h2>MEKONG <span className="text-lotus">❤️</span> WORLD</h2></div><Button asChild variant="outline"><Link to="/world">{language === "en" ? "World Forum" : "Diễn đàn thế giới"}<ArrowRight/></Link></Button></section>
       </div>
     </div>
   );
