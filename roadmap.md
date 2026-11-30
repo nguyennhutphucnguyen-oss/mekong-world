@@ -167,5 +167,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Isolated real upload/post/edit/privacy/delete/reward/access exploitation and elapsed cover timer: not executed; needs dedicated isolated fixtures and completion.
 - [ ] Early perceptual upload rejection, stronger collusion safeguards and upload appeal/release controls: implementation incomplete.
 - [ ] Purpose-bound device step-up/physical tests, full reviewed localization/legal review: not implemented or needs external review.
-- [ ] Deep rescan: requested after saved changes; findings remain active pending verification.
+- [ ] Deep rescan completed: self-comment review remains unresolved; founder self-claim review and five-minute media-link expiry warnings need separate follow-up; public policy history is intentional.
 - [ ] Deferred Pi-only auth/Development URL, Firebase/music/routing, genuine travel data, unfinished admin modules and backups/restore: external configuration/evidence required; no Task 17C/publication.
+
+## Additional Task 17B.2 — premium continent cards
+- [x] Full-width stacked licensed photo cards with localized names, actual territory counts and clickable country lists.
+- [x] Preserve flags/search/rankings/navigation; verify 320/393/768/1280 layouts, images, expansion and country navigation; no publication.

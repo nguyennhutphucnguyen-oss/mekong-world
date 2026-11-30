@@ -18,3 +18,10 @@ export function sortedCountries(codes: string[], rows: CountryPhotoCount[], lang
   return [...codes].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || countryName(a, language).localeCompare(countryName(b, language), language));
 }
 export function topPhotoCountries(rows: CountryPhotoCount[], language: string) { return sortedCountries(rows.filter(r => COUNTRY_CODES.includes(r.country_code) && Number(r.photo_count) > 0).map(r => r.country_code), rows, language).slice(0, 5); }
+const CONTINENT_REGION_CODES: Record<Continent, string> = { Asia:"142", Africa:"002", Europe:"150", "North America":"003", "South America":"005", Oceania:"009", Antarctica:"AQ" };
+export function continentName(continent: Continent, language: string) {
+  if (language === "vi") return CONTINENT_NAMES[continent];
+  if (language === "en") return continent;
+  try { return new Intl.DisplayNames([language], { type:"region" }).of(CONTINENT_REGION_CODES[continent]) ?? continent; }
+  catch { return continent; }
+}

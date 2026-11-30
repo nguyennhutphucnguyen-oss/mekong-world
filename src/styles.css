@@ -2769,10 +2769,36 @@ select {
 .world-top-list small { color:var(--muted-foreground); }
 .world-top-list strong { font-size:13px; }
 .world-top-list a>span:last-child { font-size:11px; color:var(--muted-foreground); }
-.world-continent { border-bottom:1px solid var(--border); padding-block:21px; }
-.world-continent summary { display:flex; align-items:center; justify-content:space-between; cursor:pointer; gap:12px; color:var(--primary); }
-.world-continent summary strong { font-family:var(--font-display); font-weight:500; font-size:23px; }
-.world-continent summary span { font-size:12px; color:var(--muted-foreground); }
-.world-continent[open] summary { margin-bottom:20px; }
+:root, .dark {
+  --continent-photo-foreground: oklch(1 0 0);
+  --continent-photo-scrim: oklch(0.12 0.01 160 / 66%);
+  --continent-photo-overlay: linear-gradient(180deg, var(--continent-photo-scrim), transparent 64%);
+}
+.world-continents { display:flex; flex-direction:column; gap:14px; }
+.world-continent { min-width:0; }
+.world-continent-card { position:relative; isolation:isolate; display:block; width:100%; aspect-ratio:3 / 1; max-height:360px; overflow:hidden; border-radius:8px; cursor:pointer; list-style:none; background:var(--muted); color:var(--continent-photo-foreground); }
+.world-continent-card::-webkit-details-marker { display:none; }
+.world-continent-card::after { content:""; position:absolute; inset:0; z-index:1; background:var(--continent-photo-overlay); pointer-events:none; }
+.world-continent-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 350ms ease; }
+.world-continent-title { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-start; gap:20px; padding:26px 30px; }
+.world-continent-title strong { font-family:var(--font-display); font-size:32px; line-height:1.15; font-weight:500; min-width:0; overflow-wrap:anywhere; letter-spacing:0; }
+.world-continent-title span { font-size:17px; font-weight:500; line-height:1.5; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.world-continent-card:focus-visible { outline:3px solid var(--ring); outline-offset:4px; }
+.world-continent-content { padding:16px 0 4px; }
 .world-continent .country-grid { margin-top:0; }
-@media(max-width:760px) { .simple-create-page { padding-block:26px; }.simple-create-page h1 { font-size:28px; margin-bottom:23px; }.simple-media-picker { height:190px; }.simple-media-preview>img,.simple-media-preview>video { height:290px; }.simple-community-links { gap:16px; font-size:11px; }.simple-create-fields { gap:16px; }.beauty-view-tabs a { font-size:11px; padding-inline:9px; }.world-top-list { display:flex; overflow-x:auto; gap:10px; }.world-top-list a { flex:0 0 130px; }.world-continent summary strong { font-size:21px; } }
+.world-continent-credit { font-size:11px; color:var(--muted-foreground); margin-top:10px; }
+.world-continent-credit summary { cursor:pointer; }
+.world-continent-credit p { margin-top:6px; line-height:1.7; }
+@media(hover:hover) { .world-continent-card:hover .world-continent-image { transform:scale(1.025); } }
+@media(max-width:760px) {
+  .world-continents { gap:12px; }
+  .world-continent-card { aspect-ratio:16 / 9; }
+  .world-continent-title { padding:18px 20px; gap:14px; }
+  .world-continent-title strong { font-size:26px; }
+  .world-continent-title span { font-size:14px; }
+}
+@media(max-width:359px) { .world-continent-title { padding:16px; }.world-continent-title strong { font-size:24px; } }
+@media(prefers-reduced-motion:reduce) { .world-continent-image { transition:none; }.world-continent-card:hover .world-continent-image { transform:none; } }
+@media(max-width:760px) { .simple-create-page { padding-block:26px; }.simple-create-page h1 { font-size:28px; margin-bottom:23px; }.simple-media-picker { height:190px; }.simple-media-preview>img,.simple-media-preview>video { height:290px; }.simple-community-links { gap:16px; font-size:11px; }.simple-create-fields { gap:16px; }.beauty-view-tabs a { font-size:11px; padding-inline:9px; }.world-top-list { display:flex; overflow-x:auto; gap:10px; }.world-top-list a { flex:0 0 130px; } }
+
+@media(min-width:761px) and (max-width:900px) { body:has(.world-continents) .header-tools .signin-button { display:none; } }
