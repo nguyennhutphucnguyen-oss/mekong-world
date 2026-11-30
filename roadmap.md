@@ -97,3 +97,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] 162 regression tests, founder/member trip persistence, founder source update, guest GPS/fallback and mobile checks; no Home redesign, payments, publication or Task 12C.
 - [ ] Real destination/verified-owner insight and Culture Guide end-to-end checks: no genuine published places, verified businesses or culture/care evidence currently exists; rollback integration is blocked by the managed test connection's limited privileges.
 - [ ] Successful free nearby facility lookup: provider returned HTTP 406; guest external directions/search fallback works, no hotline invented.
+
+## Task 12C — Weather & Smart Alert
+- [ ] Shared real global forecasts, destination/GPS separation and adaptive weather states.
+- [ ] Verified daily safety sources, expiring geographic/trip targeting and route warnings.
+- [ ] Atomic daily consolidated push limits and private notification preferences/history.
+- [ ] Founder source/status/cost controls, focused tests and actual integration report; no Home redesign or publication.
