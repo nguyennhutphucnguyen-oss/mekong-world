@@ -1,0 +1,27 @@
+# Task 15A — Adaptive Home & Navigation
+
+## Delivered
+- Minimal green-and-white Home with photo-led MEKONG WORLD branding and “From Mekong to the World”. Removed the shortcut grid, large promotional buttons, duplicate Explore content and Passport promotion.
+- Exactly five shared navigation destinations: Home, Flow, Create, Translate and Profile. Existing Explore, feedback, Beauty, World Forum and journey pages remain accessible contextually; no data, rewards, permissions or moderation rules changed.
+- Country → city → locality selection across the existing 249-country catalog, searchable country suggestions, direct place searches and an easy Near me return. Browsing area is validated URL state; current GPS remains transient and separate, expires after two hours and can be forgotten. No automatic GPS request or continuous tracking.
+- Real licensed landmark photos for Vietnam (Ha Long Bay), France (Eiffel Tower/Paris), Cambodia (Angkor Wat) and Singapore. Source titles, original URLs, authors, license evidence, checked date and resize/crop disclosure are stored in `home-landmarks.ts` and exposed through photo credits. Photos are historical landmarks, not current-condition evidence. CC BY-SA 4.0 applies to the VN/KH/SG photographs; CC BY 2.0 applies to the Paris photograph, not to unrelated application source.
+- Existing shared MET Norway forecasts drive optional sunshine/cloud/rain/snow and local day/night appearance. Stale/unavailable forecasts do not drive effects. Source issuance/retrieval timestamps and attribution are available; forecast detail links reuse Weather. Reduced-motion preference disables weather animation.
+- Exact Vietnamese search placeholder: “Tìm quốc gia bạn muốn chill ….”
+- Restaurants, cafés and attractions appear immediately below search with genuinely published, non-demo places only, existing evidence-backed ratings, actual nearby distances, and closed/out-of-season exclusions. Null ratings stay null. Other categories, festivals, weather/seasons, Travel Care and My Trip are contextual. Source-backed Culture Guide content is filtered to the browsing/current area and remains collapsed without repeated prompts.
+- Home alerts appear only when existing safety targeting matches actual GPS or server-authorized planned destinations/routes. Merely browsing a country does not turn its advisories into an affected-customer Home warning. Existing expiry, deduplication and private trip boundaries are reused; push stays disabled.
+
+## Actual verification
+- Full regression suite: **259 tests passed across 28 files**, including 15 new Home geography/evidence tests. Focused discovery/weather/failure suite: 65 passed. Final Home/routing rerun: 16 passed.
+- Preview build: OK after final code changes; no browser page errors observed.
+- Guest mobile browser: 393×852 and 320×740, plus 1440×1000 desktop, without horizontal overflow. Five tabs reach their existing pages.
+- Real consented GPS in Sa Dec returned the genuine location and a MET Norway forecast; France/Paris switched to a different genuine forecast and corresponding image. Near me restored the original GPS. GPS survived navigation to Explore and back without another request.
+- Country/city/locality selection (France → Paris → Montmartre) and direct Louvre search preserved the selected area. Forget GPS returned to the consent state. Denied GPS did not produce invented nearby listings.
+- Exact Vietnamese placeholder, effects-off state, unsupported Antarctic photo fallback and all four downloaded photo assets verified. No weather fixture or fabricated listing was inserted.
+- Tests cover 25-km nearby recommendations, 50-km warning boundaries, expiry/deduplication, selection versus GPS, reliable/null ratings, seasonality, closed businesses, demo exclusion and cross-country geocode rejection.
+- Every content page retained its own metadata; Home has a new app-specific title/description. CDN asset pointers are relative, so no fabricated absolute social image URL is supplied.
+
+## Limits and costs
+- Photo coverage is **four countries**, not all 249. Missing countries show photo unavailable; no unrelated image is presented as their landmark. Before any location is selected, the Vietnam photo is explicitly labeled inspiration. A known GPS point with an unavailable country lookup does not get a guessed country photo.
+- There are no matching genuine published recommendations in the exercised areas, so their honest empty state was verified; populated cards and real affected-trip Home notices could not be verified end-to-end. Existing security/geographic rules remain covered by automated tests. This task did not change authenticated writes or database permissions.
+- Worldwide inventory, geocoder availability, local festival/culture completeness and live road routing remain limited by existing providers/source records. Country-only weather uses the provider-returned representative country coordinates, not an invented user position or uniform country-wide weather.
+- No paid API, AI inference, music service, payment, publication or Task 15B work. Wikimedia photos and existing commercially permitted weather/location sources add no provider subscription charge. Existing Cloud compute/cache/storage/bandwidth consumption was not measured.

@@ -123,3 +123,11 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] 244 tests, real safe/scam speech checks, founder video publication/edit, guest/mobile playback/privacy and cleanup; costs/limitations documented, no publication or Task 15.
 - [x] Applied approved licenses/sync/edit/redistribution evidence and eight moods; no tracks fabricated.
 - [ ] Activate/playback-test licensed music and real Beauty feature/Mystery: no verified tracks or approved Beauty photos supplied; music remains disabled and integration checks remain unverified.
+
+## Task 15A — Adaptive Home & Navigation
+- [x] Simplify Home and activate exactly Home, Flow, Create, Translate and Profile tabs.
+- [x] Real licensed country imagery, optional real-weather appearance and separate GPS/destination discovery.
+- [x] Genuine nearby recommendations, contextual exploration and relevant-only safety alerts.
+- [x] 259 passing tests, mobile/geographic switching and privacy verification; no publication or Task 15B.
+- [ ] Additional licensed landmark coverage: verified collection covers VN, FR, KH and SG only; other countries display an honest photo-unavailable state.
+- [ ] Populated recommendation and planned-route Home UI verification: no genuine matching published places or affected planned routes available; targeting is covered by regression tests.

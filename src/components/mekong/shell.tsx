@@ -2,9 +2,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Flower2,
   House,
-  Compass,
+  Play,
   Plus,
-  Users,
+  Languages,
   UserRound,
   Globe,
   ArrowUpRight,
@@ -14,16 +14,19 @@ import { Button } from "@/components/ui/button";
 import { useMekong } from "./context";
 import { LanguagePicker } from "./language-picker";
 import { navigationWords } from "@/lib/mekong/languages";
+import { HOME_TABS } from "@/lib/mekong/home-discovery";
 const nav = [
-  { to: "/", key: "home", icon: House },
-  { to: "/explore", key: "explore", icon: Compass },
-  { to: "/create", key: "create", icon: Plus },
-  { to: "/community", key: "community", icon: Users },
-  { to: "/profile", key: "profile", icon: UserRound },
+  { to: HOME_TABS[0], key: "home", icon: House },
+  { to: HOME_TABS[1], key: "flow", icon: Play },
+  { to: HOME_TABS[2], key: "create", icon: Plus },
+  { to: HOME_TABS[3], key: "translate", icon: Languages },
+  { to: HOME_TABS[4], key: "profile", icon: UserRound },
 ] as const;
 export function Header() {
   const { t, preferredLanguage, setPreferredLanguage, user } = useMekong();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const label = (key: typeof nav[number]["key"]) => key === "flow" ? "Flow" : key === "translate" ? navigationWords(preferredLanguage).translate : key === "create" && preferredLanguage === "en" ? "Create" : t[key];
+  const active = (to: typeof HOME_TABS[number]) => path === to || (to !== "/" && path.startsWith(`${to}/`));
   return (
     <>
       <header className="site-header">
@@ -34,15 +37,15 @@ export function Header() {
             </span>
             <span>
               MEKONG <strong>WORLD</strong>
-              <small>{t.tagline}</small>
+              <small>From Mekong to the World</small>
             </span>
           </Link>
           <nav className="desktop-nav" aria-label="Main navigation">
             {nav.map(({ to, key, icon: Icon }) => (
-              <Button asChild variant="ghost" key={to} className={path === to ? "nav-active" : ""}>
-                <Link to={to}>
+              <Button asChild variant="ghost" key={to} className={active(to) ? "nav-active" : ""}>
+                <Link to={to} aria-current={active(to) ? "page" : undefined}>
                   <Icon />
-                  {t[key]}
+                  {label(key)}
                 </Link>
               </Button>
             ))}
@@ -60,10 +63,10 @@ export function Header() {
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {nav.map(({ to, key, icon: Icon }) => (
-          <Button asChild variant="ghost" key={to} className={path === to ? "nav-active" : ""}>
-            <Link to={to}>
+          <Button asChild variant="ghost" key={to} className={`${active(to) ? "nav-active" : ""} ${key === "create" ? "nav-create" : ""}`}>
+            <Link to={to} aria-current={active(to) ? "page" : undefined}>
               <Icon />
-              <span>{t[key]}</span>
+              <span>{label(key)}</span>
             </Link>
           </Button>
         ))}

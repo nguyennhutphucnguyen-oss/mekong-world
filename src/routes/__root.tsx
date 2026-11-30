@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { MekongProvider } from "@/components/mekong/context";
+import { DiscoveryLocationProvider } from "@/components/mekong/discovery-location";
 import { Header, Footer } from "@/components/mekong/shell";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -137,12 +138,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MekongProvider>
+        <DiscoveryLocationProvider>
         <Header />
         <main>
           <Outlet />
         </main>
         <Footer />
         <Toaster />
+        </DiscoveryLocationProvider>
       </MekongProvider>
     </QueryClientProvider>
   );
