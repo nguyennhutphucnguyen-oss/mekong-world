@@ -65,3 +65,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Evidence-based trust indicators, founder review/appeals/audit and actual usage monitoring.
 - [x] Verify photo functional/security paths and document actual capabilities, video blockers and costs; no publication.
 - [ ] Trusted server-side video keyframe/audio analysis and approved video publication: blocked by absent trusted video decoder/inspection pipeline; fingerprints only, videos remain private.
+
+## Task 09 — Passport and member identity
+- [ ] Durable lifetime/redeemable Points, configurable ranks and synchronized frames.
+- [ ] Verified-visit stamps, private progress/history and preserved saved/media/feedback views.
+- [ ] Founder-configured founding badges with eligibility and audited awards.
+- [ ] Focused functional/security tests and signed-in desktop/mobile verification; no payouts or publication.
