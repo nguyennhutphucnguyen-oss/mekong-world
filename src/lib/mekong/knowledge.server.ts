@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { countryName } from "./countries";
 import { licensed } from "./local-landmarks.server";
+import { meters, normName } from "./reference-sync.server";
 import { countryGuideSchema, excerpt, referencePlaceSchema, SECTION_SOURCES, splitExtract, type CountryGuide, type ReferencePlace, type TextBlock } from "./knowledge";
 const UA = "MEKONG-WORLD/1.0 (nguyennhutphucnguyen@gmail.com)";
 const memo = new Map<string, { at: number; value: unknown }>();
 async function getJson(url: string) {
-  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/sparql-results+json, application/json" }, signal: AbortSignal.timeout(12000), redirect: "manual" });
+  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/sparql-results+json, application/json" }, signal: AbortSignal.timeout(20000), redirect: "manual" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json() as Promise<any>;
 }
@@ -13,7 +14,7 @@ async function getJson(url: string) {
 async function sparql(q: string): Promise<any[]> {
   const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`;
   try { return (await getJson(url)).results?.bindings ?? []; }
-  catch (e) { if (!(e instanceof Error) || !/429|5\d\d/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); return (await getJson(url)).results?.bindings ?? []; }
+  catch (e) { if (!(e instanceof Error) || !/429|5\d\d|timed out|timeout|abort/i.test(e.message + e.name)) throw e; await new Promise(r => setTimeout(r, 1500)); return (await getJson(url)).results?.bindings ?? []; }
 }
 const qid = (uri: string) => uri.split("/").pop() ?? "";
 // Partial results (a provider failed) expire after an hour so missing sources are retried.
@@ -51,15 +52,27 @@ const label = (lang: string) => `OPTIONAL { ?item rdfs:label ?l1 FILTER(lang(?l1
 /** Reference places (Wikidata, CC0) within a radius; independent of registered businesses. No ratings exist in this source. */
 export async function nearbyReferences(lat: number, lon: number, radiusKm: number, language: string) {
   if (radiusKm <= 10) { const { ensureReferenceCell } = await import("./reference-sync.server"); await ensureReferenceCell(lat, lon).catch(() => undefined); }
-  const key = `refs:v2:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
+  const key = `refs:v3:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
   const v = await cached(key, 7 * 86400_000, v => { const r = z.object({ rows: referencePlaceSchema.array(), unavailable: z.array(z.string()) }).safeParse(v); return r.success ? r.data : null; }, async () => {
     const out: ReferencePlace[] = [], unavailable: string[] = [];
     for (const kind of ["restaurant", "cafe", "hotel", "attraction", "museum", "nature"] as const) {
       const q = `SELECT ?item ?label ?loc ?dist ?img WHERE { { SELECT ?item ?loc ?dist ?links WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${radiusKm}" . bd:serviceParam wikibase:distance ?dist . } VALUES ?t { ${KIND_TYPES[kind].map(t => `wd:${t}`).join(" ")} } ?item wdt:P31 ?t ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } FILTER NOT EXISTS { ?item wdt:P5817 wd:Q56556915 } } ORDER BY DESC(?links) ?dist LIMIT 12 } OPTIONAL { ?item wdt:P18 ?img } ${label(language)} }`;
       out.push(...toRefs(await sparql(q).catch(() => { unavailable.push(kind); return []; }), kind));
     }
-    if (unavailable.length === 6) throw new Error("Wikidata unavailable");
-    return { rows: out.filter((r, i, a) => a.findIndex(x => x.id === r.id) === i), unavailable };
+    const { osmNearby } = await import("./reference-sync.server");
+    const osm = await osmNearby(lat, lon, radiusKm * 1000, language).catch((e) => { console.error("OpenStreetMap unavailable", e instanceof Error ? e.message : e); unavailable.push("OpenStreetMap"); return []; });
+    if (unavailable.length === 7) throw new Error("Reference sources unavailable");
+    // Previously verified, source-linked rows (Wikidata/OSM) survive provider outages.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const dl = radiusKm / 111, dn = dl / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+    const saved = await supabaseAdmin.from("reference_places").select("id,name,name_en,kind,latitude,longitude,source_url,wikidata").eq("active", true).is("canonical_ref", null).gte("latitude", lat - dl).lte("latitude", lat + dl).gte("longitude", lon - dn).lte("longitude", lon + dn).limit(200);
+    for (const p of saved.data ?? []) {
+      const id = p.id.startsWith("wd:") ? p.id.slice(3) : p.id, kind = referencePlaceSchema.shape.kind.safeParse(p.kind);
+      const d = meters({ latitude: lat, longitude: lon }, p);
+      if (d <= radiusKm * 1000 && !out.some(o => o.id === id || o.id === p.wikidata)) out.push({ id, name: language === "en" && p.name_en ? p.name_en : p.name, kind: kind.success ? kind.data : "attraction", latitude: p.latitude, longitude: p.longitude, distance_km: Math.round(d / 100) / 10, image: null, source_url: p.source_url });
+    }
+    const wd = out.filter((r, i, a) => a.findIndex(x => x.id === r.id) === i);
+    return { rows: [...wd.map(w => ({ ...w, wikidata: "" })), ...osm.filter(o => !wd.some(w => (o.wikidata && o.wikidata === w.id) || (normName(o.name) === normName(w.name) && meters(o, w) <= 75)))].map(({ wikidata: _w, ...r }) => r), unavailable };
   });
   return v.rows;
 }
@@ -68,7 +81,7 @@ function blocks(map: Map<string, string>, headings: string[], source: TextBlock[
 }
 /** Country guide from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA 4.0) and Commons (per-file licence). */
 export async function countryGuide(code: string): Promise<CountryGuide> {
-  return cached(`guide:v1:${code}`, 7 * 86400_000, v => { const r = countryGuideSchema.safeParse(v); return r.success ? r.data : null; }, async () => {
+  return cached(`guide:v2:${code}`, 7 * 86400_000, v => { const r = countryGuideSchema.safeParse(v); return r.success ? r.data : null; }, async () => {
     const unavailable: string[] = [];
     const [fact] = await sparql(`SELECT ?item ?capitalLabel ?pop ?area ?call ?driveLabel ?wp ?wv (GROUP_CONCAT(DISTINCT ?cur;separator="|") AS ?curs) (GROUP_CONCAT(DISTINCT ?langLabel;separator="|") AS ?langs) WHERE { ?item wdt:P297 "${code}" ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } OPTIONAL { ?item wdt:P36 ?capital } OPTIONAL { ?item wdt:P1082 ?pop } OPTIONAL { ?item wdt:P2046 ?area } OPTIONAL { ?item wdt:P474 ?call } OPTIONAL { ?item wdt:P1622 ?drive } OPTIONAL { ?item wdt:P38/wdt:P498 ?cur } OPTIONAL { ?item wdt:P37 ?lang . ?lang rdfs:label ?langLabel FILTER(lang(?langLabel)="en") } OPTIONAL { ?wp schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?wv schema:about ?item ; schema:isPartOf <https://en.wikivoyage.org/> } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?item ?capitalLabel ?pop ?area ?call ?driveLabel ?wp ?wv ?links ORDER BY DESC(?links) LIMIT 1`).catch(() => []);
     const item = fact ? qid(fact.item.value) : null;
@@ -87,10 +100,10 @@ export async function countryGuide(code: string): Promise<CountryGuide> {
     const heritage = item ? await sparql(`SELECT ?item ?label ?loc ?img ?links WHERE { ?item wdt:P1435 wd:Q9259 ; wdt:P17 wd:${item} ; wikibase:sitelinks ?links . OPTIONAL { ?item wdt:P625 ?loc } OPTIONAL { ?item wdt:P18 ?img } ${label("en")} } ORDER BY DESC(?links) LIMIT 30`).catch(() => { unavailable.push("UNESCO via Wikidata"); return []; }) : [];
     const picked: { id: string; kind: ReferencePlace["kind"] }[] = [];
     if (item) for (const [kind, type] of [["nature", "Q46169"], ["museum", "Q33506"], ["attraction", "Q570116"]] as const) {
-      const rows = await sparql(`SELECT ?item WHERE { ?item wdt:P31 wd:${type} ; wdt:P17 wd:${item} ; wikibase:sitelinks ?links . } ORDER BY DESC(?links) LIMIT 15`).catch(() => []);
+      const rows = await sparql(`SELECT ?item WHERE { ?item wdt:P31 wd:${type} ; wdt:P17 wd:${item} ; wikibase:sitelinks ?links . } ORDER BY DESC(?links) LIMIT 15`).catch(() => { unavailable.push(`Wikidata ${kind}`); return []; });
       for (const r of rows) picked.push({ id: qid(r.item.value), kind });
     }
-    const detail = picked.length ? await sparql(`SELECT ?item ?label ?loc ?img WHERE { VALUES ?item { ${picked.map(p => `wd:${p.id}`).join(" ")} } ?item wdt:P625 ?loc . OPTIONAL { ?item wdt:P18 ?img } ${label("en")} }`).catch(() => []) : [];
+    const detail = picked.length ? await sparql(`SELECT ?item ?label ?loc ?img WHERE { VALUES ?item { ${picked.map(p => `wd:${p.id}`).join(" ")} } ?item wdt:P625 ?loc . OPTIONAL { ?item wdt:P18 ?img } ${label("en")} }`).catch(() => { unavailable.push("Wikidata attraction details"); return []; }) : [];
     const attractionRows = detail.map(d => ({ ...d, kind: picked.find(p => p.id === qid(d.item.value))?.kind ?? "attraction" }));
     if (item && !picked.length) unavailable.push("Wikidata attractions");
     const attractions = [...toRefs(heritage.filter(h => h.loc), "heritage"), ...attractionRows.flatMap(r => toRefs([r], r.kind))].filter((r, i, a) => a.findIndex(x => x.id === r.id) === i);

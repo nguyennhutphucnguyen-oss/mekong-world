@@ -8,7 +8,7 @@ export const sourceSchema = z.object({ name: z.string(), url: z.string(), licens
 export const textBlockSchema = z.object({ heading: z.string(), text: z.string(), source: sourceSchema });
 export const photoSchema = z.object({ url: z.string(), label: z.string(), author: z.string(), license: z.string(), licenseUrl: z.string(), source: z.string() });
 export const referencePlaceSchema = z.object({
-  id: z.string().regex(/^Q\d+$/), name: z.string(), kind: z.enum(["restaurant", "cafe", "hotel", "attraction", "heritage", "nature", "museum"]),
+  id: z.string().regex(/^(Q\d+|osm:[nwr]\d+)$/), name: z.string(), kind: z.enum(["restaurant", "cafe", "hotel", "attraction", "heritage", "nature", "museum"]),
   latitude: z.number(), longitude: z.number(), distance_km: z.number().nullable(), image: z.string().nullable(), source_url: z.string(),
 });
 export type ReferencePlace = z.infer<typeof referencePlaceSchema>;

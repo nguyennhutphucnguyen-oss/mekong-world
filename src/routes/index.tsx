@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useMekong } from "@/components/mekong/context";
 import { SmartShowcase } from "@/components/mekong/smart-showcase";
 import { SmartArrival } from "@/components/mekong/smart-arrival";
-import { nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
+import { countryGuideQuery, nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
 import { RecentMoments } from "@/components/mekong/recent-moments";
 import { HomeHero } from "@/components/mekong/home-hero";
 import { HomeDestinationPicker } from "@/components/mekong/home-destination-picker";
@@ -56,7 +56,10 @@ function Home() {
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
   const alerts = homeSafetyAlerts(safety.rows, gps.position, privateSafety.data?.rows ?? []);
   const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
-  const refs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, language));
+  const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, language));
+  // Country-only destinations have no point: fall back to the sourced country guide's attractions.
+  const countryRefs = useQuery({ ...countryGuideQuery(country ?? "VN"), enabled: isDestination && !activePoint && !!country });
+  const refs = activePoint ? nearbyRefs : { data: { rows: countryRefs.data?.guide?.attractions ?? [] }, isError: countryRefs.isError, isFetching: countryRefs.isFetching };
   const slugOf = (id: string | null) => (results.data?.categories ?? base.categories).find(c => c.id === id)?.slug;
   const countrySuggestions = search.trim().length >= 2 ? searchCountries(search, language).slice(0, 5) : [];
   function selectArea(area: HomeSelection) { setSearch(""); void navigate({ to: "/", search: area }); }
@@ -77,7 +80,7 @@ function Home() {
       {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}>{countryFlag(c)} {countryName(c, language)}</Button>)}</div>}
       <section className="home-recommendations" aria-label={en ? "Local recommendations" : "Gợi ý địa phương"}>
         <div className="home-section-heading"><div><p className="section-eyebrow">{isDestination ? (en ? "YOUR NEXT STOP" : "ĐIỂM ĐẾN TIẾP THEO") : (en ? "A LITTLE CLOSER" : "GẦN BẠN HƠN")}</p><h2>{isDestination ? (en ? "Around your destination" : "Quanh điểm đến của bạn") : (en ? "Good places, close by" : "Chốn hay, ngay gần bạn")}</h2></div><Button asChild variant="ghost" size="icon"><Link to="/explore" search={exploreArea} aria-label={en ? "Explore all categories" : "Khám phá mọi danh mục"}><ArrowRight/></Link></Button></div>
-        {filters === null && !activePoint ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isError && refs.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : <SmartShowcase places={recommendations} slugOf={slugOf} refs={refs.data?.rows ?? []} point={activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null} loading={results.isFetching || refs.isFetching}/>}
+        {filters === null && !activePoint && !(isDestination && country) ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isError && refs.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : <SmartShowcase places={recommendations} slugOf={slugOf} refs={refs.data?.rows ?? []} point={activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null} loading={results.isFetching || refs.isFetching}/>}
         <Link className="home-explore-more" to="/explore" search={{ ...exploreArea, sort: "reliable" }}>{en ? "Explore more · ranked by rating" : "Khám phá thêm · xếp theo đánh giá"}<ArrowRight size={14}/></Link>
       </section>
       {alerts.length > 0 && <details className="home-relevant-alerts"><summary>{en ? "Relevant travel updates" : "Cập nhật chuyến đi phù hợp"} · {alerts.length}</summary><SafetyAlerts rows={alerts}/></details>}

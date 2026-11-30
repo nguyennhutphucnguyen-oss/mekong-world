@@ -44,13 +44,35 @@ async function wikidata(lat: number, lon: number) {
   const q = `SELECT ?item ?label ?en ?loc ?t WHERE { { SELECT ?item ?loc ?t WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "10" . } VALUES ?t { ${WD_TYPES.map((t) => `wd:${t}`).join(" ")} } ?item wdt:P31 ?t . } LIMIT 120 } FILTER NOT EXISTS { ?item wdt:P576 [] } OPTIONAL { ?item rdfs:label ?vi FILTER(lang(?vi)="vi") } OPTIONAL { ?item rdfs:label ?en FILTER(lang(?en)="en") } BIND(COALESCE(?vi, ?en) AS ?label) }`;
   return parseWikidata((await req(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`, { headers: { Accept: "application/sparql-results+json" } })).results?.bindings ?? []);
 }
-async function overpass(lat: number, lon: number) {
-  const q = `[out:json][timeout:10];(nwr(around:10000,${lat},${lon})["name"]["tourism"~"^(attraction|museum|viewpoint)$"];nwr(around:10000,${lat},${lon})["name"]["historic"~"^(monument|memorial|temple|castle|archaeological_site|ruins)$"];);out center 120;`;
-  let last: unknown;
-  for (const host of ["overpass-api.de", "overpass.private.coffee"]) {
-    try { return parseOverpass((await req(`https://${host}/api/interpreter`, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "Content-Type": "application/x-www-form-urlencoded" } })).elements ?? []); } catch (e) { last = e; }
+const OVERPASS = ["maps.mail.ru/osm/tools/overpass/api", "overpass-api.de/api", "overpass.private.coffee/api"];
+/** Public Overpass instances are frequently at capacity; try each once. */
+async function overpassQuery(q: string): Promise<any[]> {
+  let last: unknown = new Error("Overpass unavailable");
+  for (const host of OVERPASS) {
+    try { return (await req(`https://${host}/interpreter`, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "Content-Type": "application/x-www-form-urlencoded" } })).elements ?? []; } catch (e) { last = e; }
   }
   throw last;
+}
+/** Named OSM restaurants, cafes, hotels and attractions near a point (ODbL); only real tagged coordinates. Results are cached by the caller. */
+export async function osmNearby(lat: number, lon: number, radiusM: number, language: string) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  let gate = await db.rpc("claim_reference_provider", { _id: "overpass" });
+  if (gate.data !== true && !gate.error) { await new Promise((r) => setTimeout(r, 2100)); gate = await db.rpc("claim_reference_provider", { _id: "overpass" }); }
+  if (gate.error || gate.data !== true) throw new Error("Overpass rate limited");
+  const a = `(around:${Math.min(radiusM, 10000)},${lat},${lon})["name"]`;
+  const els = await overpassQuery(`[out:json][timeout:15];(nwr${a}["amenity"~"^(restaurant|cafe)$"];nwr${a}["tourism"~"^(hotel|guest_house|hostel|motel)$"];nwr${a}["tourism"~"^(attraction|museum|viewpoint)$"];);out center 80;`);
+  type K = "restaurant" | "cafe" | "hotel" | "museum" | "attraction";
+  return els.flatMap((e) => {
+    const t = e.tags ?? {}, la = Number(e.lat ?? e.center?.lat), lo = Number(e.lon ?? e.center?.lon);
+    const name = String((language !== "en" && t[`name:${language}`]) || t.name || "").slice(0, 200);
+    if (!name || !Number.isInteger(e.id) || !["node", "way", "relation"].includes(e.type) || !valid(la, lo)) return [];
+    const kind: K = t.amenity === "restaurant" ? "restaurant" : t.amenity === "cafe" ? "cafe" : /hotel|guest_house|hostel|motel/.test(String(t.tourism)) ? "hotel" : t.tourism === "museum" ? "museum" : "attraction";
+    return [{ id: `osm:${String(e.type)[0]}${e.id}`, name, kind, latitude: la, longitude: lo, distance_km: Math.round(meters({ latitude: lat, longitude: lon }, { latitude: la, longitude: lo }) / 100) / 10, image: null as string | null, source_url: `https://www.openstreetmap.org/${e.type}/${e.id}`, wikidata: /^Q\d+$/.test(String(t.wikidata ?? "")) ? String(t.wikidata) : "" }];
+  }).sort((x, y) => x.distance_km - y.distance_km);
+}
+async function overpass(lat: number, lon: number) {
+  const q = `[out:json][timeout:10];(nwr(around:10000,${lat},${lon})["name"]["tourism"~"^(attraction|museum|viewpoint)$"];nwr(around:10000,${lat},${lon})["name"]["historic"~"^(monument|memorial|temple|castle|archaeological_site|ruins)$"];);out center 120;`;
+  return parseOverpass(await overpassQuery(q));
 }
 /** Idempotent; one claimed fetch per cell per 30 days, provider spacing enforced in the database. Failures never block check-ins. */
 export async function ensureReferenceCell(lat: number, lon: number): Promise<{ status: string; inserted: number }> {
