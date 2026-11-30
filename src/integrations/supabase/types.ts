@@ -1657,6 +1657,7 @@ export type Database = {
           created_at: string
           currency_code: string
           deleted_at: string | null
+          delivery_links: Json
           description: string
           description_vi: string
           featured: boolean
@@ -1687,6 +1688,7 @@ export type Database = {
           region_id: string | null
           reliable_rating: number | null
           reliable_rating_count: number
+          room_booking_url: string
           season_months: number[]
           serves_beer: boolean
           status_as_of: string | null
@@ -1709,6 +1711,7 @@ export type Database = {
           created_at?: string
           currency_code?: string
           deleted_at?: string | null
+          delivery_links?: Json
           description?: string
           description_vi?: string
           featured?: boolean
@@ -1739,6 +1742,7 @@ export type Database = {
           region_id?: string | null
           reliable_rating?: number | null
           reliable_rating_count?: number
+          room_booking_url?: string
           season_months?: number[]
           serves_beer?: boolean
           status_as_of?: string | null
@@ -1761,6 +1765,7 @@ export type Database = {
           created_at?: string
           currency_code?: string
           deleted_at?: string | null
+          delivery_links?: Json
           description?: string
           description_vi?: string
           featured?: boolean
@@ -1791,6 +1796,7 @@ export type Database = {
           region_id?: string | null
           reliable_rating?: number | null
           reliable_rating_count?: number
+          room_booking_url?: string
           season_months?: number[]
           serves_beer?: boolean
           status_as_of?: string | null
@@ -2835,6 +2841,7 @@ export type Database = {
           created_at: string
           currency_code: string
           deleted_at: string | null
+          delivery_links: Json
           description: string
           description_vi: string
           featured: boolean
@@ -2865,6 +2872,7 @@ export type Database = {
           region_id: string | null
           reliable_rating: number | null
           reliable_rating_count: number
+          room_booking_url: string
           season_months: number[]
           serves_beer: boolean
           status_as_of: string | null

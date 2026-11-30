@@ -1,5 +1,7 @@
 import { TravelCare } from "@/components/mekong/travel-care";
 import { SmartRide } from "@/components/mekong/smart-ride";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { offersDelivery, offersRooms, phoneLink, storedDeliveryLinks } from "@/lib/mekong/place-links";
 import { useBusinessEvent } from "@/components/mekong/use-business-event";
 import { countryName } from "@/lib/mekong/countries";
 import { QuickRating } from "@/components/mekong/quick-rating";
@@ -13,6 +15,9 @@ import {
   Phone,
   ShieldCheck,
   ExternalLink,
+  UtensilsCrossed,
+  BedDouble,
+  Navigation,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -101,6 +106,9 @@ function Place() {
       : language === "vi"
         ? place.name_vi
         : place.name;
+  const tel = phoneLink(place.contact);
+  const delivery = offersDelivery(place.category) ? storedDeliveryLinks(place.delivery_links) : [];
+  const roomUrl = offersRooms(place.category) && place.room_booking_url.startsWith("https://") ? place.room_booking_url : null;
   const description =
     translated && typeof translated["description"] === "string"
       ? translated["description"]
@@ -288,29 +296,24 @@ function Place() {
               </p>
             )}
           </div>
-          <div>
-            <strong className="flex gap-2 items-center">
-              <Clock size={15} />
-              {en ? "Opening hours" : "Giờ mở cửa"}
-            </strong>
-            <p className="whitespace-pre-wrap">
-              {place.opening_hours || (en ? "Not supplied" : "Chưa cung cấp")}
-            </p>
-          </div>
-          <div>
-            <strong className="flex gap-2 items-center">
-              <Phone size={15} />
-              {en ? "Contact" : "Liên hệ"}
-            </strong>
-            <p className="whitespace-pre-wrap">
-              {place.contact || (en ? "Not supplied" : "Chưa cung cấp")}
-            </p>
-          </div>
+          {place.opening_hours && <div>
+            <strong className="flex gap-2 items-center"><Clock size={15} />{en ? "Opening hours" : "Giờ mở cửa"}</strong>
+            <p className="whitespace-pre-wrap">{place.opening_hours}</p>
+          </div>}
+          {place.contact && <div>
+            <strong className="flex gap-2 items-center"><Phone size={15} />{en ? "Contact" : "Liên hệ"}</strong>
+            <p className="whitespace-pre-wrap">{place.contact}</p>
+          </div>}
           <div><strong>{en?"Reliable ratings":"Đánh giá đáng tin"}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?"No verified ratings yet":"Chưa có đánh giá xác minh")}</p>{place.latest_experience&&<small>{en?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}</div>
           <div><strong>{en?"Status & seasons":"Tình trạng & mùa"}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?"Available months":"Tháng phục vụ"}: {place.season_months.join(", ")}</p>}</div>
-          {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer">{en?"Directions":"Chỉ đường"}<ExternalLink/></a></Button>}
+          <div className="place-actions">
+            {tel && <Button asChild variant="outline"><a href={tel}><Phone />{en ? "Contact" : "Liên hệ"}</a></Button>}
+            {delivery.length > 0 && (delivery.length === 1 ? <Button asChild><a href={delivery[0]!.url} target="_blank" rel="noopener noreferrer"><UtensilsCrossed />{en ? "Order Food" : "Đặt đồ ăn"}</a></Button> : <DropdownMenu><DropdownMenuTrigger asChild><Button><UtensilsCrossed />{en ? "Order Food" : "Đặt đồ ăn"}</Button></DropdownMenuTrigger><DropdownMenuContent>{delivery.map(l => <DropdownMenuItem key={l.url} asChild><a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}<ExternalLink /></a></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>)}
+            {roomUrl && <Button asChild><a href={roomUrl} target="_blank" rel="noopener noreferrer"><BedDouble />{en ? "Book Room" : "Đặt phòng"}</a></Button>}
+            {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer"><Navigation />{en?"Directions":"Chỉ đường"}</a></Button>}
+            {place.latitude!==null&&place.longitude!==null&&<SmartRide destination={{ name, address: place.address, latitude: place.latitude, longitude: place.longitude, country: place.country_code, city: place.city }}/>}
+          </div>
           <TravelCare/>
-          <SmartRide country={place.country_code} city={place.city}/>
           {place.is_business && <BusinessPayments place={place}/>}
           {place.is_business && (
             <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />

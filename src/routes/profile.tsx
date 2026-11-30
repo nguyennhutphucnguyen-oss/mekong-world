@@ -4,7 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock } from "lucide-react";
+import { LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock, ChevronLeft, ChevronRight, UserRound, FileText } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,7 @@ function Profile() {
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
-  const [edit, setEdit] = useState(false);
+  const [settings, setSettings] = useState<null | "menu" | "edit" | "sharing">(null);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
   const mutation = useMutation({
@@ -62,7 +63,7 @@ function Profile() {
         }),
       }),
     onSuccess: () => {
-      setEdit(false);
+      setSettings("menu");
       client.invalidateQueries({ queryKey: ["private"] });
       toast.success(language === "en" ? "Profile saved" : "Đã lưu hồ sơ");
     },
@@ -175,9 +176,9 @@ function Profile() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setEdit(!edit)}
-            aria-label={t.edit}
-            title={t.edit}
+            onClick={() => setSettings("menu")}
+            aria-label={en ? "Settings" : "Cài đặt"}
+            title={en ? "Settings" : "Cài đặt"}
           >
             <Settings />
           </Button>
@@ -195,8 +196,6 @@ function Profile() {
           </Button>
         </div>
       </header>
-      <div className="my-4"><Button asChild variant="outline"><Link to="/integration"><ShieldCheck/>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</Link></Button></div>
-      <ReuseSettings/><div className="my-4"><Link to="/policies" className="text-sm text-primary underline">{en?"Policies & transparency":"Chính sách & minh bạch"}</Link></div>
       {cropping && (
         <PhotoCropper
           src={cropping.src}
@@ -208,9 +207,23 @@ function Profile() {
           onSave={(blob) => upload.mutate({ kind: cropping.kind, blob })}
         />
       )}
-      {edit && (
+      <Sheet open={settings !== null} onOpenChange={(open) => setSettings(open ? "menu" : null)}>
+        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader className="flex-row items-center gap-2 space-y-0">
+            {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
+            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Photo sharing" : "Chia sẻ ảnh") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+          </SheetHeader>
+          <div className="mt-4">
+          {settings === "menu" && <ul className="settings-menu">
+            <li><button type="button" onClick={() => setSettings("edit")}><UserRound size={18} className="text-primary"/><span><strong>{t.edit}</strong><small className="truncate">@{profile.handle} · {profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}</small></span><ChevronRight size={16}/></button></li>
+            <li><button type="button" onClick={() => setSettings("sharing")}><ImagePlus size={18} className="text-primary"/><span><strong>{en ? "Photo sharing" : "Chia sẻ ảnh"}</strong><small>{en ? "Beauty, Flow and cover permissions" : "Quyền Beauty, Flow và ảnh bìa"}</small></span><ChevronRight size={16}/></button></li>
+            <li><Link to="/integration"><ShieldCheck size={18} className="text-primary"/><span><strong>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</strong><small>{en ? "Pi identity, devices, sessions" : "Danh tính Pi, thiết bị, phiên"}</small></span><ChevronRight size={16}/></Link></li>
+            <li><Link to="/policies"><FileText size={18} className="text-primary"/><span><strong>{en ? "Policies & transparency" : "Chính sách & minh bạch"}</strong><small>{en ? "Community, privacy and business rules" : "Cộng đồng, quyền riêng tư, doanh nghiệp"}</small></span><ChevronRight size={16}/></Link></li>
+          </ul>}
+          {settings === "sharing" && <ReuseSettings/>}
+          {settings === "edit" && (
         <form
-          className="form-panel mb-6"
+          className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             mutation.mutate(new FormData(e.currentTarget));
@@ -252,12 +265,15 @@ function Profile() {
             <label htmlFor="bio">{t.bio}</label>
             <Textarea id="bio" name="bio" defaultValue={profile.bio} maxLength={500} />
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="grid gap-4">
             <LanguagePicker value={preferredLanguage} onChange={setPreferredLanguage} label={t.language}/>
             <Button disabled={mutation.isPending}>{t.saveProfile}</Button>
           </div>
         </form>
-      )}
+          )}
+          </div>
+        </SheetContent>
+      </Sheet>
       <section className="passport-summary">
         <div>
           <div className="flex items-center gap-3">
