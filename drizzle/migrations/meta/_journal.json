@@ -183,6 +183,13 @@
       "when": 1796006871897,
       "tag": "0025_revision_safe_capture_evidence_review",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796009785291,
+      "tag": "0026_passport_lifetime_identity",
+      "breakpoints": true
     }
   ]
 }

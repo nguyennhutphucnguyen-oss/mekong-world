@@ -529,6 +529,146 @@ export type Database = {
           },
         ]
       }
+      passport_badge_awards: {
+        Row: {
+          awarded_at: string
+          awarded_by: string
+          badge_id: string
+          evidence: string
+          id: string
+          revoked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          awarded_at?: string
+          awarded_by: string
+          badge_id: string
+          evidence: string
+          id?: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          awarded_by?: string
+          badge_id?: string
+          evidence?: string
+          id?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "passport_badge_awards_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "passport_badge_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "passport_badge_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      passport_badge_definitions: {
+        Row: {
+          active: boolean
+          criteria: string
+          en: string
+          id: string
+          min_points: number
+          require_business: boolean
+          vi: string
+        }
+        Insert: {
+          active?: boolean
+          criteria?: string
+          en: string
+          id: string
+          min_points?: number
+          require_business?: boolean
+          vi: string
+        }
+        Update: {
+          active?: boolean
+          criteria?: string
+          en?: string
+          id?: string
+          min_points?: number
+          require_business?: boolean
+          vi?: string
+        }
+        Relationships: []
+      }
+      passport_points: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          reason: string
+          source_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          reason: string
+          source_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          reason?: string
+          source_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "passport_points_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      passport_ranks: {
+        Row: {
+          active: boolean
+          en: string
+          frame: string
+          id: string
+          min: number
+          vi: string
+        }
+        Insert: {
+          active?: boolean
+          en: string
+          frame: string
+          id: string
+          min: number
+          vi: string
+        }
+        Update: {
+          active?: boolean
+          en?: string
+          frame?: string
+          id?: string
+          min?: number
+          vi?: string
+        }
+        Relationships: []
+      }
       payment_corrections: {
         Row: {
           created_at: string
@@ -1068,7 +1208,24 @@ export type Database = {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
       }
+      award_passport_badge: {
+        Args: {
+          _badge: string
+          _reason: string
+          _revoke: boolean
+          _user: string
+        }
+        Returns: boolean
+      }
       claim_rate_refresh: { Args: never; Returns: boolean }
+      configure_passport_badge: {
+        Args: { _badge: Json; _reason: string }
+        Returns: boolean
+      }
+      configure_passport_ranks: {
+        Args: { _ranks: Json; _reason: string }
+        Returns: boolean
+      }
       feedback_payload_valid: {
         Args: { _items: Json; _media: Json }
         Returns: boolean
@@ -1142,7 +1299,9 @@ export type Database = {
         Returns: boolean
       }
       media_usage_summary: { Args: never; Returns: Json }
+      my_passport: { Args: never; Returns: Json }
       normalize_place_name: { Args: { _text: string }; Returns: string }
+      passport_identities: { Args: { _users: string[] }; Returns: Json }
       place_duplicates: {
         Args: {
           _address: string
