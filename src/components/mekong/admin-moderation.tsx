@@ -13,6 +13,8 @@ import { MomentMedia } from "@/components/mekong/media";
 import { AdminCommunityReviews, ReviewActions } from "./admin-community-reviews";
 import { setRewardEligibility } from "@/lib/mekong/moderation.functions";
 import { readProvenance, postingRewardAllowed } from "@/lib/mekong/gallery-validation";
+import { recheckPostMedia } from "@/lib/mekong/media-trust.functions";
+import { MediaEvidenceActions } from "./admin-media-trust";
 export function AdminModeration({ module, galleryOnly = false, forumOnly = false }: { module: "posts" | "media" | "reports" | "places"; galleryOnly?: boolean; forumOnly?: boolean }) {
   const { t, user, language } = useMekong();
   const tab = module === "media" ? "posts" : module;
@@ -27,6 +29,8 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
   const resolve = useServerFn(resolveReport);
   const placeFn = useServerFn(updatePlace);
   const rewardFn = useServerFn(setRewardEligibility);
+  const checkFn = useServerFn(recheckPostMedia);
+  const recheck = useMutation({mutationFn:(id:string)=>checkFn({data:{id,retry:true}}),onSuccess:()=>client.invalidateQueries(),onError:e=>toast.error(e.message)});
   const reward = useMutation({ mutationFn: ({ id, eligible }: { id: string; eligible: boolean }) => rewardFn({ data: { id, eligible } }), onSuccess: () => client.invalidateQueries(), onError: (e) => toast.error(e.message) });
   const query = useQuery({
     queryKey: ["private", "admin-records", user?.id, module, page, filter, galleryOnly, forumOnly],
@@ -125,6 +129,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               </small>
               <p className="mt-2">{post.body}</p>
               <p className="muted-note">{post.moderation_decision} · {post.moderation_reason}</p>
+              {(post.media_path || post.attachments !== null) && <small>{language === "en" ? "Media checks" : "Kiểm tra media"}: {post.media_review_state}</small>}
               {post.is_gallery || post.forum_country ? <small>{post.forum_country} · {readProvenance(post.photo_provenance)?.province} · {readProvenance(post.photo_provenance)?.credit} · {readProvenance(post.photo_provenance)?.license}</small> : <small>{post.business_name} · {post.rating ?? "—"}/5</small>}
               <div className="admin-media">
                 <MomentMedia
@@ -139,11 +144,13 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               {post.status === "published" && <label className="evidence-row"><input type="checkbox" checked={post.reward_eligible} disabled={reward.isPending || !postingRewardAllowed(post)} onChange={(e) => reward.mutate({ id: post.id, eligible: e.target.checked })} />{postingRewardAllowed(post) ? (language === "en" ? "Reward eligible" : "Đủ điều kiện điểm") : (language === "en" ? "Sourced photo · no posting Points" : "Ảnh nguồn ngoài · không có Điểm đăng ảnh")}</label>}
               <Button
                 size="sm"
-                disabled={mutation.isPending || post.status === "published" || (!!post.forum_country && !!post.media_path && !post.forum_media_checked)}
+                disabled={mutation.isPending || post.status === "published" || (!!post.media_path && post.media_review_state !== "approved") || (!!post.forum_country && !!post.media_path && !post.forum_media_checked)}
                 onClick={() => mutation.mutate({ id: post.id, status: "published" })}
               >
                 {t.approve}
               </Button>
+              {post.status === "pending" && <Button size="sm" variant="outline" disabled={recheck.isPending} onClick={()=>{if(window.confirm(language === "en" ? "Run media checks? This may use existing Lovable AI credits." : "Chạy kiểm tra media? Có thể dùng tín dụng Lovable AI hiện có."))recheck.mutate(post.id);}}>{language === "en" ? "Check media" : "Kiểm tra media"}</Button>}
+              {post.media_path && <MediaEvidenceActions id={post.id}/>}
               <Button
                 size="sm"
                 variant="outline"

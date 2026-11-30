@@ -361,6 +361,119 @@ export type Database = {
           },
         ]
       }
+      media_assets: {
+        Row: {
+          ai_calls: number
+          authenticity: string
+          cache_hits: number
+          checked_at: string | null
+          created_at: string
+          height: number | null
+          lease_until: string | null
+          media_type: string
+          metadata: Json
+          perceptual_hash: unknown
+          policy_version: string
+          reason: string
+          safety: string
+          sha256: string
+          width: number | null
+        }
+        Insert: {
+          ai_calls?: number
+          authenticity?: string
+          cache_hits?: number
+          checked_at?: string | null
+          created_at?: string
+          height?: number | null
+          lease_until?: string | null
+          media_type: string
+          metadata?: Json
+          perceptual_hash?: unknown
+          policy_version: string
+          reason?: string
+          safety?: string
+          sha256: string
+          width?: number | null
+        }
+        Update: {
+          ai_calls?: number
+          authenticity?: string
+          cache_hits?: number
+          checked_at?: string | null
+          created_at?: string
+          height?: number | null
+          lease_until?: string | null
+          media_type?: string
+          metadata?: Json
+          perceptual_hash?: unknown
+          policy_version?: string
+          reason?: string
+          safety?: string
+          sha256?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
+      media_occurrences: {
+        Row: {
+          bucket: string
+          created_at: string
+          decision: string
+          duplicate_count: number
+          duplicate_kind: string
+          entity_id: string
+          entity_type: string
+          id: string
+          path: string
+          reason: string
+          revision: number
+          sha256: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          bucket: string
+          created_at?: string
+          decision?: string
+          duplicate_count?: number
+          duplicate_kind?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          path: string
+          reason?: string
+          revision?: number
+          sha256: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          decision?: string
+          duplicate_count?: number
+          duplicate_kind?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          path?: string
+          reason?: string
+          revision?: number
+          sha256?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_occurrences_sha256_fkey"
+            columns: ["sha256"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["sha256"]
+          },
+        ]
+      }
       moderation_appeals: {
         Row: {
           comment_id: string | null
@@ -563,6 +676,7 @@ export type Database = {
           is_published: boolean
           latitude: number | null
           longitude: number | null
+          media_review_state: string
           name: string
           name_vi: string
           opening_hours: string
@@ -598,6 +712,7 @@ export type Database = {
           is_published?: boolean
           latitude?: number | null
           longitude?: number | null
+          media_review_state?: string
           name: string
           name_vi: string
           opening_hours?: string
@@ -633,6 +748,7 @@ export type Database = {
           is_published?: boolean
           latitude?: number | null
           longitude?: number | null
+          media_review_state?: string
           name?: string
           name_vi?: string
           opening_hours?: string
@@ -692,9 +808,11 @@ export type Database = {
           latitude: number | null
           longitude: number | null
           media_path: string | null
+          media_review_state: string
           media_type: string | null
           moderation_decision: string
           moderation_reason: string
+          original_media_verified: boolean
           photo_provenance: Json
           place_id: string | null
           price_vnd: number | null
@@ -705,6 +823,7 @@ export type Database = {
           status: string
           suggested_place: string
           user_id: string
+          verified_visit: boolean
           visit_date: string | null
         }
         Insert: {
@@ -727,9 +846,11 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           media_path?: string | null
+          media_review_state?: string
           media_type?: string | null
           moderation_decision?: string
           moderation_reason?: string
+          original_media_verified?: boolean
           photo_provenance?: Json
           place_id?: string | null
           price_vnd?: number | null
@@ -740,6 +861,7 @@ export type Database = {
           status?: string
           suggested_place?: string
           user_id: string
+          verified_visit?: boolean
           visit_date?: string | null
         }
         Update: {
@@ -762,9 +884,11 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           media_path?: string | null
+          media_review_state?: string
           media_type?: string | null
           moderation_decision?: string
           moderation_reason?: string
+          original_media_verified?: boolean
           photo_provenance?: Json
           place_id?: string | null
           price_vnd?: number | null
@@ -775,6 +899,7 @@ export type Database = {
           status?: string
           suggested_place?: string
           user_id?: string
+          verified_visit?: boolean
           visit_date?: string | null
         }
         Relationships: [
@@ -968,6 +1093,37 @@ export type Database = {
         }
         Returns: boolean
       }
+      finalize_media_evidence:
+        | {
+            Args: {
+              _actor: string
+              _approve: boolean
+              _id: string
+              _note: string
+              _original: boolean
+              _visit: boolean
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              _actor: string
+              _approve: boolean
+              _id: string
+              _note: string
+              _original: boolean
+              _revision: number
+              _visit: boolean
+            }
+            Returns: boolean
+          }
+      find_media_duplicates: {
+        Args: { _entity: string; _ph: unknown; _sha: string }
+        Returns: {
+          duplicate_count: number
+          duplicate_kind: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -985,6 +1141,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      media_usage_summary: { Args: never; Returns: Json }
       normalize_place_name: { Args: { _text: string }; Returns: string }
       place_duplicates: {
         Args: {
@@ -1001,8 +1158,23 @@ export type Database = {
           name: string
         }[]
       }
+      record_media_cache_hit: { Args: { _sha: string }; Returns: undefined }
+      record_post_media_review: {
+        Args: { _id: string; _revision: number; _state: string; _user: string }
+        Returns: boolean
+      }
       review_business_claim: {
         Args: { _approve: boolean; _id: string; _note: string }
+        Returns: boolean
+      }
+      review_media_evidence: {
+        Args: {
+          _approve: boolean
+          _id: string
+          _note: string
+          _original: boolean
+          _visit: boolean
+        }
         Returns: boolean
       }
       save_business_payment_methods: {

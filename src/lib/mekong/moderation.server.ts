@@ -6,11 +6,12 @@ export async function checkCommunityContent(input: {
   context: string;
   imageUrl?: string;
   imageUrls?: string[];
+  mediaChecksComplete?: boolean;
 }): Promise<ModerationResult> {
   try {
     const result = await generateResponse({
       model: "openai/gpt-6-astra",
-      instructions: MODERATION_POLICY,
+      instructions: MODERATION_POLICY + (input.mediaChecksComplete ? "\nThis server-controlled call evaluates text, captions and attribution only. Required media checks ran separately on the actual uploaded bytes; do not reclassify media as unchecked because an image is not attached here, and do not treat attribution source links as extra unseen attachments. Still reject textual scams, abuse or clearly fabricated firsthand claims." : ""),
       reasoning: { effort: "low" },
       max_output_tokens: 1600,
       input: [{

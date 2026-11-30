@@ -141,6 +141,48 @@
       "when": 1796005012836,
       "tag": "0019_preserve_forum_safety_finalization",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796005920239,
+      "tag": "0020_shared_media_trust_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796006026636,
+      "tag": "0021_media_review_service_boundaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796006114271,
+      "tag": "0022_media_monitoring_and_duplicate_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796006236386,
+      "tag": "0023_immutable_checked_place_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796006656277,
+      "tag": "0024_fix_media_attachment_guard_aliases",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796006871897,
+      "tag": "0025_revision_safe_capture_evidence_review",
+      "breakpoints": true
     }
   ]
 }

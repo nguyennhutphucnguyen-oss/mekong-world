@@ -28,6 +28,7 @@ import { toggleFavorite } from "@/lib/mekong/data.functions";
 import type { Place } from "@/lib/mekong/queries";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { useMekong, usePrivateData } from "./context";
+import { BusinessTrust } from "./trust-indicators";
 export const categoryIcons = [
   { key: "food", icon: Utensils },
   { key: "coffee", icon: Coffee },
@@ -80,11 +81,11 @@ export function PlaceCard({ place }: { place: Place }) {
     <article className="place-card">
       <div className="place-image">
         <Link to="/places/$id" params={{ id: place.id }}>
-          <img
+          {place.cover_path && !place.cover_url ? <div className="flex items-center justify-center h-full bg-muted text-muted-foreground text-xs">{language === "en" ? "Photo awaiting media checks" : "Ảnh chờ kiểm tra media"}</div> : <img
             src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
             alt={language === "vi" ? place.name_vi : place.name}
             loading="lazy"
-          />
+          />}
         </Link>
         <span className="place-category">
           <Icon size={11} />
@@ -119,7 +120,7 @@ export function PlaceCard({ place }: { place: Place }) {
         <div className="place-bottom">
           <span>
             <i className="demo-dot" />
-            {place.is_demo ? t.demo : place.verified ? t.verified : t.communityListed}
+            {place.is_demo ? t.demo : <BusinessTrust place={place}/>}
           </span>
           <Link to="/places/$id" params={{ id: place.id }} aria-label={place.name}>
             <ArrowUpRight size={15} />

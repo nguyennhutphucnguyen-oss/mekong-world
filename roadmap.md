@@ -58,3 +58,10 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Secure original/attributed stories and media; reuse moderation and social actions, exclude sourced posting Points.
 - [x] Consent-based country suggestions and future Flow references without copied media.
 - [x] Focused functional/security tests, desktop/mobile verification and limitations; no publication.
+
+## Task 08 — Shared media moderation and Mekong Trust
+- [x] Shared server-computed exact/perceptual fingerprints, private cached AI safety/authenticity evidence and duplicate review.
+- [x] Apply fail-closed photo checks to community and business media, preserve attribution and separate rewards.
+- [x] Evidence-based trust indicators, founder review/appeals/audit and actual usage monitoring.
+- [x] Verify photo functional/security paths and document actual capabilities, video blockers and costs; no publication.
+- [ ] Trusted server-side video keyframe/audio analysis and approved video publication: blocked by absent trusted video decoder/inspection pipeline; fingerprints only, videos remain private.

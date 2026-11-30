@@ -25,6 +25,7 @@ import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { countryFlag, countryName } from "@/lib/mekong/countries";
+import { PostTrust } from "./trust-indicators";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
@@ -199,6 +200,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}>{countryFlag(moment.forum_country)} {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
         <p>{moment.body}</p>
+        <PostTrust post={moment}/>
         {provenance && <div className="gallery-credit"><span className="flex items-center gap-1"><MapPin size={13}/>{[provenance.locality, provenance.province].filter(Boolean).join(" · ")}</span>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><strong>{originalPrice(moment.price_vnd,"VND",language)}</strong><PriceConversion amount={moment.price_vnd} currency="VND"/></div>}

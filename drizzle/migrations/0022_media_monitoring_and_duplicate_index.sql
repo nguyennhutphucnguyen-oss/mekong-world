@@ -1,0 +1,13 @@
+CREATE FUNCTION public.media_usage_summary() RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$ SELECT jsonb_build_object('assets',count(*),'ai_calls',coalesce(sum(ai_calls),0),'cache_hits',coalesce(sum(cache_hits),0),'pending',count(*) FILTER(WHERE safety IN ('unchecked','review')),'video_blockers',count(*) FILTER(WHERE media_type='video')) FROM public.media_assets; $$;
+REVOKE EXECUTE ON FUNCTION public.media_usage_summary() FROM public,anon; GRANT EXECUTE ON FUNCTION public.media_usage_summary() TO authenticated,service_role;
+CREATE INDEX media_assets_ph_band_0 ON public.media_assets(substring(perceptual_hash::text from 1 for 8));
+CREATE INDEX media_assets_ph_band_1 ON public.media_assets(substring(perceptual_hash::text from 9 for 8));
+CREATE INDEX media_assets_ph_band_2 ON public.media_assets(substring(perceptual_hash::text from 17 for 8));
+CREATE INDEX media_assets_ph_band_3 ON public.media_assets(substring(perceptual_hash::text from 25 for 8));
+CREATE INDEX media_assets_ph_band_4 ON public.media_assets(substring(perceptual_hash::text from 33 for 8));
+CREATE INDEX media_assets_ph_band_5 ON public.media_assets(substring(perceptual_hash::text from 41 for 8));
+CREATE INDEX media_assets_ph_band_6 ON public.media_assets(substring(perceptual_hash::text from 49 for 8));
+CREATE INDEX media_assets_ph_band_7 ON public.media_assets(substring(perceptual_hash::text from 57 for 8));
+CREATE OR REPLACE FUNCTION public.find_media_duplicates(_sha text,_ph bit(64),_entity uuid) RETURNS TABLE(duplicate_kind text,duplicate_count bigint) LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$
+SELECT CASE WHEN a.sha256=_sha THEN 'exact' ELSE 'near' END,count(*) FROM public.media_assets a JOIN public.media_occurrences o ON o.sha256=a.sha256 WHERE o.entity_id<>_entity AND (a.sha256=_sha OR (_ph IS NOT NULL AND a.perceptual_hash IS NOT NULL AND (substring(a.perceptual_hash::text from 1 for 8)=substring(_ph::text from 1 for 8) OR substring(a.perceptual_hash::text from 9 for 8)=substring(_ph::text from 9 for 8) OR substring(a.perceptual_hash::text from 17 for 8)=substring(_ph::text from 17 for 8) OR substring(a.perceptual_hash::text from 25 for 8)=substring(_ph::text from 25 for 8) OR substring(a.perceptual_hash::text from 33 for 8)=substring(_ph::text from 33 for 8) OR substring(a.perceptual_hash::text from 41 for 8)=substring(_ph::text from 41 for 8) OR substring(a.perceptual_hash::text from 49 for 8)=substring(_ph::text from 49 for 8) OR substring(a.perceptual_hash::text from 57 for 8)=substring(_ph::text from 57 for 8)) AND bit_count(a.perceptual_hash # _ph)<=6)) GROUP BY 1;
+$$;

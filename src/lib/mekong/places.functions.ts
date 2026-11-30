@@ -37,7 +37,7 @@ export const getPlaceManagement = createServerFn({ method: "POST" })
       if (r.error) throw new Error("Unable to load place management");
     const rows = places.data ?? [];
     const { signPlacePhotos } = await import("./place-media.server");
-    const photos = await signPlacePhotos(rows.map((p) => p.cover_path));
+    const photos = await signPlacePhotos(rows.map((p) => p.cover_path), true);
     return {
       places: rows.map((p) => ({
         ...p,
@@ -142,6 +142,17 @@ export const savePlace = createServerFn({ method: "POST" })
       ? await db.from("places").update(record).eq("id", id).select("id").single()
       : await db.from("places").insert(record).select("id").single();
     if (result.error) throw new Error(result.error.message);
+    if(paths.length) {
+      const { checkSharedMedia } = await import("./media-check.server");
+      const checks=[];
+      for(const path of paths) checks.push(await checkSharedMedia(db,{bucket:"place-media",path,userId:context.userId,entityId:result.data.id,entityType:"place",revision:0,source:"original",type:"image"}));
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const state=checks.some(c=>c.decision==="reject")?"rejected":checks.some(c=>c.decision!=="approve")?"review":"approved";
+      let update=supabaseAdmin.from("places").update({media_review_state:state}).eq("id",result.data.id);
+      update=data.cover_path?update.eq("cover_path",data.cover_path):update.is("cover_path",null);
+      const recorded=await update;
+      if(recorded.error)throw new Error("Place saved; media remains private pending checks");
+    }
     return result.data;
   });
 export const changePlaceState = createServerFn({ method: "POST" })
@@ -397,7 +408,7 @@ export const getAdminPlacePhotos = createServerFn({ method: "POST" })
       .single();
     if (place.error) throw new Error("Place unavailable");
     const { signPlacePhotos } = await import("./place-media.server");
-    return signPlacePhotos([place.data.cover_path, ...place.data.gallery_paths]);
+    return signPlacePhotos([place.data.cover_path, ...place.data.gallery_paths], true);
   });
 export const getPlaceFeedback = createServerFn({ method: "GET" })
   .inputValidator((input) =>

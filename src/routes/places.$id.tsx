@@ -28,6 +28,7 @@ import { BusinessClaim } from "@/components/mekong/business-claim";
 import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions";
 import { originalPrice } from "@/lib/mekong/place-validation";
 import { images, pageHead } from "@/lib/mekong/content";
+import { BusinessTrust } from "@/components/mekong/trust-indicators";
 const detailQuery = (id: string) =>
   queryOptions({
     queryKey: ["place-detail", id],
@@ -110,7 +111,7 @@ function Place() {
       <div className="page-heading section-top">
         <div>
           <p className="section-eyebrow">
-            {place.is_demo ? t.demo : place.verified ? t.verified : t.communityListed}
+            {place.is_demo ? t.demo : <BusinessTrust place={place}/>}
           </p>
           <h1>{name}</h1>
           <p className="flex gap-1 items-center">
@@ -125,11 +126,11 @@ function Place() {
           </Link>
         </Button>
       </div>
-      <img
+      {place.cover_path && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? "Photo awaiting media checks" : "Ảnh chờ kiểm tra media"}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
         alt={name}
-      />
+      />}
       {photos.length > 1 && (
         <div className="place-public-gallery">
           {photos.map((url, index) => (

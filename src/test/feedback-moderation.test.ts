@@ -1,8 +1,9 @@
 import { describe,it,expect,vi,beforeEach } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-const mocks=vi.hoisted(()=>({check:vi.fn(),final:vi.fn()}));
+const mocks=vi.hoisted(()=>({check:vi.fn(),final:vi.fn(),media:vi.fn()}));
 vi.mock("@/lib/mekong/moderation.server",()=>({checkCommunityContent:mocks.check}));
+vi.mock("@/lib/mekong/media-check.server",()=>({checkSharedMedia:mocks.media}));
 vi.mock("@/integrations/supabase/client.server",()=>({supabaseAdmin:{rpc:mocks.final}}));
 import { moderateSubmission } from "@/lib/mekong/submission-moderation.server";
 function client(video=false,draft=false){
@@ -12,12 +13,13 @@ function client(video=false,draft=false){
  const db={from:()=>chain,storage:{from:()=>({createSignedUrl:signed})}} as unknown as SupabaseClient<Database>;
  return {db,signed};
 }
-beforeEach(()=>{vi.clearAllMocks();mocks.check.mockResolvedValue({decision:"approve",reason:"Safe firsthand review"});mocks.final.mockResolvedValue({data:true,error:null});});
+beforeEach(()=>{vi.clearAllMocks();mocks.check.mockResolvedValue({decision:"approve",reason:"Safe firsthand review"});mocks.final.mockResolvedValue({data:true,error:null});mocks.media.mockImplementation(async (_db,input)=>input.type==="video"?{decision:"review",reason:"Video checks unavailable"}:{decision:"approve",reason:"Media safe",sha256:"hash"});});
 describe("Persisted feedback safety",()=>{
  it("checks every photo and caption, and finalizes only the checked revision",async()=>{
   const {db,signed}=client();expect((await moderateSubmission(db,"u","post","p")).status).toBe("published");
-  expect(signed).toHaveBeenCalledTimes(2);
-  expect(mocks.check.mock.calls[0]?.[0].imageUrls).toEqual(["https://media.test/u/one.jpg","https://media.test/u/two.jpg"]);
+  expect(mocks.media).toHaveBeenCalledTimes(2);
+  expect(mocks.media.mock.calls.map(c=>c[1].path)).toEqual(["u/one.jpg","u/two.jpg"]);
+  expect(mocks.final).toHaveBeenCalledWith("record_post_media_review",{_id:"p",_user:"u",_revision:7,_state:"approved"});
   expect(mocks.check.mock.calls[0]?.[0].text).toContain("Second capture");
   expect(mocks.final).toHaveBeenCalledWith("finalize_feedback_revision",{_id:"p",_user_id:"u",_revision:7,_decision:"approve",_reason:"Safe firsthand review"});
  });

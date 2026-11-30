@@ -1,0 +1,1 @@
+CREATE POLICY reviewed_place_media_immutable ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (bucket_id<>'place-media' OR NOT EXISTS (SELECT 1 FROM public.places p WHERE p.cover_path=storage.objects.name OR storage.objects.name=ANY(p.gallery_paths)));

@@ -21,6 +21,7 @@ import { useMekong, usePrivateData } from "@/components/mekong/context";
 import { AdminUsers } from "@/components/mekong/admin-users";
 import { AdminModeration } from "@/components/mekong/admin-moderation";
 import { AdminAudit } from "@/components/mekong/admin-audit";
+import { AdminMediaTrust } from "@/components/mekong/admin-media-trust";
 import { AdminPlaces } from "@/components/mekong/admin-places";
 import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
@@ -381,6 +382,7 @@ function Admin() {
             {(module === "posts" || module === "media" || module === "reports") && (
               <AdminModeration key={module} module={module} />
             )}
+            {module === "media" && <AdminMediaTrust/>}
             {(module === "places" || module === "businesses") && (
               <AdminPlaces key={module} businesses={module === "businesses"} />
             )}
