@@ -365,6 +365,34 @@
       "when": 1796019009477,
       "tag": "0051_authorized_flow_candidate_pagination",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796020748594,
+      "tag": "0052_simple_moments_private_location_and_valid_world_photo_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796021060884,
+      "tag": "0053_paginate_original_world_forum_references",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796021436091,
+      "tag": "0054_allow_optional_captions_for_media_moments",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796021653123,
+      "tag": "0055_disambiguate_atomic_simple_moment_result",
+      "breakpoints": true
     }
   ]
 }

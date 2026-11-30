@@ -12,6 +12,7 @@ import { getEditableGalleryPhoto, saveGalleryPhoto, detectGalleryLocality } from
 import { gallerySchema, PHOTO_FILE_TYPES, readProvenance } from "@/lib/mekong/gallery-validation";
 import { useMekong } from "./context";
 import { MomentMedia } from "./media";
+import { SimpleMomentComposer } from "./simple-moment-composer";
 type Photo = Awaited<ReturnType<typeof getEditableGalleryPhoto>>;
 export function GalleryComposer({ edit }: { edit?: string | undefined }) {
   const { user, ready, t, language } = useMekong(); const fn = useServerFn(getEditableGalleryPhoto);
@@ -19,6 +20,7 @@ export function GalleryComposer({ edit }: { edit?: string | undefined }) {
   if (!ready || (edit && user && q.isPending)) return <div className="page-width py-16">{t.loading}</div>;
   if (!user) return <div className="page-width py-16"><h1 className="section-title">{language === "en" ? "Share a Mekong photo" : "Chia sẻ ảnh Mekong"}</h1><p className="my-5">{t.authNeeded}</p><Button asChild><Link to="/auth">{t.signIn}</Link></Button></div>;
   if (q.isError) return <p role="alert" className="page-width py-16">{q.error.message}</p>;
+  if (q.data?.is_simple_moment) return <SimpleMomentComposer edit={edit}/>;
   return <PhotoForm key={edit ?? "new"} initial={q.data}/>;
 }
 function PhotoForm({ initial }: { initial: Photo | undefined }) {

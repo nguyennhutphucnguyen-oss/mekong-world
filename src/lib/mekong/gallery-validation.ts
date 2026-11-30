@@ -5,7 +5,7 @@ export const provenanceSchema = z.object({
   credit: z.string().trim().max(200),
   source_url: z.string().max(500),
   license: z.string().trim().max(300),
-  province: z.string().trim().min(1).max(100),
+  province: z.string().trim().max(100),
   locality: z.string().trim().max(120),
 }).refine(p => p.source === "original" || (p.credit.length > 0 && p.license.length > 0 && secureSource(p.source_url)), "Sourced photos need author credit, a secure source link and a license or permission");
 function secureSource(value: string) {

@@ -192,7 +192,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 ? t.hidden
                 : t.published}
           </span>
-          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
+          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
           {!photoTile && user?.id === moment.user_id && (
             <Button
               variant="ghost"

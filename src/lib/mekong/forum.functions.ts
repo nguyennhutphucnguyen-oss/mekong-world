@@ -5,18 +5,27 @@ import { countryCodeSchema, forumSchema, FORUM_FILE_TYPES } from "./forum-valida
 import { localityLookupSchema } from "./gallery-validation";
 import { ownsProfilePath } from "./validation";
 import { postSelect } from "./data.functions";
+export const getCountryPhotoCounts = createServerFn({ method: "GET" }).handler(async () => {
+  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Country counts unavailable");
+  const { publicDatabase } = await import("./public-db.server");
+  const result = await publicDatabase(url, key).rpc("public_country_photo_counts");
+  if (result.error) throw new Error("Country counts unavailable"); return result.data;
+});
 export const getCountryForum = createServerFn({ method: "GET" })
   .inputValidator(input => z.object({ country: countryCodeSchema, page: z.number().int().min(0).max(100000), post: z.uuid().optional() }).parse(input))
   .handler(async ({ data }) => {
     const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("World Forum unavailable");
     const { publicDatabase } = await import("./public-db.server");
-    let q = publicDatabase(url, key).from("posts").select(postSelect, { count: "exact" }).eq("forum_country", data.country).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
-    if (data.post) q = q.eq("id", data.post);
-    const r = await q.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
+    const db = publicDatabase(url, key);
+    const references = await db.rpc("public_world_forum_posts", { _country: data.country, _page: data.page, ...(data.post ? { _post: data.post } : {}) });
+    if (references.error) throw new Error("Country photos unavailable");
+    const ids = references.data.map(r => r.post_id);
+    const r = await db.from("posts").select(postSelect).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true).in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("World Forum unavailable");
     const { signProfileMedia } = await import("./media.server");
-    return { country: data.country, posts: r.data, total: r.count ?? 0, avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+    return { country: data.country, posts: r.data, total: Number(references.data[0]?.total ?? 0), avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
   });
 export const getEditableForumPost = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {

@@ -132,18 +132,24 @@ export type Database = {
           correct: boolean
           created_at: string
           post_id: string
+          resolved: boolean
+          suggestion: string
           user_id: string
         }
         Insert: {
           correct: boolean
           created_at?: string
           post_id: string
+          resolved?: boolean
+          suggestion?: string
           user_id: string
         }
         Update: {
           correct?: boolean
           created_at?: string
           post_id?: string
+          resolved?: boolean
+          suggestion?: string
           user_id?: string
         }
         Relationships: [
@@ -1539,6 +1545,57 @@ export type Database = {
           },
         ]
       }
+      post_location_evidence: {
+        Row: {
+          captured_at: string | null
+          checked_at: string
+          country_code: string | null
+          latitude: number | null
+          locality: string
+          longitude: number | null
+          post_id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          captured_at?: string | null
+          checked_at?: string
+          country_code?: string | null
+          latitude?: number | null
+          locality?: string
+          longitude?: number | null
+          post_id: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          captured_at?: string | null
+          checked_at?: string
+          country_code?: string | null
+          latitude?: number | null
+          locality?: string
+          longitude?: number | null
+          post_id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_location_evidence_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_location_evidence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           address: string
@@ -1551,6 +1608,7 @@ export type Database = {
           food_name: string
           forum_country: string | null
           forum_media_checked: boolean
+          gallery_country: string | null
           google_maps_url: string
           gps_consent: boolean
           id: string
@@ -1558,8 +1616,10 @@ export type Database = {
           is_feedback: boolean
           is_flow: boolean
           is_gallery: boolean
+          is_simple_moment: boolean
           language: string
           latitude: number | null
+          location_visibility: string
           longitude: number | null
           media_path: string | null
           media_review_state: string
@@ -1592,6 +1652,7 @@ export type Database = {
           food_name?: string
           forum_country?: string | null
           forum_media_checked?: boolean
+          gallery_country?: string | null
           google_maps_url?: string
           gps_consent?: boolean
           id?: string
@@ -1599,8 +1660,10 @@ export type Database = {
           is_feedback?: boolean
           is_flow?: boolean
           is_gallery?: boolean
+          is_simple_moment?: boolean
           language?: string
           latitude?: number | null
+          location_visibility?: string
           longitude?: number | null
           media_path?: string | null
           media_review_state?: string
@@ -1633,6 +1696,7 @@ export type Database = {
           food_name?: string
           forum_country?: string | null
           forum_media_checked?: boolean
+          gallery_country?: string | null
           google_maps_url?: string
           gps_consent?: boolean
           id?: string
@@ -1640,8 +1704,10 @@ export type Database = {
           is_feedback?: boolean
           is_flow?: boolean
           is_gallery?: boolean
+          is_simple_moment?: boolean
           language?: string
           latitude?: number | null
+          location_visibility?: string
           longitude?: number | null
           media_path?: string | null
           media_review_state?: string
@@ -2671,12 +2737,27 @@ export type Database = {
           post_id: string
         }[]
       }
+      public_beauty_mystery_ranking: {
+        Args: { _page?: number }
+        Returns: {
+          post_id: string
+          score: number
+          total: number
+        }[]
+      }
       public_beauty_ranking: {
         Args: { _page?: number }
         Returns: {
           post_id: string
           score: number
           total: number
+        }[]
+      }
+      public_country_photo_counts: {
+        Args: never
+        Returns: {
+          country_code: string
+          photo_count: number
         }[]
       }
       public_flow_candidates: {
@@ -2718,6 +2799,20 @@ export type Database = {
           name: string
           next_check_at: string
           status: string
+        }[]
+      }
+      public_world_forum_posts: {
+        Args: { _country: string; _page?: number; _post?: string }
+        Returns: {
+          post_id: string
+          total: number
+        }[]
+      }
+      public_world_photo_posts: {
+        Args: { _country: string; _page?: number }
+        Returns: {
+          post_id: string
+          total: number
         }[]
       }
       record_business_event: {
@@ -2814,6 +2909,13 @@ export type Database = {
         Args: { _date: string; _place: string; _stars: number }
         Returns: string
       }
+      save_simple_moment: {
+        Args: { _location?: Json; _user: string; _values: Json }
+        Returns: {
+          post_id: string
+          post_revision: number
+        }[]
+      }
       save_travel_reference: { Args: { _values: Json }; Returns: string }
       save_travel_safety_alert: {
         Args: { _evidence: string; _values: Json }
@@ -2837,6 +2939,15 @@ export type Database = {
       submit_reward_share: {
         Args: { _note: string; _post: string; _url: string }
         Returns: string
+      }
+      valid_public_photo_records: {
+        Args: never
+        Returns: {
+          country_code: string
+          path: string
+          post_id: string
+          sha256: string
+        }[]
       }
       validate_flow_payload: { Args: { v: Json }; Returns: boolean }
       video_post_checked: {

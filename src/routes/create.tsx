@@ -1,10 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { FeedbackComposer } from "@/components/mekong/feedback-composer";
+import { SimpleMomentComposer } from "@/components/mekong/simple-moment-composer";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getEditableFeedback } from "@/lib/mekong/feedback.functions";
+import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/create")({
   validateSearch: z.object({ place: z.string().optional(), name: z.string().optional(), edit: z.string().optional() }),
-  head: () => pageHead("Mekong Feedback", "Share firsthand Mekong experiences with original captures, itemized prices and honest reviews."),
+  head: () => pageHead("Share a moment", "Share a photo or short video with optional captions, private capture-location suggestions and real safety moderation."),
   component: Create,
 });
-function Create(){const search=Route.useSearch();return <FeedbackComposer {...search}/>;}
+function Create(){const search=Route.useSearch(),{user}=useMekong(),get=useServerFn(getEditableFeedback);const q=useQuery({queryKey:["private","create-kind",user?.id,search.edit],queryFn:()=>get({data:search.edit??""}),enabled:!!user&&!!search.edit});if(search.edit&&user&&q.isPending)return <p className="page-width py-12">Loading…</p>;return search.place||search.name||(search.edit&&q.data&&!q.data.is_simple_moment)?<FeedbackComposer {...search}/>:<SimpleMomentComposer edit={search.edit}/>;}

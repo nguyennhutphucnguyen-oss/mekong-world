@@ -17,4 +17,9 @@
 - Authorize Flow candidate IDs with current private media evidence before public post reads; exclude suspended/fraud-ineligible sources and never treat capture dates as live conditions.
 - Bound video checks to server-parsed H.264 MP4/AAC metadata and actual Gateway video input; all required modality evidence and revision/suspension checks must pass before publication.
 - Keep music private and founder-reviewed with explicit license evidence and bounded author-selected playback; use no fabricated tracks when the library is empty.
-- Mystery stores only private author answers and one owner-bound attempt per participant; never reveal coordinates or reward guesses.
+- Mystery keeps author answers and unresolved community suggestions private, with one owner-bound attempt per participant; never reveal coordinates, invent answers or reward guesses.
+
+## Simple moments and country discovery
+- Save simple moments through an authenticated server wrapper and service-only atomic RPC after metadata removal; keep capture suggestions owner-only and never overwrite media referenced by another post.
+- Public country counts and Beauty rankings require current approved media evidence, valid metrics and unique non-duplicate photos; World Forum references original Beauty IDs, not copied content or rewards.
+- Use the maintained ISO catalog for identity and world-countries geography for seven single-assignment continent groups, preserving all ISO territories.

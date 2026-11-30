@@ -131,3 +131,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] 259 passing tests, mobile/geographic switching and privacy verification; no publication or Task 15B.
 - [ ] Additional licensed landmark coverage: verified collection covers VN, FR, KH and SG only; other countries display an honest photo-unavailable state.
 - [ ] Populated recommendation and planned-route Home UI verification: no genuine matching published places or affected planned routes available; targeting is covered by regression tests.
+
+## Task 15B — Simple Create, Beauty, Mystery & World Forum
+- [ ] Minimal media-first posting with optional details, one-time location prompt and separate privacy controls.
+- [ ] Safe photo routing, private location evidence, Mystery and valid Beauty discovery ranking.
+- [ ] Seven-continent country directory and evidence-filtered photo counts/top five.
+- [ ] Functional/security/mobile tests and actual limitations; no publication or Task 15C.
