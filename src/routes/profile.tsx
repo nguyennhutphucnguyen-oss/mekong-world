@@ -13,7 +13,10 @@ import { MomentCard } from "@/components/mekong/moment-card";
 import { MyCommentReviews } from "@/components/mekong/moderation-notice";
 import { supabase } from "@/integrations/supabase/client";
 import { saveProfile, setProfilePhoto } from "@/lib/mekong/data.functions";
-import { passportSummary, passportRank, profileSchema } from "@/lib/mekong/validation";
+import { profileSchema } from "@/lib/mekong/validation";
+import { rankProgress, verifiedStampAllowed } from "@/lib/mekong/passport";
+import { useMyPassport, usePassportIdentities } from "@/components/mekong/use-passport";
+import { readAttachments } from "@/lib/mekong/feedback-validation";
 import { Avatar } from "@/components/mekong/avatar";
 import { PhotoCropper } from "@/components/mekong/photo-cropper";
 import { useProfileExtras } from "@/components/mekong/use-profile-extras";
@@ -56,6 +59,8 @@ function Profile() {
     onError: (e) => toast.error(e.message),
   });
   const extras = useProfileExtras();
+  const passport = useMyPassport();
+  const identity = usePassportIdentities([user?.id]);
   const photoFn = useServerFn(setProfilePhoto);
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; src: string } | null>(null);
   const upload = useMutation({
@@ -117,8 +122,14 @@ function Profile() {
     );
   if (!privateData.data) return <div className="page-width py-16">{t.loading}</div>;
   const { profile, posts, favorites, isAdmin } = privateData.data;
-  const summary = passportSummary(posts);
-  const rank = passportRank(summary.points);
+  const lifetime = passport.data?.lifetime ?? 0;
+  const progress = passport.data?.ranks.length ? rankProgress(lifetime, passport.data.ranks) : null;
+  const rank = progress?.rank;
+  const badges = identity.data?.[profile.id]?.badges ?? [];
+  const stampPosts = posts.filter(verifiedStampAllowed);
+  const stampPlaces = [...new Map(stampPosts.map((p) => [p.place_id, p])).values()];
+  const hasType = (p: (typeof posts)[number], type: "image" | "video") => p.media_type === type || readAttachments(p.attachments).some((a) => a.type === type);
+  const shown = tab === "photos" ? posts.filter((p) => hasType(p, "image")) : tab === "videos" ? posts.filter((p) => hasType(p, "video")) : tab === "feedback" ? posts.filter((p) => p.is_feedback) : posts;
   const ex = extras.data;
   const en = language === "en";
   const favoritePlaces = discovery.places.filter((p) => favorites.some((f) => f.place_id === p.id));
@@ -134,7 +145,7 @@ function Profile() {
       <header className="profile-heading profile-heading-cover">
         <div className="profile-identity">
           <label className="avatar-edit" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
-            <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} points={summary.points} />
+            <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} frame={rank?.frame} />
             <span className="avatar-edit-badge"><Camera size={14} /></span>
             <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
           </label>
@@ -145,7 +156,8 @@ function Profile() {
               {profile.country} · {profile.bio || t.tagline}
             </p>
             <div className="profile-stats">
-              <span className={`rank-chip rank-${rank.id}`}>{en ? rank.en : rank.vi}</span>
+              {rank && <span className="rank-chip">{en ? rank.en : rank.vi}</span>}
+              {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
               <span><strong>{ex?.followers.length ?? 0}</strong> {en ? "followers" : "người theo dõi"}</span>
               <span><strong>{ex?.following.length ?? 0}</strong> {en ? "following" : "đang theo dõi"}</span>
             </div>
@@ -253,19 +265,29 @@ function Profile() {
           <p className="muted-note mt-2">{t.nonMonetary}</p>
         </div>
         <div className="passport-stat">
-          <strong>{summary.points}</strong>
-          <span>{t.points}</span>
+          <strong>{lifetime.toLocaleString()}</strong>
+          <span>{en ? "Lifetime Points" : "Điểm trọn đời"}</span>
         </div>
         <div className="passport-stat">
-          <strong>{summary.stamps}</strong>
+          <strong>{(passport.data?.redeemable ?? 0).toLocaleString()}</strong>
+          <span>{en ? "Redeemable Points" : "Điểm có thể dùng"}</span>
+        </div>
+        <div className="passport-stat">
+          <strong>{stampPlaces.length}</strong>
           <span>{t.stamps}</span>
         </div>
+        {progress && (
+          <div className="passport-progress">
+            <div className="passport-progress-bar" role="progressbar" aria-label={en ? "Rank progress" : "Tiến độ hạng"} aria-valuenow={Math.round(progress.percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress.percent}%` }} /></div>
+            <small>{progress.next ? (en ? `${progress.remaining} lifetime Points to ${progress.next.en}` : `Còn ${progress.remaining} điểm trọn đời để đạt ${progress.next.vi}`) : (en ? "Highest rank reached" : "Đã đạt hạng cao nhất")}</small>
+          </div>
+        )}
       </section>
       <section className="profile-content">
         <div className="profile-tabs">
-          <Button variant={tab === "posts" ? "secondary" : "ghost"} onClick={() => setTab("posts")}>
-            {t.posts}
-          </Button>
+          {([["posts", t.posts], ["feedback", en ? "Feedback" : "Đánh giá"], ["photos", en ? "Photos" : "Ảnh"], ["videos", "Video"], ["stamps", en ? "Stamps" : "Dấu"], ["history", en ? "Point History" : "Lịch sử điểm"]] as const).map(([id, label]) => (
+            <Button key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>
+          ))}
           <Button
             variant={tab === "favorites" ? "secondary" : "ghost"}
             onClick={() => setTab("favorites")}
@@ -287,7 +309,33 @@ function Profile() {
             </Button>
           )}
         </div>
-        {tab === "saved" ? (
+        {tab === "stamps" ? (
+          stampPlaces.length ? (
+            <div className="stamp-grid">
+              {stampPlaces.map((p) => {
+                const place = discovery.places.find((x) => x.id === p.place_id);
+                return (
+                  <div key={p.place_id} className="passport-stamp">
+                    <strong>{place ? (en ? place.name : place.name_vi) : p.business_name || (en ? "Verified visit" : "Chuyến thăm đã xác minh")}</strong>
+                    <small>{p.visit_date ?? new Date(p.created_at).toLocaleDateString()}</small>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="muted-note py-8">{en ? "Stamps appear only after a moderator verifies a firsthand visit with original media." : "Dấu chỉ xuất hiện khi chuyến thăm trực tiếp có ảnh gốc được người kiểm duyệt xác minh."}</p>
+          )
+        ) : tab === "history" ? (
+          passport.data?.history.length ? (
+            <ul className="point-history">
+              {passport.data.history.map((h) => (
+                <li key={h.id}><span>{h.reason}</span><strong>{h.kind === "earn" ? "+" : "−"}{h.amount}</strong><small>{new Date(h.created_at).toLocaleDateString()}</small></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted-note py-8">{en ? "Points appear here when eligible contributions are approved. Points are non-monetary." : "Điểm xuất hiện khi đóng góp đủ điều kiện được duyệt. Điểm không có giá trị tiền."}</p>
+          )
+        ) : tab === "saved" ? (
           ex?.savedPosts.length ? (
             ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)
           ) : (
@@ -311,11 +359,11 @@ function Profile() {
               </div>
             ))}
           </div>
-        ) : tab === "posts" ? (
-          posts.length ? (
-            <>{posts.map((p) => <MomentCard key={p.id} moment={p} />)}<MyCommentReviews /></>
+        ) : tab !== "favorites" ? (
+          shown.length ? (
+            <>{shown.map((p) => <MomentCard key={p.id} moment={p} />)}{tab === "posts" && <MyCommentReviews />}</>
           ) : (
-            <><EmptyMoments /><MyCommentReviews /></>
+            <><EmptyMoments />{tab === "posts" && <MyCommentReviews />}</>
           )
         ) : favoritePlaces.length ? (
           <div className="place-grid">

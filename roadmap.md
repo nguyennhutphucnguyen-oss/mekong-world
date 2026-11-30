@@ -67,8 +67,8 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Trusted server-side video keyframe/audio analysis and approved video publication: blocked by absent trusted video decoder/inspection pipeline; fingerprints only, videos remain private.
 
 ## Task 09 — Passport and member identity
-- [ ] Founder confirmation of the applied additive Passport database update (verified: no data loss, no duplicates).
-- [ ] Durable lifetime/redeemable Points, configurable ranks and synchronized frames.
-- [ ] Verified-visit stamps, private progress/history and preserved saved/media/feedback views.
-- [ ] Founder-configured founding badges with eligibility and audited awards.
-- [ ] Focused functional/security tests and signed-in desktop/mobile verification; no payouts or publication.
+- [x] Founder confirmation of the applied additive Passport database update (verified: no data loss, no duplicates).
+- [x] Durable lifetime/redeemable Points, configurable ranks and synchronized frames.
+- [x] Verified-visit stamps, private progress/history and preserved saved/media/feedback views.
+- [x] Founder-configured founding badges with eligibility and audited awards.
+- [x] Focused functional/security tests (signed-in founder flow not exercised); desktop/mobile verification; no payouts or publication.

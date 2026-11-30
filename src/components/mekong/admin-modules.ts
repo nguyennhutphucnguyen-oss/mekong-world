@@ -125,7 +125,7 @@ export const adminModules = [
     vi: "Hạng Hộ chiếu",
     group: "rewards",
     icon: Award,
-    status: "upcoming",
+    status: "live",
   },
   {
     id: "points",

@@ -24,6 +24,7 @@ import { AdminAudit } from "@/components/mekong/admin-audit";
 import { AdminMediaTrust } from "@/components/mekong/admin-media-trust";
 import { AdminPlaces } from "@/components/mekong/admin-places";
 import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
+import { AdminPassport } from "@/components/mekong/admin-passport";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
 import { getAdminOverview } from "@/lib/mekong/admin.functions";
 import { CONTRIBUTION_POINTS } from "@/lib/mekong/validation";
@@ -461,6 +462,7 @@ function Admin() {
                 </section>
               </>
             )}
+            {module === "passport" && <AdminPassport en={en} isFounder={data.isFounder} />}
             {module === "points" && (
               <section className="founder-section">
                 <h2>{en ? "Contribution points" : "Điểm đóng góp"}</h2>

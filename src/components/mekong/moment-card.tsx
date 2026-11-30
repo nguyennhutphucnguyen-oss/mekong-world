@@ -26,6 +26,7 @@ import { useMekong } from "./context";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { countryFlag, countryName } from "@/lib/mekong/countries";
 import { PostTrust } from "./trust-indicators";
+import { usePassportIdentities } from "./use-passport";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
@@ -52,6 +53,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   });
   const { data: discovery } = useQuery(discoveryQuery);
   const extras = useProfileExtras();
+  const identities = usePassportIdentities([moment.user_id, ...moment.comments.map((c) => c.user_id)]);
+  const frameOf = (id: string) => identities.data?.[id]?.frame;
   const followFn = useServerFn(toggleFollow);
   const saveFn = useServerFn(toggleSavedPost);
   const avatarOf = (userId: string, path?: string | null) =>
@@ -137,6 +140,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
           <Avatar
             name={moment.profiles?.username}
             url={avatarOf(moment.user_id, moment.profiles?.avatar_path)}
+            frame={frameOf(moment.user_id)}
           />
           <div className="min-w-0">
             <strong>{moment.profiles?.username ?? "Explorer"}</strong>
@@ -270,7 +274,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 {moment.comments.filter((c) => c.status === "published").map((c) => (
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
                     <strong className="comment-author">
-                      <Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} />
+                      <Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} />
                       {c.profiles?.username}
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>

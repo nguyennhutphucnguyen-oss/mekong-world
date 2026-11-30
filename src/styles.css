@@ -2262,6 +2262,19 @@ select {
 .frame-navigator { --rank-color: oklch(0.72 0.02 240); }
 .frame-ambassador { --rank-color: var(--gold); }
 .frame-legend { --rank-color: var(--gold); background: linear-gradient(135deg, var(--gold), var(--primary)); }
+.passport-progress { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+.passport-progress-bar { height: 8px; border-radius: 999px; background: var(--secondary); overflow: hidden; }
+.passport-progress-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.founding-badge { background: var(--gold); color: var(--primary); }
+.stamp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.passport-stamp { display: grid; gap: 4px; place-items: center; text-align: center; aspect-ratio: 1; padding: 14px; border: 2px dashed var(--gold); border-radius: 50%; color: var(--primary); }
+.point-history { display: grid; gap: 8px; }
+.point-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; background: var(--secondary); }
+.point-history small { color: var(--muted-foreground); }
+.passport-rank-editor { display: grid; gap: 10px; }
+.passport-rank-row { display: grid; gap: 8px; align-items: center; grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 110px 130px; }
+.passport-badge-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+@media (max-width: 640px) { .passport-rank-row { grid-template-columns: 40px minmax(0, 1fr); } .passport-rank-row > :nth-child(n + 3) { grid-column: 2; } }
 .profile-cover {
   margin-top: 20px;
   height: clamp(130px, 28vw, 240px);
