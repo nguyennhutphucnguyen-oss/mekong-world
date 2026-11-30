@@ -1,0 +1,52 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { MapPin, Camera, Compass, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
+import { findWeatherLocation } from "@/lib/mekong/safety.functions";
+import { nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
+import { detectArrival, type ArrivalMemory } from "@/lib/mekong/knowledge";
+import { countryName } from "@/lib/mekong/countries";
+import { useDiscoveryLocation } from "./discovery-location";
+import { useMekong } from "./context";
+const STORE = "mekong-arrival-v1";
+const read = (): ArrivalMemory | null => { try { const v = JSON.parse(localStorage.getItem(STORE) ?? "null"); return v && typeof v.key === "string" ? v : null; } catch { return null; } };
+const write = (v: ArrivalMemory) => { try { localStorage.setItem(STORE, JSON.stringify(v)); } catch { /* storage unavailable: no arrival memory */ } };
+
+/** Arrival welcome from consented, foreground GPS only. No background tracking; memory stays on this device. */
+export function SmartArrival() {
+  const { language, user } = useMekong(), en = language === "en";
+  const gps = useDiscoveryLocation();
+  const lookup = useServerFn(lookupGlobalLocation), find = useServerFn(findWeatherLocation);
+  const area = useQuery({ queryKey: ["home-actual-area", gps.position, language, !!user], queryFn: async () => {
+    if (!gps.position) return null;
+    if (user) return lookup({ data: { ...gps.position, consent: true, language } });
+    const r = await find({ data: { q: `${gps.position.latitude.toFixed(4)}, ${gps.position.longitude.toFixed(4)}`, language } });
+    const p = r.rows[0]; return p?.country_code ? { country: p.country_code, city: p.name, locality: "", region: "" } : null;
+  }, enabled: !!gps.position, staleTime: 604800000, retry: false });
+  const [open, setOpen] = useState(false);
+  const refs = useQuery({ ...nearbyReferencesQuery(open ? gps.position : null, language) });
+  useEffect(() => {
+    const a = area.data, p = gps.position; if (!a || !p || !a.country) return;
+    const area3 = { country: a.country, city: a.city ?? "", locality: a.locality ?? "" };
+    const prev = read(), { arrived, key } = detectArrival(prev, area3, p, Date.now());
+    if (arrived) setOpen(true);
+    if (!prev || arrived || prev.key !== key) write({ key, lat: Math.round(p.latitude * 10) / 10, lon: Math.round(p.longitude * 10) / 10, dismissed: prev?.dismissed ?? {} });
+  }, [area.data, gps.position]);
+  function later() { const prev = read(); if (prev) write({ ...prev, dismissed: { ...prev.dismissed, [prev.key]: Date.now() } }); setOpen(false); }
+  const a = area.data; if (!a) return null;
+  const place = [a.locality, a.city].filter(Boolean).join(", ") || countryName(a.country, language);
+  const destination = { mode: "destination" as const, country: a.country, ...(a.city ? { city: a.city } : {}), ...(a.locality ? { locality: a.locality } : {}) };
+  const top = (refs.data?.rows ?? []).filter(r => ["attraction", "museum", "heritage", "nature", "restaurant", "cafe", "hotel"].includes(r.kind)).slice(0, 6);
+  return <Dialog open={open} onOpenChange={v => { if (!v) later(); }}><DialogContent className="reward-dialog">
+    <DialogHeader><DialogTitle><MapPin className="inline text-primary" size={18} /> {en ? `Welcome to ${place}` : `Chào mừng đến ${place}`}</DialogTitle><DialogDescription>{en ? "Detected from the location you shared while the app is open. Nothing is shared publicly." : "Xác định từ vị trí bạn chia sẻ khi đang mở ứng dụng. Không công khai."}</DialogDescription></DialogHeader>
+    <div className="flex flex-wrap gap-2"><Button asChild><Link to="/create" onClick={() => setOpen(false)}><Camera />{en ? "Check In" : "Check-in"}</Link></Button><Button asChild variant="outline"><Link to="/" search={destination} onClick={later}><Compass />{en ? "Explore Destination" : "Khám phá điểm đến"}</Link></Button><Button variant="ghost" onClick={later}>{en ? "Later" : "Để sau"}</Button></div>
+    <h3 className="mt-3 font-semibold">{en ? "Worth a look nearby" : "Đáng ghé gần đây"}</h3>
+    {refs.isFetching ? <p aria-busy="true" className="muted-note">{en ? "Loading…" : "Đang tải…"}</p> : top.length ? <ul className="arrival-list">{top.map(r => <li key={r.id}><a href={r.source_url} target="_blank" rel="noopener noreferrer">{r.name}</a> <small>{r.kind}{r.distance_km !== null ? ` · ${r.distance_km} km` : ""} · {en ? "reference, no rating" : "tham khảo, chưa đánh giá"}</small></li>)}</ul> : <p className="muted-note">{en ? "No sourced places found nearby yet." : "Chưa tìm thấy địa điểm có nguồn gần đây."}</p>}
+    <Button asChild variant="link" className="px-0"><Link to="/explore" search={{ country: a.country, ...(a.city ? { city: a.city } : {}), sort: "reliable" }} onClick={later}>{en ? "Explore Deeper · categories, ratings, distance, prices, hours" : "Khám phá sâu · danh mục, đánh giá, khoảng cách, giá, giờ"}<ExternalLink /></Link></Button>
+    <p className="muted-note text-xs">{en ? "Place stamps come from verified moments at a place. GPS alone never awards a locality stamp." : "Dấu địa điểm đến từ khoảnh khắc xác minh tại nơi đó. GPS không tự cấp dấu địa phương."}</p>
+  </DialogContent></Dialog>;
+}

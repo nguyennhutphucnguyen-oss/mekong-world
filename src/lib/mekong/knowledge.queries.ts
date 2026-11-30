@@ -1,0 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
+import { getCountryGuide, getNearbyReferences } from "./knowledge.functions";
+export const countryGuideQuery = (country: string) => queryOptions({ queryKey: ["country-guide", country], queryFn: () => getCountryGuide({ data: { country } }), staleTime: 3600_000 });
+export const nearbyReferencesQuery = (p: { latitude: number; longitude: number } | null, language: string, radius: 10 | 25 = 10) => queryOptions({ queryKey: ["nearby-references", p ? [Math.round(p.latitude * 100) / 100, Math.round(p.longitude * 100) / 100] : null, language, radius], queryFn: () => p ? getNearbyReferences({ data: { latitude: p.latitude, longitude: p.longitude, radius, language } }) : Promise.resolve({ rows: [], error: null }), enabled: !!p, staleTime: 3600_000 });

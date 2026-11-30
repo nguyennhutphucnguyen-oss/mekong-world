@@ -5,7 +5,9 @@ import { useState } from "react";
 import { Search, ArrowRight, Navigation, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "@/components/mekong/context";
-import { PlaceCard } from "@/components/mekong/places";
+import { SmartShowcase } from "@/components/mekong/smart-showcase";
+import { SmartArrival } from "@/components/mekong/smart-arrival";
+import { nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
 import { RecentMoments } from "@/components/mekong/recent-moments";
 import { HomeHero } from "@/components/mekong/home-hero";
 import { HomeDestinationPicker } from "@/components/mekong/home-destination-picker";
@@ -33,12 +35,11 @@ function Home() {
   const selection = Route.useSearch(), navigate = useNavigate(), gps = useDiscoveryLocation();
   const { data: base } = useSuspenseQuery(globalExploreQuery({}));
   const { data: safety } = useSuspenseQuery(publicSafetyQuery);
-  const [search, setSearch] = useState(""), [group, setGroup] = useState<"food" | "coffee" | "attractions">("food");
+  const [search, setSearch] = useState("");
   const find = useServerFn(findWeatherLocation), lookup = useServerFn(lookupGlobalLocation), mine = useServerFn(getMySafety);
   const isDestination = selection.mode === "destination";
   const filters = homeExploreFilters(selection, gps.position);
-  const scopedFilters = { ...(filters ?? {}), ...(group !== "attractions" ? { category: group } : {}) };
-  const results = useQuery({ ...globalExploreQuery(scopedFilters), enabled: filters !== null, retry: false });
+  const results = useQuery({ ...globalExploreQuery(filters ?? {}), enabled: filters !== null, retry: false });
   const areaQuery = destinationQuery(selection, language);
   const destination = useQuery({ queryKey: ["weather-location-search", areaQuery, language], queryFn: () => find({ data: { q: areaQuery, language } }), enabled: isDestination && areaQuery.length >= 3, staleTime: 604800000, retry: false });
   const actualArea = useQuery({ queryKey: ["home-actual-area", gps.position, language, !!user], queryFn: async () => {
@@ -54,11 +55,9 @@ function Home() {
   const areaName = isDestination ? [selection.locality, selection.city, country ? countryName(country, language) : ""].filter(Boolean).join(", ") : (actualArea.data?.city || (en ? "Actual GPS" : "GPS hiện tại"));
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
   const alerts = homeSafetyAlerts(safety.rows, gps.position, privateSafety.data?.rows ?? []);
-  const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1).filter(p => {
-    if (group !== "attractions") return true;
-    const slug = results.data?.categories.find(c => c.id === p.category_id)?.slug;
-    return slug !== undefined && ["culture", "flowers", "crafts", "experiences", "festivals"].includes(slug);
-  }).slice(0, 6);
+  const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
+  const refs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, language));
+  const slugOf = (id: string | null) => (results.data?.categories ?? base.categories).find(c => c.id === id)?.slug;
   const countrySuggestions = search.trim().length >= 2 ? searchCountries(search, language).slice(0, 5) : [];
   function selectArea(area: HomeSelection) { setSearch(""); void navigate({ to: "/", search: area }); }
   function nearMe() { selectArea({ mode: "nearby" }); if (!gps.position) gps.locate(); }
@@ -78,11 +77,12 @@ function Home() {
       {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}>{countryFlag(c)} {countryName(c, language)}</Button>)}</div>}
       <section className="home-recommendations" aria-label={en ? "Local recommendations" : "Gợi ý địa phương"}>
         <div className="home-section-heading"><div><p className="section-eyebrow">{isDestination ? (en ? "YOUR NEXT STOP" : "ĐIỂM ĐẾN TIẾP THEO") : (en ? "A LITTLE CLOSER" : "GẦN BẠN HƠN")}</p><h2>{isDestination ? (en ? "Around your destination" : "Quanh điểm đến của bạn") : (en ? "Good places, close by" : "Chốn hay, ngay gần bạn")}</h2></div><Button asChild variant="ghost" size="icon"><Link to="/explore" search={exploreArea} aria-label={en ? "Explore all categories" : "Khám phá mọi danh mục"}><ArrowRight/></Link></Button></div>
-        <div className="home-recommendation-tabs" role="group" aria-label={en ? "Nearby categories" : "Danh mục gần đây"}>{(["food", "coffee", "attractions"] as const).map(value => <Button key={value} variant="ghost" aria-pressed={group === value} onClick={() => setGroup(value)}>{value === "food" ? (en ? "Restaurants" : "Nhà hàng") : value === "coffee" ? (en ? "Cafés" : "Cà phê") : (en ? "Attractions" : "Điểm tham quan")}</Button>)}</div>
-        {filters === null ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isFetching && !results.data ? <p className="home-empty-message" aria-busy="true">{en ? "Finding genuine places…" : "Đang tìm địa điểm thực tế…"}</p> : results.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : recommendations.length ? <div className="home-place-grid">{recommendations.map(place => <PlaceCard key={place.id} place={place}/>)}</div> : <div className="home-empty-message"><p>{en ? "No genuine published places match this area yet." : "Chưa có địa điểm thực tế đã đăng tại khu vực này."}</p><Link to="/explore" search={exploreArea}>{en ? "Explore other categories" : "Khám phá danh mục khác"}<ArrowRight size={14}/></Link></div>}
+        {filters === null && !activePoint ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isError && refs.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : <SmartShowcase places={recommendations} slugOf={slugOf} refs={refs.data?.rows ?? []} point={activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null} loading={results.isFetching || refs.isFetching}/>}
+        <Link className="home-explore-more" to="/explore" search={{ ...exploreArea, sort: "reliable" }}>{en ? "Explore more · ranked by rating" : "Khám phá thêm · xếp theo đánh giá"}<ArrowRight size={14}/></Link>
       </section>
       {alerts.length > 0 && <details className="home-relevant-alerts"><summary>{en ? "Relevant travel updates" : "Cập nhật chuyến đi phù hợp"} · {alerts.length}</summary><SafetyAlerts rows={alerts}/></details>}
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
+      <SmartArrival/>
       <RecentMoments country={country}/>
       <section className="home-community-links"><Link to="/gallery">Mekong Beauty<ArrowRight size={15}/></Link><Link to="/community">{en ? "Local stories" : "Chuyện địa phương"}<ArrowRight size={15}/></Link><Link to="/world">MEKONG ❤️ WORLD<ArrowRight size={15}/></Link></section>
     </div>

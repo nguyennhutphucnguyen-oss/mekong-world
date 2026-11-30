@@ -797,11 +797,15 @@ export type Database = {
       }
       journeys: {
         Row: {
+          activities: Json
           budget: number | null
           created_at: string
           currency_code: string
+          destination_country: string | null
           end_date: string
           id: string
+          interests: string[]
+          nationality: string | null
           revision: number
           start_date: string
           stops: Json
@@ -811,11 +815,15 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          activities?: Json
           budget?: number | null
           created_at?: string
           currency_code: string
+          destination_country?: string | null
           end_date: string
           id?: string
+          interests?: string[]
+          nationality?: string | null
           revision?: number
           start_date: string
           stops?: Json
@@ -825,11 +833,15 @@ export type Database = {
           user_id: string
         }
         Update: {
+          activities?: Json
           budget?: number | null
           created_at?: string
           currency_code?: string
+          destination_country?: string | null
           end_date?: string
           id?: string
+          interests?: string[]
+          nationality?: string | null
           revision?: number
           start_date?: string
           stops?: Json
