@@ -288,6 +288,7 @@ function Profile() {
       <section className="profile-content">
         <div className="profile-tabs">
           <Button asChild variant="outline"><Link to="/journey">{en ? "My Trip" : "Chuyến đi của tôi"}</Link></Button>
+          <Button asChild variant="outline"><Link to="/connect">{en ? "My Business" : "Doanh nghiệp của tôi"}</Link></Button>
           {([["posts", t.posts], ["feedback", en ? "Feedback" : "Đánh giá"], ["photos", en ? "Photos" : "Ảnh"], ["videos", "Video"], ["stamps", en ? "Stamps" : "Dấu"], ["history", en ? "Point History" : "Lịch sử điểm"]] as const).map(([id, label]) => (
             <Button key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>
           ))}

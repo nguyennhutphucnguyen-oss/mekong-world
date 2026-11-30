@@ -2326,13 +2326,16 @@ select {
 .feedback-gallery { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; }
 .feedback-gallery figure { flex:0 0 100%; min-width:0; scroll-snap-align:start; }
 .feedback-gallery figcaption { padding:10px 20px; color:var(--muted-foreground); font-size:13px; }
-.price-conversion { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; font-weight:400; color:var(--muted-foreground); max-width:100%; }
+.price-conversion { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; margin-inline-start:6px; font-size:12px; font-weight:400; color:var(--muted-foreground); max-width:100%; }
 .price-conversion .field-select { width:84px; min-height:30px; padding:4px 8px; }
 .price-conversion small { flex-basis:100%; overflow-wrap:anywhere; }
 .price-conversion .conversion-value { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--foreground); }
 .price-conversion .conversion-value em { font-style:normal; color:var(--destructive); font-size:11px; }
 .conversion-source { flex-basis:100%; min-width:0; overflow-wrap:anywhere; }
-.conversion-source summary { cursor:pointer; font-size:11px; }
+.pi-price { font-weight:600; color:var(--primary); text-decoration:underline dotted; text-underline-offset:3px; cursor:pointer; }
+.pi-price.is-stale { color:var(--muted-foreground); }
+.pi-price em { font-style:normal; color:var(--destructive); }
+.conversion-source { display:grid; gap:6px; padding:8px 10px; border-radius:10px; background:var(--muted); }
 .conversion-source small { display:block; margin-top:6px; line-height:1.6; }
 .feedback-item-list .price-conversion { flex-basis:100%; }
 .payment-method-list { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
