@@ -20,7 +20,8 @@ export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([r
   if (!(data.type === "video" ? type === "video/mp4" : ["image/jpeg", "image/png"].includes(type))) throw new Error("Use JPEG/PNG photos or H.264 MP4 videos");
   const bytes = new Uint8Array(await upload.data.arrayBuffer());
   const privacy = await import("./media-privacy");
-  const cleaned = type === "image/jpeg" ? privacy.stripJpegMetadata(bytes) : type === "image/png" ? privacy.stripPngMetadata(bytes) : privacy.stripMp4LocationMetadata(bytes);
+  // Validate all new uploads through shared sanitation without duplicating storage.
+  if (type === "image/jpeg") privacy.stripJpegMetadata(bytes); else if (type === "image/png") privacy.stripPngMetadata(bytes); else privacy.stripMp4LocationMetadata(bytes);
   let evidence = data.visibility === "hidden" ? null : data.location;
   if (evidence?.source === "photo_metadata") {
     const exifr = await import("exifr"); const tags: unknown = await exifr.gps(bytes).catch(() => null);
@@ -30,10 +31,7 @@ export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([r
   }
   if (data.place_id) { const p = await context.supabase.from("places").select("country_code,city,locality,is_demo,is_published,deleted_at").eq("id", data.place_id).single(); if (p.error || p.data.is_demo || !p.data.is_published || p.data.deleted_at || p.data.country_code !== data.country) throw new Error("Confirm a genuine place in the selected country"); }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  // Never overwrite an original referenced by another post or by Flow.
-  const nextPath = `${context.userId}/${crypto.randomUUID()}.${type === "video/mp4" ? "mp4" : type === "image/png" ? "png" : "jpg"}`;
-  const stored = await context.supabase.storage.from("community-media").upload(nextPath, new Blob([new Uint8Array(cleaned)], { type }), { contentType: type });
-  if (stored.error) throw new Error("Media privacy processing failed; nothing was published");
+  const nextPath = data.path;
   const values = { ...data, path: nextPath, provenance: { ...data.provenance, province: data.country && data.visibility === "public" ? countryName(data.country) : "", locality: data.visibility === "public" ? data.locality : "" } };
   const saved = await supabaseAdmin.rpc("save_simple_moment", { _user: context.userId, _values: values, _location: evidence });
   const row = saved.data?.[0]; if (saved.error || !row) throw new Error(saved.error?.message ?? "Moment could not be saved");

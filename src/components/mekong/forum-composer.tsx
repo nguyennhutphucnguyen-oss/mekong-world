@@ -1,3 +1,4 @@
+import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ export function ForumComposer({ country, edit }: { country?: string | undefined;
   return <ForumForm key={edit ?? "new"} initial={q.data} country={country}/>;
 }
 function ForumForm({ initial, country }: { initial: Post | undefined; country: string | undefined }) {
+  const secureUpload = useSecureUpload();
   const { user, language, t } = useMekong(), en = language === "en";
   const p = readProvenance(initial?.photo_provenance);
   const [code, setCode] = useState(initial?.forum_country ?? country ?? "");
@@ -48,7 +50,7 @@ function ForumForm({ initial, country }: { initial: Post | undefined; country: s
     for (const f of files) {
       const spec = FORUM_FILE_TYPES[f.type]; if (!spec) throw new Error("Unsupported media");
       const path = `${user.id}/${crypto.randomUUID()}.${spec.extension}`;
-      const r = await supabase.storage.from("community-media").upload(path, f, { contentType: f.type });
+      const r = await secureUpload("community-media", path, f, { contentType: f.type });
       if (r.error) { setMedia(uploaded); setFiles(files.slice(uploaded.length - media.length)); throw new Error(r.error.message); }
       uploaded.push({ path, type: spec.type, caption: "" });
     }

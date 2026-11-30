@@ -19,8 +19,10 @@ export const getGallery = createServerFn({ method: "GET" })
     const r = await query.order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("Gallery unavailable");
     const { signProfileMedia } = await import("./media.server");
-    const posts=data.photo?r.data:[...r.data].sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
-    return { posts, total: data.photo?r.count??0:Number(ranking?.data?.[0]?.total??0), avatars: await signProfileMedia(posts.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+    const { safePublicPhoto } = await import("./public-photo.server");
+    const eligible = await safePublicPhoto(db, r.data);
+    const posts=data.photo?eligible:[...eligible].sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+    return { posts, total: data.photo?posts.length:Number(ranking?.data?.[0]?.total??0), avatars: await signProfileMedia(posts.flatMap(p => [{ownerId:p.user_id,path:p.profiles?.avatar_path}, ...p.comments.map(c => ({ownerId:c.user_id,path:c.profiles?.avatar_path}))])) };
   });
 export const getEditableGalleryPhoto = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {

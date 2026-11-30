@@ -1,0 +1,10 @@
+DO $$ DECLARE body text; BEGIN SELECT pg_get_functiondef('public.save_simple_moment(uuid,jsonb,jsonb)'::regprocedure) INTO body;
+IF position('enabled,allow_music,mystery,answer_kind,answer' IN body)=0 THEN RAISE EXCEPTION 'Expected moment permission write unavailable'; END IF;
+body:=replace(body,'enabled,allow_music,mystery,answer_kind,answer','enabled,allow_music,allow_cover,mystery,answer_kind,answer');
+body:=replace(body,'coalesce((_values->>''allow_flow'')::boolean,false),false,vis=''mystery''','(coalesce((_values->>''allow_flow'')::boolean,false) AND NOT private_draft),false,(coalesce((_values->>''allow_cover'')::boolean,false) AND NOT private_draft AND vis=''public''),vis=''mystery''');
+body:=replace(body,'SET enabled=excluded.enabled,mystery=excluded.mystery','SET enabled=excluded.enabled,allow_cover=excluded.allow_cover,mystery=excluded.mystery');EXECUTE body;
+SELECT pg_get_functiondef('public.save_beauty_flow_permission(jsonb)'::regprocedure) INTO body;
+IF position('enabled,allow_music,mood,mystery' IN body)=0 THEN RAISE EXCEPTION 'Expected Beauty permission write unavailable'; END IF;
+body:=replace(body,'enabled,allow_music,mood,mystery','enabled,allow_music,allow_cover,mood,mystery');
+body:=replace(body,'(_values->>''allow_music'')::boolean,_values->>''mood''','(_values->>''allow_music'')::boolean,coalesce((_values->>''allow_cover'')::boolean,false),_values->>''mood''');
+body:=replace(body,'allow_music=excluded.allow_music,mood=excluded.mood','allow_music=excluded.allow_music,allow_cover=excluded.allow_cover,mood=excluded.mood');EXECUTE body;END $$;

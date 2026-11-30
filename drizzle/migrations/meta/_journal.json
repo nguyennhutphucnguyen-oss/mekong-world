@@ -414,6 +414,55 @@
       "when": 1796024164321,
       "tag": "0058_require_recent_account_auth_for_pi_linking",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796026528807,
+      "tag": "0059_task17b_owner_media_independent_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796026670778,
+      "tag": "0060_task17b_shared_upload_admission",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796026780005,
+      "tag": "0061_task17b_private_moments_and_media_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796027028998,
+      "tag": "0062_task17b_author_reuse_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796027058625,
+      "tag": "0063_task17b_permissioned_home_covers",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796027095943,
+      "tag": "0064_task17b_atomic_photo_reuse_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796027464823,
+      "tag": "0065_task17b_versioned_policy_acknowledgements",
+      "breakpoints": true
     }
   ]
 }

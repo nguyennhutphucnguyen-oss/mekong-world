@@ -63,8 +63,8 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       await import("./media.server")
     ).signProfileMedia(
       posts.data.flatMap((p) => [
-        p.profiles?.avatar_path,
-        ...p.comments.map((c) => c.profiles?.avatar_path),
+        { ownerId: p.user_id, path: p.profiles?.avatar_path },
+        ...p.comments.map((c) => ({ ownerId: c.user_id, path: c.profiles?.avatar_path })),
       ]),
     ),
     categories: categories.data,
@@ -294,7 +294,7 @@ export const getProfileExtras = createServerFn({ method: "GET" })
       : { data: [], error: null };
     if (savedPosts.error) throw new Error(savedPosts.error.message);
     const { signProfileMedia } = await import("./media.server");
-    const urls = await signProfileMedia([me.data.avatar_path, me.data.cover_path]);
+    const urls = await signProfileMedia([{ ownerId: uid, path: me.data.avatar_path }, { ownerId: uid, path: me.data.cover_path }]);
     return {
       avatarUrl: me.data.avatar_path ? (urls[me.data.avatar_path] ?? null) : null,
       coverUrl: me.data.cover_path ? (urls[me.data.cover_path] ?? null) : null,

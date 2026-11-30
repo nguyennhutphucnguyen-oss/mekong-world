@@ -1,3 +1,4 @@
+import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export function FeedbackComposer({edit,place,name}:{edit?:string|undefined;place
   return <FeedbackForm key={edit??"new"} initial={query.data} place={place} name={name}/>;
 }
 function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:string|undefined;name:string|undefined}){
+  const secureUpload = useSecureUpload();
   const {user,t,language}=useMekong();const en=language==="en";const client=useQueryClient();const fn=useServerFn(saveFeedback);
   const discovery=useQuery(discoveryQuery);
   const [body,setBody]=useState(initial?.body??"");const [business,setBusiness]=useState(initial?.business_name??name??"");
@@ -55,7 +57,7 @@ function FeedbackForm({initial,place,name}:{initial:Editable|undefined;place:str
       const file=files[n];if(!file)continue;
       const ext=extensions[file.type];if(!ext||file.size>20*1024*1024)throw new Error(en?"Use JPEG, PNG, WebP, MP4 or WebM, up to 20 MB each":"Dùng JPEG, PNG, WebP, MP4 hoặc WebM tối đa 20 MB");
       const path=`${user.id}/${crypto.randomUUID()}.${ext}`;
-      const r=await supabase.storage.from("community-media").upload(path,file,{contentType:file.type});if(r.error)throw new Error(r.error.message);
+      const r=await secureUpload("community-media", path,file,{contentType:file.type});if(r.error)throw new Error(r.error.message);
       uploaded=[...uploaded,{path,type:file.type.startsWith("video/")?"video":"image",caption:captions[n]??""}];
       setAttachments(uploaded);
       setFiles(files.slice(n+1));setCaptions(captions.slice(n+1));

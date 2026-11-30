@@ -25,7 +25,7 @@ export const getCountryForum = createServerFn({ method: "GET" })
     const r = await db.from("posts").select(postSelect).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true).in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("World Forum unavailable");
     const { signProfileMedia } = await import("./media.server");
-    return { country: data.country, posts: r.data, total: Number(references.data[0]?.total ?? 0), avatars: await signProfileMedia(r.data.flatMap(p => [p.profiles?.avatar_path, ...p.comments.map(c => c.profiles?.avatar_path)])) };
+    return { country: data.country, posts: r.data, total: Number(references.data[0]?.total ?? 0), avatars: await signProfileMedia(r.data.flatMap(p => [{ownerId:p.user_id,path:p.profiles?.avatar_path}, ...p.comments.map(c => ({ownerId:c.user_id,path:c.profiles?.avatar_path}))])) };
   });
 export const getEditableForumPost = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
   .inputValidator(input => z.uuid().parse(input)).handler(async ({ data, context }) => {

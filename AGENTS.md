@@ -64,3 +64,8 @@ use the editor.
 - Gate reward candidates atomically through private fraud cases, leaving interactions intact; founder-reviewed eligibility controls metrics and appeals. Share automation requires public ownership challenges through a fixed provider API; GPS never substitutes for independent visit evidence. Flow must reference original post IDs and reward keys.
 
 - Global Explore uses paginated country-scoped place RPCs; Connect submissions are revision-checked, service-moderated and never confer ownership. Evidence-backed quick ratings stay private until eligible, with one score per member/place. Shared coarse reverse-location caching and a durable provider lease preserve free-service limits.
+
+- Admit media uploads through authenticated shared server budgets before decoding/storage, and deny direct browser writes; resource limits never alter legitimate Point rules.
+- Bind profile signing to database-confirmed owner paths and treat draft moments as author-only; signed URLs expire rather than promising immediate recall.
+- Combine per-photo informed reuse permissions with owner-only account opt-outs; preserve historical permissions and refresh original-post projections after permission changes.
+- Keep policy versions and append-only owner acknowledgements separate from draft prose; never infer prior legal acceptance.

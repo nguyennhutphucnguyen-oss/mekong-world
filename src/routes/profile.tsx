@@ -1,3 +1,5 @@
+import { ReuseSettings } from "@/components/mekong/reuse-settings";
+import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -37,6 +39,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 function Profile() {
+  const secureUpload = useSecureUpload();
   const navigate = Route.useNavigate();
   const { t, user, ready, language, preferredLanguage, setPreferredLanguage } = useMekong();
   const privateData = usePrivateData();
@@ -74,9 +77,7 @@ function Profile() {
     mutationFn: async ({ kind, blob }: { kind: "avatar" | "cover"; blob: Blob }) => {
       if (!user || !privateData.data) throw new Error("Sign in required");
       const path = `${user.id}/${kind}-${Date.now()}.jpg`;
-      const up = await supabase.storage
-        .from("profile-media")
-        .upload(path, blob, { contentType: "image/jpeg" });
+      const up = await secureUpload("profile-media", path, blob, { contentType: "image/jpeg" });
       if (up.error) throw new Error(up.error.message);
       const old = privateData.data.profile[kind === "avatar" ? "avatar_path" : "cover_path"];
       try {
@@ -195,6 +196,7 @@ function Profile() {
         </div>
       </header>
       <div className="my-4"><Button asChild variant="outline"><Link to="/integration"><ShieldCheck/>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</Link></Button></div>
+      <ReuseSettings/><div className="my-4"><Link to="/policies" className="text-sm text-primary underline">{en?"Policies & transparency":"Chính sách & minh bạch"}</Link></div>
       {cropping && (
         <PhotoCropper
           src={cropping.src}

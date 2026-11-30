@@ -39,3 +39,24 @@ export function stripMp4LocationMetadata(bytes: Uint8Array) {
   }
   walk(0, out.length, 0); return out;
 }
+export function stripWebpMetadata(bytes: Uint8Array) {
+  if (new TextDecoder().decode(bytes.slice(0,4)) !== "RIFF" || new TextDecoder().decode(bytes.slice(8,12)) !== "WEBP") throw new Error("Invalid WebP");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), chunks = [bytes.slice(0,12)];
+  let offset = 12;
+  while (offset + 8 <= bytes.length) {
+    const type = new TextDecoder().decode(bytes.slice(offset,offset+4)), size = view.getUint32(offset+4,true), end = offset+8+size+(size%2);
+    if (end > bytes.length) throw new Error("Incomplete WebP");
+    if (!["EXIF","XMP "].includes(type)) { const chunk = bytes.slice(offset,end); if (type === "VP8X" && chunk[8] !== undefined) chunk[8] &= ~12; chunks.push(chunk); }
+    offset = end;
+  }
+  if (offset !== bytes.length) throw new Error("Incomplete WebP");
+  const out = join(chunks); new DataView(out.buffer).setUint32(4,out.length-8,true); return out;
+}
+export function sanitizeMedia(bytes: Uint8Array, mime: string, licensedAudio = false) {
+  if (mime === "image/jpeg") return stripJpegMetadata(bytes);
+  if (mime === "image/png") return stripPngMetadata(bytes);
+  if (mime === "image/webp") return stripWebpMetadata(bytes);
+  if (mime === "video/mp4") return stripMp4LocationMetadata(bytes);
+  if (licensedAudio && ["audio/mpeg","audio/wav","audio/ogg","audio/mp4"].includes(mime)) return bytes;
+  throw new Error("This media format cannot be safely processed yet. Use JPEG, PNG, WebP or MP4.");
+}

@@ -1,3 +1,4 @@
+import { AdminUploadControls } from "@/components/mekong/admin-upload-controls";
 import { AdminTravelReferences } from "@/components/mekong/admin-travel-references";
 import { AdminSafety } from "@/components/mekong/admin-safety";
 import { AdminRatingReviews } from "@/components/mekong/admin-rating-reviews";
@@ -470,6 +471,7 @@ function Admin() {
                 </section>
               </>
             )}
+            {module === "security" && data.isFounder && <AdminUploadControls/>}
             {module === "passport" && <AdminPassport en={en} isFounder={data.isFounder} />}
             {(module === "points" || module === "pi") && <AdminRewards key={module} en={en} isFounder={data.isFounder} />}
             {module === "languages" && (
@@ -481,8 +483,8 @@ function Admin() {
                 <p className="founder-notice">
                   <Clock3 size={16} />
                   {en
-                    ? "16 core navigation and AI translation languages. Public content translations are cached; private conversations are not stored. Full interface translation and verified Pi language alignment remain unavailable."
-                    : "16 ngôn ngữ điều hướng chính và dịch AI. Bản dịch công khai được lưu dùng chung; hội thoại riêng không được lưu. Chưa dịch toàn bộ giao diện hoặc xác minh danh sách ngôn ngữ Pi."}
+                    ? "30 selectable languages; core navigation coverage remains partial. Public content translations are cached; private conversations are not stored. Full interface translation and verified Pi language alignment remain unavailable."
+                    : "30 ngôn ngữ có thể chọn; điều hướng vẫn được dịch một phần. Bản dịch công khai được lưu dùng chung; hội thoại riêng không được lưu. Chưa dịch toàn bộ giao diện hoặc xác minh danh sách ngôn ngữ Pi."}
                 </p>
               </section>
             )}

@@ -76,6 +76,8 @@ export function Header() {
 }
 export function Footer() {
   const { t, preferredLanguage } = useMekong();
+  const path = useRouterState({ select: s => s.location.pathname });
+  if (path === "/flow" || path.startsWith("/flow/")) return null;
   return (
     <footer className="site-footer">
       <div>
@@ -85,7 +87,7 @@ export function Footer() {
         <p>{t.footer}</p>
       </div>
       <div className="footer-links">
-        <Link to="/flow">Mekong Flow</Link>
+        <Link to="/policies">{preferredLanguage==="vi"?"Chính sách & minh bạch":"Policies & transparency"}</Link>
         <Link to="/translate">{navigationWords(preferredLanguage).translate}</Link>
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/terms">{t.terms}</Link>

@@ -8,7 +8,7 @@ export const simpleMomentSchema = z.object({
   visibility: z.enum(["public", "mystery", "hidden"]).default("public"), is_draft: z.boolean().default(false),
   sensitive: z.boolean().default(false), provenance: provenanceSchema,
   location: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), source: z.enum(["photo_metadata", "capture_gps"]), consent: z.literal(true), captured_at: z.iso.datetime({ offset: true }).nullable().default(null) }).nullable().default(null),
-  place_id: z.uuid().nullable().default(null), allow_flow: z.boolean().default(false),
+  place_id: z.uuid().nullable().default(null), allow_flow: z.boolean().default(false), allow_cover: z.boolean().default(false),
 }).superRefine((p, ctx) => {
   if (p.visibility === "mystery" && (p.type !== "image" || p.sensitive)) ctx.addIssue({ code: "custom", message: "Mystery is for non-sensitive photos only" });
   if (p.visibility === "hidden" && (p.location || p.country || p.locality || p.place_id)) ctx.addIssue({ code: "custom", message: "Hidden location must not contain location details" });

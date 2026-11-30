@@ -1,3 +1,4 @@
+import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ export function GalleryComposer({ edit }: { edit?: string | undefined }) {
   return <PhotoForm key={edit ?? "new"} initial={q.data}/>;
 }
 function PhotoForm({ initial }: { initial: Photo | undefined }) {
+  const secureUpload = useSecureUpload();
   const { user, language, t } = useMekong(); const en = language === "en"; const p = readProvenance(initial?.photo_provenance);
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState("");
   const [path, setPath] = useState(initial?.media_path ?? ""), [body, setBody] = useState(initial?.body ?? "");
@@ -58,7 +60,7 @@ function PhotoForm({ initial }: { initial: Photo | undefined }) {
     if (file) {
       const ext = PHOTO_FILE_TYPES[file.type]; if (!ext || file.size > 20 * 1024 * 1024) throw new Error(en ? "Use JPEG, PNG or WebP up to 20 MB" : "Dùng JPEG, PNG hoặc WebP tối đa 20 MB");
       next = `${user.id}/${crypto.randomUUID()}.${ext}`;
-      const r = await supabase.storage.from("community-media").upload(next, file, { contentType: file.type });
+      const r = await secureUpload("community-media", next, file, { contentType: file.type });
       if (r.error) throw new Error(r.error.message); setPath(next); setFile(null);
     }
     if (!next) throw new Error(en ? "Choose a photo" : "Chọn một ảnh");

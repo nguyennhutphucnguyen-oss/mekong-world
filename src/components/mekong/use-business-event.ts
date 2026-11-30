@@ -5,8 +5,8 @@ import { useMekong } from "./context";
 export function useBusinessEvent(placeId:string,isBusiness:boolean) {
   const record=useServerFn(recordBusinessEvent);const {ready,user}=useMekong();
   function event(kind:"view"|"directions") {
-    if(!isBusiness)return;
-    try { let session=sessionStorage.getItem("mekong-insight-session");if(!session){session=crypto.randomUUID();sessionStorage.setItem("mekong-insight-session",session);}void record({data:{place_id:placeId,kind,session}}).catch(()=>{}); } catch { /* Storage denied: tracking is optional, not a prerequisite for browsing. */ }
+    if(!isBusiness || !user)return;
+    void record({data:{place_id:placeId,kind}}).catch(()=>{});
   }
   useEffect(()=>{if(ready)event("view");},[placeId,isBusiness,ready,user?.id]);
   return ()=>event("directions");

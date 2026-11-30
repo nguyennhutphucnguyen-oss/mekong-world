@@ -1,3 +1,4 @@
+import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { useState } from "react";
@@ -31,6 +32,7 @@ export function AdminPlaceEditor({
   onClose: () => void;
   businesses: boolean;
 }) {
+  const secureUpload = useSecureUpload();
   const { user, language } = useMekong();
   const en = language === "en";
   const [cover, setCover] = useState<string | null>(place?.cover_path ?? null);
@@ -140,9 +142,7 @@ export function AdminPlaceEditor({
               : "JPEG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh.",
           );
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const result = await supabase.storage
-          .from("place-media")
-          .upload(path, file, { contentType: file.type });
+        const result = await secureUpload("place-media", path, file, { contentType: file.type });
         if (result.error) throw new Error("Photo upload failed");
         const signed = await supabase.storage.from("place-media").createSignedUrl(path, 300);
         if (signed.error) throw new Error("Photo preview unavailable");

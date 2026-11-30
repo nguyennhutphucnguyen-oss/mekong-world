@@ -155,3 +155,17 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Actual Pi Browser identity linking: blocked by the unconfigured Development URL and absence of an actual consenting Pi SDK session; do not simulate it.
 - [ ] Physical Face ID/fingerprint/PIN and email-link delivery/callback checks: require a real supported device and access to the account's inbox; virtual device signatures and native account/logout checks passed.
 - [ ] Final Pi Next eligibility: current final-submission rules require Mainnet or SoloHost apps; only authorized Testnet preparation was requested here.
+
+## Task 17B — delivered and remaining
+- [x] Implement owner media, self-review, role and business-event defenses; independent exploit verification remains open.
+- [x] Shared upload admission, technical budgets, metadata sanitation and founder controls; no Point cap.
+- [x] Five-tab shell, Home cover timer/10 km, bundled World flags/seven continent images.
+- [x] Simplified Create, author-only privacy, account reuse opt-outs and original-post synchronization.
+- [x] Minimal Translate and exact thirty selectable languages; do not claim full localization.
+- [x] Thirteen versioned public draft policies and append-only owner acknowledgements.
+- [x] Focused unit tests, founder/mobile read checks and quick security scan; report saved.
+- [ ] Isolated real upload/post/edit/privacy/delete/reward/access exploitation and elapsed cover timer: not executed; needs dedicated isolated fixtures and completion.
+- [ ] Early perceptual upload rejection, stronger collusion safeguards and upload appeal/release controls: implementation incomplete.
+- [ ] Purpose-bound device step-up/physical tests, full reviewed localization/legal review: not implemented or needs external review.
+- [ ] Deep rescan: requested after saved changes; findings remain active pending verification.
+- [ ] Deferred Pi-only auth/Development URL, Firebase/music/routing, genuine travel data, unfinished admin modules and backups/restore: external configuration/evidence required; no Task 17C/publication.

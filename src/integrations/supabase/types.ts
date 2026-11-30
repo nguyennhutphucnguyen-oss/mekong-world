@@ -122,6 +122,7 @@ export type Database = {
       }
       beauty_flow_permissions: {
         Row: {
+          allow_cover: boolean
           allow_music: boolean
           answer: string
           answer_kind: string
@@ -133,6 +134,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          allow_cover?: boolean
           allow_music?: boolean
           answer?: string
           answer_kind?: string
@@ -144,6 +146,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          allow_cover?: boolean
           allow_music?: boolean
           answer?: string
           answer_kind?: string
@@ -1030,6 +1033,66 @@ export type Database = {
           },
         ]
       }
+      media_upload_admissions: {
+        Row: {
+          bucket: string
+          bytes: number
+          created_at: string
+          expires_at: string
+          id: string
+          path: string
+          sha256: string | null
+          state: string
+          user_id: string
+        }
+        Insert: {
+          bucket: string
+          bytes: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          path: string
+          sha256?: string | null
+          state?: string
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          bytes?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          path?: string
+          sha256?: string | null
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      media_upload_settings: {
+        Row: {
+          daily_bytes: number
+          daily_processing: number
+          id: boolean
+          stopped: boolean
+          updated_at: string
+        }
+        Insert: {
+          daily_bytes?: number
+          daily_processing?: number
+          id?: boolean
+          stopped?: boolean
+          updated_at?: string
+        }
+        Update: {
+          daily_bytes?: number
+          daily_processing?: number
+          id?: boolean
+          stopped?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       member_language_preferences: {
         Row: {
           auto_translate: boolean
@@ -1058,6 +1121,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      member_reuse_preferences: {
+        Row: {
+          allow_cover: boolean
+          allow_flow: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allow_cover?: boolean
+          allow_flow?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allow_cover?: boolean
+          allow_flow?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       moderation_appeals: {
         Row: {
@@ -1721,6 +1805,56 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      policy_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          user_id: string
+          version: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          user_id: string
+          version: string
+        }
+        Update: {
+          acknowledged_at?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "policy_acknowledgements_version_fkey"
+            columns: ["version"]
+            isOneToOne: false
+            referencedRelation: "policy_versions"
+            referencedColumns: ["version"]
+          },
+        ]
+      }
+      policy_versions: {
+        Row: {
+          effective_date: string
+          is_draft: boolean
+          material: boolean
+          summary: string
+          version: string
+        }
+        Insert: {
+          effective_date: string
+          is_draft?: boolean
+          material?: boolean
+          summary: string
+          version: string
+        }
+        Update: {
+          effective_date?: string
+          is_draft?: boolean
+          material?: boolean
+          summary?: string
+          version?: string
+        }
+        Relationships: []
       }
       post_location_evidence: {
         Row: {
@@ -2564,6 +2698,7 @@ export type Database = {
     }
     Functions: {
       account_is_active: { Args: never; Returns: boolean }
+      acknowledge_policy: { Args: { _version: string }; Returns: boolean }
       active_travel_source: { Args: { _id: string }; Returns: boolean }
       admin_members: {
         Args: { _filter?: string; _offset?: number; _search?: string }
@@ -2607,6 +2742,15 @@ export type Database = {
       claim_travel_source: { Args: { _id: string }; Returns: boolean }
       claim_travel_weather: {
         Args: { _key: string; _source: string }
+        Returns: boolean
+      }
+      configure_media_uploads: {
+        Args: {
+          _bytes: number
+          _processing: number
+          _reason: string
+          _stopped: boolean
+        }
         Returns: boolean
       }
       configure_passport_badge: {
@@ -2896,6 +3040,12 @@ export type Database = {
       media_usage_summary: { Args: never; Returns: Json }
       my_passport: { Args: never; Returns: Json }
       normalize_place_name: { Args: { _text: string }; Returns: string }
+      owned_profile_media_paths: {
+        Args: { _refs: Json }
+        Returns: {
+          path: string
+        }[]
+      }
       owner_catalog_change: {
         Args: { _action: string; _user: string; _values: Json }
         Returns: Json
@@ -2967,6 +3117,12 @@ export type Database = {
           photo_count: number
         }[]
       }
+      public_eligible_beauty_ids: {
+        Args: { _ids: string[] }
+        Returns: {
+          post_id: string
+        }[]
+      }
       public_flow_candidates: {
         Args: {
           _latitude?: number
@@ -2995,6 +3151,18 @@ export type Database = {
         Args: { _page?: number }
         Returns: {
           post_id: string
+        }[]
+      }
+      public_home_covers: {
+        Args: { _city?: string; _country: string; _locality?: string }
+        Returns: {
+          author: string
+          author_id: string
+          entity_id: string
+          kind: string
+          label: string
+          path: string
+          score: number
         }[]
       }
       public_travel_safety_status: {
@@ -3042,6 +3210,10 @@ export type Database = {
       reserve_content_translation: {
         Args: { _key: string; _model: string; _target: string }
         Returns: boolean
+      }
+      reserve_media_upload: {
+        Args: { _bucket: string; _bytes: number; _path: string; _user: string }
+        Returns: string
       }
       reserve_travel_notification: {
         Args: { _alerts: string[]; _user: string }

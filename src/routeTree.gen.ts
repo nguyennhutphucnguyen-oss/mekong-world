@@ -21,6 +21,7 @@ import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IntegrationRouteImport } from './routes/integration'
 import { Route as JourneyRouteImport } from './routes/journey'
+import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -95,6 +96,11 @@ const IntegrationRoute = IntegrationRouteImport.update({
 const JourneyRoute = JourneyRouteImport.update({
   id: '/journey',
   path: '/journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliciesRoute = PoliciesRouteImport.update({
+  id: '/policies',
+  path: '/policies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -247,6 +255,7 @@ export interface FileRoutesById {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/policies'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/policies'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/policies'
     | '/privacy'
     | '/profile'
     | '/reset-password'
@@ -366,6 +378,7 @@ export interface RootRouteChildren {
   GuidelinesRoute: typeof GuidelinesRoute
   IntegrationRoute: typeof IntegrationRoute
   JourneyRoute: typeof JourneyRoute
+  PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -467,6 +480,13 @@ declare module '@tanstack/react-router' {
       path: '/journey'
       fullPath: '/journey'
       preLoaderRoute: typeof JourneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policies': {
+      id: '/policies'
+      path: '/policies'
+      fullPath: '/policies'
+      preLoaderRoute: typeof PoliciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -590,6 +610,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidelinesRoute: GuidelinesRoute,
   IntegrationRoute: IntegrationRoute,
   JourneyRoute: JourneyRoute,
+  PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,

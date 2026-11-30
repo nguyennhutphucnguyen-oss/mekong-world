@@ -6,7 +6,12 @@ const localized: Record<string, Record<string, string | string[]>> = { en: en.co
 // XK is a user-assigned code, not an ISO 3166-1 entry.
 export const COUNTRY_CODES = codes.flatMap(row => row[0] && row[0] !== "XK" ? [row[0]] : []).sort();
 function names(code: string, language: string): string[] { const value = localized[language]?.[code] ?? localized["en"]?.[code]; return typeof value === "string" ? [value] : value ?? [code]; }
-export function countryName(code: string, language = "en") { return names(code, language)[0] ?? code; }
+export function countryName(code: string, language = "en") {
+  if (code === "MY" && language === "vi") return "Malaysia";
+  if (localized[language]) return names(code, language)[0] ?? code;
+  try { return new Intl.DisplayNames([language], {type:"region"}).of(code) ?? names(code,"en")[0] ?? code; }
+  catch { return names(code,"en")[0] ?? code; }
+}
 export function countryFlag(code: string) { return COUNTRY_CODES.includes(code) ? String.fromCodePoint(...Array.from(code, c => 127397 + c.charCodeAt(0))) : ""; }
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 export function countryFromProfile(value: string) {

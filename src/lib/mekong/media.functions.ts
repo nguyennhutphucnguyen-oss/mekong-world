@@ -26,7 +26,7 @@ export const getPublishedMomentMedia = createServerFn({ method: "GET" })
     });
     const { data: post, error } = await db
       .from("posts")
-      .select("user_id,status,media_path,attachments")
+      .select("user_id,status,is_draft,media_path,attachments")
       .eq("id", data.postId)
       .eq("status", "published")
       .maybeSingle();
@@ -44,7 +44,7 @@ export const getMemberMomentMedia = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: post, error } = await context.supabase
       .from("posts")
-      .select("user_id,status,media_path,attachments")
+      .select("user_id,status,is_draft,media_path,attachments")
       .eq("id", data.postId)
       .maybeSingle();
     if (error || !post) throw new Error("Media unavailable");

@@ -25,3 +25,11 @@ export const requireFounder = createMiddleware({ type: "function" })
     if (founder.error || founder.data !== true) throw new Error("Founder permission required");
     return next();
   });
+
+export const requireFreshAccount = createMiddleware({ type: "function" })
+  .middleware([requireActiveAccount])
+  .server(async ({ context, next }) => {
+    const fresh = await context.supabase.rpc("recent_account_login");
+    if (fresh.error || fresh.data !== true) throw new Error("Please sign in again before changing account security.");
+    return next();
+  });

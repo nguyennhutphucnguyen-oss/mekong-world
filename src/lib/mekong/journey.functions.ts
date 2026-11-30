@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { journeySchema, referenceSchema, insightSchema } from "./journey";
@@ -33,16 +32,15 @@ export const saveFounderTravelReference=createServerFn({method:"POST"}).middlewa
 export const getBusinessInsight=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({place_id:z.uuid(),days:z.union([z.literal(7),z.literal(30),z.literal(90)])}).parse(i)).handler(async({data,context})=>{
   const r=await context.supabase.rpc("get_business_insight",{_place:data.place_id,_days:data.days});if(r.error)throw new Error("Verified business owner or founder access required");return insightSchema.parse(r.data);
 });
-// Public, narrow telemetry only. Guest sessions are random, optional, and never reward evidence.
-export const recordBusinessEvent=createServerFn({method:"POST"}).inputValidator(i=>z.object({place_id:z.uuid(),kind:z.enum(["view","directions"]),session:z.uuid()}).parse(i)).handler(async({data})=>{
+// Admission is bound to a validated account, never a caller-generated session identity.
+// Guests can still browse; unauthenticated view counts are deliberately not recorded.
+export const recordBusinessEvent=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({place_id:z.uuid(),kind:z.enum(["view","directions"])}).strict().parse(i)).handler(async({data,context})=>{
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-  const bearer=getRequestHeader("Authorization")?.replace(/^Bearer /i,"");let userId:string|null=null;
-  if(bearer){const r=await supabaseAdmin.auth.getUser(bearer);if(r.error||!r.data.user)return false;userId=r.data.user.id;}
   const day=new Date().toISOString().slice(0,10);
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${userId??data.session}:${data.place_id}:${day}`));
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${context.userId}:${data.place_id}:${day}`));
   const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  const r=await supabaseAdmin.rpc("record_business_event",{_place:data.place_id,_kind:data.kind,_session_hash:hash,...(userId?{_user:userId}:{})});
-  if(r.error)return false;return r.data;
+  const r=await supabaseAdmin.rpc("record_business_event",{_place:data.place_id,_kind:data.kind,_session_hash:hash,_user:context.userId});
+  return !r.error && r.data;
 });
 export const getNearbyTravelCare=createServerFn({method:"GET"}).inputValidator(i=>z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),consent:z.literal(true)}).parse(i)).handler(async({data})=>{
   const {lookupCare}=await import("./travel-care.server");return lookupCare(data.latitude,data.longitude);
