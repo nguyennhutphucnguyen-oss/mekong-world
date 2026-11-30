@@ -2802,3 +2802,22 @@ select {
 @media(max-width:760px) { .simple-create-page { padding-block:26px; }.simple-create-page h1 { font-size:28px; margin-bottom:23px; }.simple-media-picker { height:190px; }.simple-media-preview>img,.simple-media-preview>video { height:290px; }.simple-community-links { gap:16px; font-size:11px; }.simple-create-fields { gap:16px; }.beauty-view-tabs a { font-size:11px; padding-inline:9px; }.world-top-list { display:flex; overflow-x:auto; gap:10px; }.world-top-list a { flex:0 0 130px; } }
 
 @media(min-width:761px) and (max-width:900px) { body:has(.world-continents) .header-tools .signin-button { display:none; } }
+
+/* Clickable post locations */
+.location-link { display: inline-flex; align-items: center; gap: .35rem; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
+.location-link img { width: 1.1rem !important; border-radius: 2px; }
+.location-link:hover { color: var(--primary); }
+
+/* Flow sound unlock */
+.flow-sound-hint { position: absolute; left: 50%; top: 4.5rem; transform: translateX(-50%); z-index: 5; display: inline-flex; gap: .4rem; align-items: center; padding: .45rem .9rem; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font-size: .85rem; backdrop-filter: blur(6px); }
+
+/* Recent moments carousel */
+.recent-moments { margin-top: 1.75rem; }
+.recent-moments-track { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: none; scrollbar-width: none; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+.recent-moments-track::-webkit-scrollbar { display: none; }
+.recent-moment { position: relative; flex: 0 0 clamp(11rem, 42vw, 15rem); aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--muted); box-shadow: 0 6px 20px rgb(0 0 0 / .12); }
+.recent-moment img, .recent-moment video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recent-moment::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(to top, rgb(0 0 0 / .65), transparent); pointer-events: none; }
+.recent-moment-place { position: absolute; left: .6rem; right: .6rem; bottom: .55rem; z-index: 1; display: flex; align-items: center; gap: .35rem; color: #fff; font-size: .78rem; font-weight: 600; min-width: 0; }
+.recent-moment-place img { width: 1.1rem !important; height: auto !important; border-radius: 2px; }
+.recent-moment-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

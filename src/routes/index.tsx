@@ -2,22 +2,20 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Search, ArrowRight, Navigation, MapPin, Compass } from "lucide-react";
+import { Search, ArrowRight, Navigation, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "@/components/mekong/context";
 import { PlaceCard } from "@/components/mekong/places";
+import { RecentMoments } from "@/components/mekong/recent-moments";
 import { HomeHero } from "@/components/mekong/home-hero";
 import { HomeDestinationPicker } from "@/components/mekong/home-destination-picker";
 import { SafetyAlerts } from "@/components/mekong/safety-alerts";
-import { TravelCare } from "@/components/mekong/travel-care";
 import { useDiscoveryLocation } from "@/components/mekong/discovery-location";
-import { TranslatedContent } from "@/components/mekong/translated-content";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { globalExploreQuery } from "@/lib/mekong/global-places.queries";
 import { publicSafetyQuery } from "@/lib/mekong/safety.queries";
 import { findWeatherLocation, getMySafety } from "@/lib/mekong/safety.functions";
 import { lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
-import { travelReferencesQuery } from "@/lib/mekong/journey.queries";
 import { homeSearchSchema, homeExploreFilters, genuineRecommendations, homeSafetyAlerts, destinationQuery, forecastPointMatches, type HomeSelection } from "@/lib/mekong/home-discovery";
 import { countryFromProfile, countryName, searchCountries, countryFlag } from "@/lib/mekong/countries";
 import { pageHead } from "@/lib/mekong/content";
@@ -36,7 +34,6 @@ function Home() {
   const { data: base } = useSuspenseQuery(globalExploreQuery({}));
   const { data: safety } = useSuspenseQuery(publicSafetyQuery);
   const [search, setSearch] = useState(""), [group, setGroup] = useState<"food" | "coffee" | "attractions">("food");
-  const [guidesOpen, setGuidesOpen] = useState(false);
   const find = useServerFn(findWeatherLocation), lookup = useServerFn(lookupGlobalLocation), mine = useServerFn(getMySafety);
   const isDestination = selection.mode === "destination";
   const filters = homeExploreFilters(selection, gps.position);
@@ -63,9 +60,7 @@ function Home() {
     return slug !== undefined && ["culture", "flowers", "crafts", "experiences", "festivals"].includes(slug);
   }).slice(0, 6);
   const countrySuggestions = search.trim().length >= 2 ? searchCountries(search, language).slice(0, 5) : [];
-  const guides = useQuery({ ...travelReferencesQuery(country ?? undefined), enabled: guidesOpen && !!country, retry: false });
-  const culture = (guides.data ?? []).filter(r => r.kind === "culture" && r.country_code === country && (!r.city || r.city === (selection.city || actualArea.data?.city)) && (!r.locality || r.locality === (selection.locality || actualArea.data?.locality)));
-  function selectArea(area: HomeSelection) { setSearch(""); setGuidesOpen(false); void navigate({ to: "/", search: area }); }
+  function selectArea(area: HomeSelection) { setSearch(""); void navigate({ to: "/", search: area }); }
   function nearMe() { selectArea({ mode: "nearby" }); if (!gps.position) gps.locate(); }
   function submitSearch() {
     const matched = countryFromProfile(search);
@@ -88,7 +83,7 @@ function Home() {
       </section>
       {alerts.length > 0 && <details className="home-relevant-alerts"><summary>{en ? "Relevant travel updates" : "Cập nhật chuyến đi phù hợp"} · {alerts.length}</summary><SafetyAlerts rows={alerts}/></details>}
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
-      <details className="home-contextual" onToggle={e => setGuidesOpen(e.currentTarget.open)}><summary><Compass size={16}/>{en ? "More for your journey" : "Thêm cho hành trình"}</summary><div className="home-contextual-links"><Button asChild variant="ghost" size="sm"><Link to="/explore" search={exploreArea}>{en ? "All places & festivals" : "Địa điểm & lễ hội"}<ArrowRight/></Link></Button><Button asChild variant="ghost" size="sm"><Link to="/journey">{en ? "My Trip" : "Chuyến đi của tôi"}</Link></Button><TravelCare/>{activePoint && <Button asChild variant="ghost" size="sm"><Link to="/weather" search={{ ...activePoint, name: areaName, ...(country ? { country } : {}) }}>{en ? "Weather & seasons" : "Thời tiết & mùa"}</Link></Button>}</div>{culture.map(r => <article key={r.id} className="home-culture-reference"><h3>{r.name}</h3><TranslatedContent kind="guide" id={r.id} original={r.body}/><a href={r.source_url} target="_blank" rel="noopener noreferrer">{en ? "Official source" : "Nguồn chính thức"}</a></article>)}</details>
+      <RecentMoments country={country}/>
       <section className="home-community-links"><Link to="/gallery">Mekong Beauty<ArrowRight size={15}/></Link><Link to="/community">{en ? "Local stories" : "Chuyện địa phương"}<ArrowRight size={15}/></Link><Link to="/world">MEKONG ❤️ WORLD<ArrowRight size={15}/></Link></section>
     </div>
   </div>;
