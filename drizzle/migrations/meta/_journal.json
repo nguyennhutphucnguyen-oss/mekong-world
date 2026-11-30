@@ -407,6 +407,13 @@
       "when": 1796023271600,
       "tag": "0057_atomic_pi_setup_and_device_security",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796024164321,
+      "tag": "0058_require_recent_account_auth_for_pi_linking",
+      "breakpoints": true
     }
   ]
 }

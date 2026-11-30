@@ -1,80 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { z } from "zod";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/reset-password")({
   head: () =>
-    pageHead("Reset your password", "Securely set a new password for your MEKONG WORLD account."),
+    pageHead("Recover account access", "Recover your MEKONG WORLD account with a secure email link, without entering a password or verification code."),
   component: Reset,
 });
 function Reset() {
-  const { t, language } = useMekong();
-  const [recovery, setRecovery] = useState(false);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (window.location.hash.includes("type=recovery")) setRecovery(true);
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setRecovery(true);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-  async function submit(form: FormData) {
-    setBusy(true);
-    try {
-      if (!recovery)
-        throw new Error(
-          language === "en"
-            ? "Open this page using the reset link in your email."
-            : "Mở trang này bằng liên kết đặt lại trong email.",
-        );
-      const password = z.string().min(8).max(128).parse(form.get("password"));
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
-      setMessage(language === "en" ? "Password updated." : "Đã cập nhật mật khẩu.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Unable to update password");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { t, language, user, ready } = useMekong();
   return (
     <div className="page-width">
       <div className="auth-layout">
-        <h1>{t.reset}</h1>
-        <form
-          className="form-panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(new FormData(e.currentTarget));
-          }}
-        >
-          <div className="field">
-            <label htmlFor="new-password">{t.newPassword}</label>
-            <Input
-              id="new-password"
-              name="password"
-              type="password"
-              minLength={8}
-              maxLength={128}
-              required
-            />
-          </div>
-          <Button className="w-full" disabled={busy}>
-            {t.updatePassword}
-          </Button>
-          {message && (
-            <p role="status" className="muted-note mt-4">
-              {message}
-            </p>
-          )}
-        </form>
+        <h1>{language === "en" ? "Recover account access" : "Khôi phục truy cập tài khoản"}</h1>
+        <p role="status">{!ready ? t.loading : user ? (language === "en" ? "Your account session is available. No password change is required." : "Phiên tài khoản đã sẵn sàng. Không cần đổi mật khẩu.") : (language === "en" ? "Use a secure email sign-in link. No password or code is collected here." : "Dùng liên kết đăng nhập email an toàn. Không thu thập mật khẩu hay mã tại đây.")}</p>
+        <Button asChild className="w-full" disabled={!ready}><Link to={user ? "/profile" : "/auth"}>{user ? t.profile : t.signIn}</Link></Button>
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ function Auth() {
       if (error) throw error;
       setMessage(language === "en" ? "Check your email for a secure sign-in link. No password or code is required here." : "Kiểm tra email để mở liên kết đăng nhập an toàn. Không cần nhập mật khẩu hay mã tại đây.");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Unable to sign in");
+      setMessage(language === "en" ? "Unable to send a sign-in link. Check your email and try again." : "Chưa gửi được liên kết đăng nhập. Hãy kiểm tra email và thử lại.");
     } finally {
       setBusy(false);
     }

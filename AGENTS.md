@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
-- Pi SDK verification links only server-verified app-scoped identities to authenticated existing profiles; do not manufacture Cloud sessions or auto-merge accounts for an unsupported provider. Device passkeys verify an existing session only, with owner/session/origin-bound one-use challenges and atomic public-key updates.
+- Pi SDK verification links only server-verified app-scoped identities to authenticated existing profiles; do not manufacture Cloud sessions or auto-merge accounts for an unsupported provider. Device passkeys verify an existing session only, with owner/session/origin-bound one-use challenges and atomic public-key updates; use a validated bearer fingerprint only when a native session ID is absent.
 - Refresh original-post projections through the shared moment synchronization helper after writes and interactions; this keeps profile, Beauty, Flow, country counts and place feedback consistent without duplicating posts or rewards.
 - Keep trips owner-only and revision-checked; sourced care/culture expire and guide claims are atomic; business insights expose aggregates only to verified owners/founder, never reward evidence.
 - Use flat TanStack content routes with a shared Mekong provider and shell in the root; each route has its own metadata.

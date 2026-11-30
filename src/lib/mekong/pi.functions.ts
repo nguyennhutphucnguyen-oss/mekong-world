@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
-import { piOriginAllowed, piSettingsSchema, piTokenSchema } from "./pi";
+import { piOriginAllowed, piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
 
 export const getPiSetup = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -34,10 +34,12 @@ export const beginPiLink = createServerFn({ method: "POST" }).middleware([requir
   const origin = new URL(getRequestUrl()).origin;
   const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
   if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Configure this exact Development URL in Pi first. Pi authentication remains disabled here.");
-  const session = await context.supabase.rpc("current_mekong_session_id");
-  if (session.error || !session.data) throw new Error("A current account session is required.");
+  const recent = await context.supabase.rpc("recent_account_login");
+  if (recent.error || recent.data !== true) throw new Error("Sign in again with a secure account email link before linking Pi. An old or refreshed session is not enough.");
+  const { verifiedSessionBinding } = await import("./account-session-binding.server");
+  const session = await verifiedSessionBinding(context.supabase);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const saved = await supabaseAdmin.from("account_verification_challenges").insert({ user_id: context.userId, session_id: session.data, kind: "pi_link", origin, challenge: crypto.randomUUID() }).select("id").single();
+  const saved = await supabaseAdmin.from("account_verification_challenges").insert({ user_id: context.userId, session_id: session, kind: "pi_link", origin, challenge: crypto.randomUUID() }).select("id").single();
   if (saved.error) throw new Error("Pi verification could not start.");
   return { challenge_id: saved.data.id };
 });
@@ -46,13 +48,21 @@ export const finishPiLink = createServerFn({ method: "POST" }).middleware([requi
   const origin = new URL(getRequestUrl()).origin;
   const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
   if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Pi verification is disabled for this origin.");
-  const session = await context.supabase.rpc("current_mekong_session_id");
-  if (session.error || !session.data) throw new Error("A current account session is required.");
+  const recent = await context.supabase.rpc("recent_account_login");
+  if (recent.error || recent.data !== true) throw new Error("A fresh account sign-in is required before linking Pi.");
+  const { verifiedSessionBinding } = await import("./account-session-binding.server");
+  const session = await verifiedSessionBinding(context.supabase);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const consumed = await supabaseAdmin.rpc("consume_account_verification_challenge", { _id: data.challenge_id, _user: context.userId, _session: session.data, _kind: "pi_link", _origin: origin });
+  const consumed = await supabaseAdmin.rpc("consume_account_verification_challenge", { _id: data.challenge_id, _user: context.userId, _session: session, _kind: "pi_link", _origin: origin });
   if (consumed.error || !consumed.data[0]) throw new Error("Pi verification expired or was already used. Start again.");
   const { verifyPiIdentity } = await import("./pi-identity.server");
   const identity = await verifyPiIdentity(data.access_token);
+  const [own, other] = await Promise.all([
+    supabaseAdmin.from("pi_identity_links").select("pi_uid").eq("user_id", context.userId).maybeSingle(),
+    supabaseAdmin.from("pi_identity_links").select("user_id").eq("pi_uid", identity.uid).neq("user_id", context.userId).maybeSingle(),
+  ]);
+  if (own.error || other.error || !piLinkAllowed(own.data?.pi_uid ?? null, identity.uid, !!other.data)) throw new Error("This Pi identity cannot replace or merge an existing account link.");
+  // The RPC repeats these guards atomically under a row lock and unique index.
   const result = await supabaseAdmin.rpc("link_verified_pi_identity", { _user: context.userId, _uid: identity.uid, _username: identity.username });
   if (result.error || result.data !== true) throw new Error("This account or Pi identity already has a different link. No accounts were merged.");
   return { username: identity.username };

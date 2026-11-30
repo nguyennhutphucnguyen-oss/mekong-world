@@ -5,12 +5,11 @@ import { generateRegistrationOptions, generateAuthenticationOptions, verifyRegis
 import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { passkeyOrigin } from "./pi";
+import { verifiedSessionBinding } from "./account-session-binding.server";
 
 type Context = { supabase: SupabaseClient<Database>; userId: string };
 async function sessionFor(context: Context) {
-  const result = await context.supabase.rpc("current_mekong_session_id");
-  if (result.error || !result.data) throw new Error("A current signed-in account session is required.");
-  return result.data;
+  return verifiedSessionBinding(context.supabase);
 }
 export async function startDeviceChallenge(context: Context, kind: "device_register" | "device_verify") {
   const scope = passkeyOrigin(new URL(getRequestUrl()).origin);

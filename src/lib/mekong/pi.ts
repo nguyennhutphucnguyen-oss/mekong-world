@@ -33,6 +33,9 @@ export function validatedPiIdentity(value: unknown, now = Date.now()) {
 export function piOriginAllowed(configured: string | null, enabled: boolean, origin: string) {
   return enabled && configured !== null && piSettingsSchema.shape.development_origin.safeParse(configured).success && new URL(configured).origin === origin;
 }
+export function piLinkAllowed(existingUid: string | null, verifiedUid: string, ownedByAnotherAccount: boolean) {
+  return !ownedByAnotherAccount && (existingUid === null || existingUid === verifiedUid);
+}
 export function assertPiPaymentDisabled(): never {
   throw new Error("Pi payments, redemption and payouts are disabled. No transaction was created.");
 }

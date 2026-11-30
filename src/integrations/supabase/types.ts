@@ -3022,6 +3022,7 @@ export type Database = {
           total: number
         }[]
       }
+      recent_account_login: { Args: never; Returns: boolean }
       record_business_event: {
         Args: {
           _kind: string
