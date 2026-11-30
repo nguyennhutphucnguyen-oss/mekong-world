@@ -29,7 +29,7 @@
 ## Global Knowledge (Phase 1)
 - Country guides and reference places come only from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA) and licence-checked Commons via `knowledge.server.ts`, cached in the service-only location cache (7 days, 1 hour when partial); never fabricate ratings, prices or hours for reference places.
 - Wikidata queries run sequentially with one backoff retry because the public endpoint rate-limits (429).
-- Nearby references merge live Wikidata, saved `reference_places` and OSM Overpass (`osmNearby`, mail.ru mirror first) restaurants/cafes/hotels/attractions; OSM ids are `osm:<type><id>`, labelled ODbL; itineraries still accept only Wikidata ids.
+- Nearby references merge live Wikidata, saved `reference_places` and OSM Overpass (`osmNearby`, mail.ru mirror first) non-commercial attractions/heritage/nature only — restaurants, cafes, hotels and other commercial venues come only from approved registered partners, never external imports; OSM ids are `osm:<type><id>`, labelled ODbL; itineraries still accept only Wikidata ids.
 - `reference-sync.server.ts` persists Wikidata+OSM Overpass reference places once per ~5 km cell (10 km radius, 30-day expiry, 1 h on partial) behind database cell/provider leases; Overpass failures are tolerated, dedupe links Wikidata id or same-name ≤75 m via canonical_ref, existing rows are never overwritten.
 - Itinerary activities live on `journeys.activities` (Wikidata Q-id with its entity URL, or owner custom entries); costs are owner estimates only and the save RPC revalidates dates and sources.
 - Smart Arrival keeps only a hashed locality key and ~11 km rounded point on the device, needs a previous locality plus ≥3 km movement, and never awards locality stamps from GPS.
@@ -37,3 +37,4 @@
 ## Smart Check-in
 - Check-ins are written only by `record_explorer_checkin` into `explorer_checkins` (legacy `place_checkins` is read-only/deprecated): one-use nonce, ≤90 s fix, ≤150 m accuracy, ≤100 m + accuracy distance, unique per member and canonical place key (reference `canonical_ref` / listing `reference_id` / same-name ≤75 m); identity merges keep verified records and audit the rest; coordinates are never stored. Travel-speed/burst signals hold rather than reject, and founder review/appeals change status so ranks recalculate from verified rows.
 - Reference places come only from Wikidata (CC0) or OpenStreetMap (ODbL) with source URLs; OSM duplicates of a Wikidata item point at it via `canonical_ref`; demo listings are never check-in targets.
+- Country guides use one ISO-code (Wikidata P297) pipeline for all 249 territories: facts, Wikipedia/Wikivoyage sections, UNESCO, attractions, cities, festivals and cuisine with source URLs and checked_at; no per-country code.

@@ -53,20 +53,22 @@ async function overpassQuery(q: string): Promise<any[]> {
   }
   throw last;
 }
-/** Named OSM restaurants, cafes, hotels and attractions near a point (ODbL); only real tagged coordinates. Results are cached by the caller. */
+/** Named OSM non-commercial attractions, heritage and nature near a point (ODbL); only real tagged coordinates. Results are cached by the caller. */
 export async function osmNearby(lat: number, lon: number, radiusM: number, language: string) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   let gate = await db.rpc("claim_reference_provider", { _id: "overpass" });
   if (gate.data !== true && !gate.error) { await new Promise((r) => setTimeout(r, 2100)); gate = await db.rpc("claim_reference_provider", { _id: "overpass" }); }
   if (gate.error || gate.data !== true) throw new Error("Overpass rate limited");
   const a = `(around:${Math.min(radiusM, 10000)},${lat},${lon})["name"]`;
-  const els = await overpassQuery(`[out:json][timeout:15];(nwr${a}["amenity"~"^(restaurant|cafe)$"];nwr${a}["tourism"~"^(hotel|guest_house|hostel|motel)$"];nwr${a}["tourism"~"^(attraction|museum|viewpoint)$"];);out center 80;`);
-  type K = "restaurant" | "cafe" | "hotel" | "museum" | "attraction";
+  const els = await overpassQuery(`[out:json][timeout:15];(nwr${a}["tourism"~"^(attraction|museum|viewpoint)$"];nwr${a}["historic"~"^(monument|memorial|temple|castle|archaeological_site|ruins)$"];nwr${a}["natural"~"^(peak|waterfall|beach|cave_entrance)$"];);out center 80;`);
+  // Commercial venues (restaurants, cafes, hotels) come only from approved registered partners, never external imports.
+  type K = "museum" | "heritage" | "nature" | "attraction";
   return els.flatMap((e) => {
     const t = e.tags ?? {}, la = Number(e.lat ?? e.center?.lat), lo = Number(e.lon ?? e.center?.lon);
     const name = String((language !== "en" && t[`name:${language}`]) || t.name || "").slice(0, 200);
     if (!name || !Number.isInteger(e.id) || !["node", "way", "relation"].includes(e.type) || !valid(la, lo)) return [];
-    const kind: K = t.amenity === "restaurant" ? "restaurant" : t.amenity === "cafe" ? "cafe" : /hotel|guest_house|hostel|motel/.test(String(t.tourism)) ? "hotel" : t.tourism === "museum" ? "museum" : "attraction";
+    if (t.amenity || t.shop || /hotel|guest_house|hostel|motel/.test(String(t.tourism))) return [];
+    const kind: K = t.tourism === "museum" ? "museum" : t.historic ? "heritage" : t.natural ? "nature" : "attraction";
     return [{ id: `osm:${String(e.type)[0]}${e.id}`, name, kind, latitude: la, longitude: lo, distance_km: Math.round(meters({ latitude: lat, longitude: lon }, { latitude: la, longitude: lo }) / 100) / 10, image: null as string | null, source_url: `https://www.openstreetmap.org/${e.type}/${e.id}`, wikidata: /^Q\d+$/.test(String(t.wikidata ?? "")) ? String(t.wikidata) : "" }];
   }).sort((x, y) => x.distance_km - y.distance_km);
 }

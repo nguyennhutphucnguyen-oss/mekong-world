@@ -52,16 +52,16 @@ const label = (lang: string) => `OPTIONAL { ?item rdfs:label ?l1 FILTER(lang(?l1
 /** Reference places (Wikidata, CC0) within a radius; independent of registered businesses. No ratings exist in this source. */
 export async function nearbyReferences(lat: number, lon: number, radiusKm: number, language: string) {
   if (radiusKm <= 10) { const { ensureReferenceCell } = await import("./reference-sync.server"); await ensureReferenceCell(lat, lon).catch(() => undefined); }
-  const key = `refs:v3:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
+  const key = `refs:v4:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
   const v = await cached(key, 7 * 86400_000, v => { const r = z.object({ rows: referencePlaceSchema.array(), unavailable: z.array(z.string()) }).safeParse(v); return r.success ? r.data : null; }, async () => {
     const out: ReferencePlace[] = [], unavailable: string[] = [];
-    for (const kind of ["restaurant", "cafe", "hotel", "attraction", "museum", "nature"] as const) {
+    for (const kind of ["attraction", "museum", "nature"] as const) {
       const q = `SELECT ?item ?label ?loc ?dist ?img WHERE { { SELECT ?item ?loc ?dist ?links WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${radiusKm}" . bd:serviceParam wikibase:distance ?dist . } VALUES ?t { ${KIND_TYPES[kind].map(t => `wd:${t}`).join(" ")} } ?item wdt:P31 ?t ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } FILTER NOT EXISTS { ?item wdt:P5817 wd:Q56556915 } } ORDER BY DESC(?links) ?dist LIMIT 12 } OPTIONAL { ?item wdt:P18 ?img } ${label(language)} }`;
       out.push(...toRefs(await sparql(q).catch(() => { unavailable.push(kind); return []; }), kind));
     }
     const { osmNearby } = await import("./reference-sync.server");
     const osm = await osmNearby(lat, lon, radiusKm * 1000, language).catch((e) => { console.error("OpenStreetMap unavailable", e instanceof Error ? e.message : e); unavailable.push("OpenStreetMap"); return []; });
-    if (unavailable.length === 7) throw new Error("Reference sources unavailable");
+    if (unavailable.length === 4) throw new Error("Reference sources unavailable");
     // Previously verified, source-linked rows (Wikidata/OSM) survive provider outages.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const dl = radiusKm / 111, dn = dl / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
@@ -81,7 +81,7 @@ function blocks(map: Map<string, string>, headings: string[], source: TextBlock[
 }
 /** Country guide from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA 4.0) and Commons (per-file licence). */
 export async function countryGuide(code: string): Promise<CountryGuide> {
-  return cached(`guide:v2:${code}`, 7 * 86400_000, v => { const r = countryGuideSchema.safeParse(v); return r.success ? r.data : null; }, async () => {
+  return cached(`guide:v3:${code}`, 7 * 86400_000, v => { const r = countryGuideSchema.safeParse(v); return r.success ? r.data : null; }, async () => {
     const unavailable: string[] = [];
     const [fact] = await sparql(`SELECT ?item ?capitalLabel ?pop ?area ?call ?driveLabel ?wp ?wv (GROUP_CONCAT(DISTINCT ?cur;separator="|") AS ?curs) (GROUP_CONCAT(DISTINCT ?langLabel;separator="|") AS ?langs) WHERE { ?item wdt:P297 "${code}" ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } OPTIONAL { ?item wdt:P36 ?capital } OPTIONAL { ?item wdt:P1082 ?pop } OPTIONAL { ?item wdt:P2046 ?area } OPTIONAL { ?item wdt:P474 ?call } OPTIONAL { ?item wdt:P1622 ?drive } OPTIONAL { ?item wdt:P38/wdt:P498 ?cur } OPTIONAL { ?item wdt:P37 ?lang . ?lang rdfs:label ?langLabel FILTER(lang(?langLabel)="en") } OPTIONAL { ?wp schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?wv schema:about ?item ; schema:isPartOf <https://en.wikivoyage.org/> } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?item ?capitalLabel ?pop ?area ?call ?driveLabel ?wp ?wv ?links ORDER BY DESC(?links) LIMIT 1`).catch(() => []);
     const item = fact ? qid(fact.item.value) : null;
@@ -111,8 +111,15 @@ export async function countryGuide(code: string): Promise<CountryGuide> {
     const lic = await licensed(files).catch(() => new Map());
     const labelByFile = new Map([...heritage, ...attractionRows].flatMap(r => r.img ? [[decodeURIComponent(String(r.img.value).split("/").pop() ?? "").replace(/_/g, " "), String(r.label?.value ?? "")] as const] : []));
     const photos = [...lic.entries()].slice(0, 8).map(([file, l]) => ({ ...l, label: labelByFile.get(file) || file }));
+    const ents = async (name: string, q: string) => item ? sparql(q).catch(() => { unavailable.push(name); return []; }) : [];
+    const ent = (rows: any[]) => rows.map(r => ({ id: qid(r.item.value), name: String(r.label?.value ?? ""), url: String(r.item.value).replace("http://", "https://") })).filter(e => e.name && !/^Q\d+$/.test(e.name)).filter((e, i, a) => a.findIndex(x => x.id === e.id) === i);
+    const cityRows = await ents("Wikidata cities", `SELECT ?item ?label ?loc ?pop WHERE { { SELECT ?item (SAMPLE(?l0) AS ?loc) (MAX(?p0) AS ?pop) WHERE { ?item wdt:P31/wdt:P279? wd:Q515 ; wdt:P17 wd:${item} ; wdt:P625 ?l0 . OPTIONAL { ?item wdt:P1082 ?p0 } FILTER NOT EXISTS { ?item wdt:P576 [] } } GROUP BY ?item ORDER BY DESC(?pop) LIMIT 15 } ${label("en")} }`);
+    const cities = cityRows.flatMap(r => { const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(String(r.loc?.value ?? "")); const e = ent([r])[0]; return m && e ? [{ ...e, latitude: Number(m[2]), longitude: Number(m[1]), population: r.pop ? Number(r.pop.value) : null }] : []; }).filter(c => Math.abs(c.latitude) <= 90 && Math.abs(c.longitude) <= 180);
+    // Festivals need a recorded place too: country-only claims proved unreliable (e.g. a Colombian festival tagged Vietnam).
+    const festivals = ent(await ents("Wikidata festivals", `SELECT ?item ?label WHERE { { SELECT ?item (MAX(?s) AS ?links) WHERE { ?item wdt:P31/wdt:P279? wd:Q132241 ; wdt:P17 wd:${item} ; wdt:P276|wdt:P131 [] ; wikibase:sitelinks ?s . FILTER NOT EXISTS { ?item wdt:P17 ?other FILTER(?other != wd:${item}) } FILTER NOT EXISTS { ?item wdt:P276/wdt:P17 ?o2 FILTER(?o2 != wd:${item}) } } GROUP BY ?item ORDER BY DESC(?links) LIMIT 15 } ${label("en")} }`));
+    const dishes = ent(await ents("Wikidata cuisine", `SELECT ?item ?label WHERE { { SELECT ?item (MAX(?s) AS ?links) WHERE { ?item wdt:P31/wdt:P279? wd:Q746549 ; wdt:P495 wd:${item} ; wikibase:sitelinks ?s . } GROUP BY ?item ORDER BY DESC(?links) LIMIT 15 } ${label("en")} }`));
     return {
-      country: code, checked_at: new Date().toISOString(),
+      country: code, cities, festivals, dishes, checked_at: new Date().toISOString(),
       facts: { capital: fact?.capitalLabel?.value ?? null, population: fact?.pop ? Number(fact.pop.value) : null, area_km2: fact?.area ? Math.round(Number(fact.area.value)) : null, currencies: fact?.curs?.value ? String(fact.curs.value).split("|").filter(Boolean) : [], languages: fact?.langs?.value ? String(fact.langs.value).split("|").filter(Boolean).slice(0, 6) : [], calling_code: fact?.call?.value ?? null, driving_side: fact?.driveLabel?.value ?? null, wikidata: item },
       sections, heritage: heritage.map(h => ({ id: qid(h.item.value), name: String(h.label?.value ?? ""), url: String(h.item.value).replace("http://", "https://") })).filter(h => h.name && !/^Q\d+$/.test(h.name)),
       attractions, photos, unavailable,

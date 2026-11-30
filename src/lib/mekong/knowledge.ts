@@ -18,6 +18,10 @@ export const countryGuideSchema = z.object({
   sections: z.record(z.string(), z.array(textBlockSchema)),
   heritage: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })),
   attractions: z.array(referencePlaceSchema), photos: z.array(photoSchema), unavailable: z.array(z.string()),
+  // Wikidata (CC0) entities; each links to its source item. Defaults keep older cached guides valid.
+  cities: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), latitude: z.number(), longitude: z.number(), population: z.number().nullable() })).default([]),
+  festivals: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })).default([]),
+  dishes: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })).default([]),
 });
 export type CountryGuide = z.infer<typeof countryGuideSchema>;
 export type TextBlock = z.infer<typeof textBlockSchema>;
