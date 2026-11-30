@@ -72,5 +72,3 @@ use the editor.
 - Project eligible legacy personal photos with a shared Beauty identity predicate rather than changing immutable channel flags; current media evidence and owner reuse permissions still gate every public feed.
 - Extract consented file GPS into owner-only upload admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder earnings are blocked by an insert trigger without hiding founder content.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
-- Translate speech uses only on-device browser voices chosen via `voice-match.ts` language aliases; missing voices disable the speaker instead of substituting another language.
-- Show market Pi estimates as "Fiat / ≈ π" after the original fiat price, with source/time behind a tap; never imply Pi acceptance or mix with the Points reward reference.
