@@ -33,12 +33,14 @@ import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings, BeautyMystery } from "./beauty-flow-settings";
 import { beautySettingsQuery } from "@/lib/mekong/flow.queries";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
+import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
 export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
   const provenance = readProvenance(moment.photo_provenance);
-  const beautySettings = useQuery({...beautySettingsQuery,enabled:moment.is_gallery});
+  const beautyPhoto = beautyPhotoIdentity(moment);
+  const beautySettings = useQuery({...beautySettingsQuery,enabled:beautyPhoto});
   const mystery = beautySettings.data?.find(p=>p.post_id===moment.id&&p.mystery);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
@@ -216,7 +218,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         {moment.business_name && <h3>{moment.business_name}</h3>}
         {moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}
         <PostTrust post={moment}/>
-        {!photoTile&&moment.is_gallery&&user?.id===moment.user_id&&<BeautyFlowSettings postId={moment.id}/>}
+        {!photoTile&&beautyPhoto&&user?.id===moment.user_id&&<BeautyFlowSettings postId={moment.id}/>}
         {!photoTile&&mystery&&<BeautyMystery postId={moment.id} authorId={moment.user_id} kind={mystery.answer_kind}/>}
         {provenance && <div className="gallery-credit"><span className="flex items-center gap-1"><MapPin size={13}/>{[provenance.locality, provenance.province].filter(Boolean).join(" · ")}</span>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}

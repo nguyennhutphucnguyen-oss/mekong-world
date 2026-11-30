@@ -14,7 +14,7 @@ export const getGallery = createServerFn({ method: "GET" })
     const ranking = data.photo ? null : await db.rpc(data.mystery ? "public_beauty_mystery_ranking" : "public_beauty_ranking",{_page:data.page});
     if(ranking?.error)throw new Error("Gallery ranking unavailable");
     const ids=ranking?.data?.map(p=>p.post_id)??[];
-    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("is_gallery", true).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
+    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
     query = data.photo ? query.eq("id",data.photo) : query.in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]);
     const r = await query.order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("Gallery unavailable");

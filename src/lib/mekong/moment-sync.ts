@@ -5,6 +5,7 @@ const MOMENT_QUERY_ROOTS = [
   "discovery", "gallery", "forum", "world-directory", "flow",
   "beauty-flow-settings", "private", "passport-identity",
   "place-feedback", "global-explore", "home-covers",
+  "flow-media",
 ] as const;
 
 export function refreshMomentQueries(client: QueryClient): void {

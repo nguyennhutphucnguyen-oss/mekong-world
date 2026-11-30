@@ -2,13 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { UPLOAD_BUCKETS, validUploadPath } from "./upload-budget";
+import { captureEvidenceSchema } from "./moment-distribution";
 
 export const secureMediaUpload = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
   .inputValidator((input: FormData) => {
     if (!(input instanceof FormData)) throw new Error("Choose a media file");
     const file = input.get("file");
     if (!(file instanceof Blob) || file.size < 1 || file.size > 20 * 1024 * 1024) throw new Error("Use a file up to 20 MB");
-    return { file, bucket: z.enum(UPLOAD_BUCKETS).parse(input.get("bucket")), path: z.string().max(300).parse(input.get("path")) };
+    return { file, bucket: z.enum(UPLOAD_BUCKETS).parse(input.get("bucket")), path: z.string().max(300).parse(input.get("path")), locationConsent: input.get("locationConsent") === "true" };
   }).handler(async ({ data, context }) => {
     if (!validUploadPath(data.path, context.userId)) throw new Error("Use your own upload path");
     if (data.bucket === "flow-music") {
@@ -20,7 +21,14 @@ export const secureMediaUpload = createServerFn({ method: "POST" }).middleware([
     if (admission.error || !admission.data) throw new Error(admission.error?.message ?? "Uploads are temporarily held for resource review. Existing Points are unchanged.");
     try {
       const { sanitizeMedia } = await import("./media-privacy");
-      const bytes = sanitizeMedia(new Uint8Array(await data.file.arrayBuffer()), data.file.type, data.bucket === "flow-music");
+      const original = new Uint8Array(await data.file.arrayBuffer());
+      let captureEvidence: { latitude: number; longitude: number } | null = null;
+      if (data.locationConsent && data.bucket === "community-media" && data.file.type.startsWith("image/")) {
+        const exifr = await import("exifr");
+        const parsed = captureEvidenceSchema.safeParse(await exifr.gps(original).catch(() => null));
+        if (parsed.success) captureEvidence = parsed.data;
+      }
+      const bytes = sanitizeMedia(original, data.file.type, data.bucket === "flow-music");
       const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
       const sha = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
       const previous = await supabaseAdmin.from("media_upload_admissions").select("id").eq("user_id", context.userId).eq("sha256", sha).eq("state", "ready").limit(1);
@@ -28,7 +36,7 @@ export const secureMediaUpload = createServerFn({ method: "POST" }).middleware([
       if (previous.data.length && data.bucket === "community-media") throw new Error("This media is already uploaded. Edit or share its existing moment instead.");
       const upload = await supabaseAdmin.storage.from(data.bucket).upload(data.path, new Blob([new Uint8Array(bytes)], { type: data.file.type }), { contentType: data.file.type });
       if (upload.error) throw new Error("Upload could not be stored");
-      const complete = await supabaseAdmin.from("media_upload_admissions").update({ state: "ready", sha256: sha }).eq("id", admission.data).eq("state", "processing").select("id").single();
+      const complete = await supabaseAdmin.from("media_upload_admissions").update({ state: "ready", sha256: sha, capture_evidence: captureEvidence }).eq("id", admission.data).eq("state", "processing").select("id").single();
       if (complete.error) { await supabaseAdmin.storage.from(data.bucket).remove([data.path]); throw new Error("Upload verification failed"); }
       return { path: data.path };
     } catch (error) {

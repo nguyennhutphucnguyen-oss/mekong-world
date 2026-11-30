@@ -4,6 +4,7 @@ import { requireActiveAccount } from "./account-middleware";
 import { simpleMomentSchema } from "./simple-moment";
 import { ownsProfilePath } from "./validation";
 import { countryName } from "./countries";
+import { captureEvidenceSchema, publicGeography } from "./moment-distribution";
 export const getEditableSimpleMoment = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).inputValidator(i => z.uuid().parse(i)).handler(async ({ data, context }) => {
   const [post, location] = await Promise.all([context.supabase.from("posts").select("*").eq("id", data).eq("user_id", context.userId).eq("is_simple_moment", true).single(), context.supabase.from("post_location_evidence").select("country_code,locality,source").eq("post_id", data).eq("user_id", context.userId).maybeSingle()]);
   if (post.error || location.error) throw new Error("Your moment is unavailable"); return { post: post.data, location: location.data };
@@ -24,15 +25,18 @@ export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([r
   if (type === "image/jpeg") privacy.stripJpegMetadata(bytes); else if (type === "image/png") privacy.stripPngMetadata(bytes); else privacy.stripMp4LocationMetadata(bytes);
   let evidence = data.visibility === "hidden" ? null : data.location;
   if (evidence?.source === "photo_metadata") {
-    const exifr = await import("exifr"); const tags: unknown = await exifr.gps(bytes).catch(() => null);
-    const coordinates = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).safeParse(tags);
+    // Stored media is sanitized already. Only owner-bound server extraction before sanitation is evidence.
+    const admission = await context.supabase.from("media_upload_admissions").select("capture_evidence").eq("user_id", context.userId).eq("bucket", "community-media").eq("path", data.path).eq("state", "ready").maybeSingle();
+    if (admission.error) throw new Error("Capture evidence unavailable");
+    const coordinates = captureEvidenceSchema.safeParse(admission.data?.capture_evidence);
     // Client GPS claims cannot become metadata evidence if the uploaded file has none.
     evidence = coordinates.success ? { ...evidence, ...coordinates.data } : null;
   }
   if (data.place_id) { const p = await context.supabase.from("places").select("country_code,city,locality,is_demo,is_published,deleted_at").eq("id", data.place_id).single(); if (p.error || p.data.is_demo || !p.data.is_published || p.data.deleted_at || p.data.country_code !== data.country) throw new Error("Confirm a genuine place in the selected country"); }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const nextPath = data.path;
-  const values = { ...data, path: nextPath, provenance: { ...data.provenance, province: data.country && data.visibility === "public" ? countryName(data.country) : "", locality: data.visibility === "public" ? data.locality : "" } };
+  const geography = publicGeography(data.country, data.locality, data.visibility);
+  const values = { ...data, path: nextPath, provenance: { ...data.provenance, continent: geography.continent, province: geography.country ? countryName(geography.country) : "", locality: geography.locality } };
   const saved = await supabaseAdmin.rpc("save_simple_moment", { _user: context.userId, _values: values, _location: evidence });
   const row = saved.data?.[0]; if (saved.error || !row) throw new Error(saved.error?.message ?? "Moment could not be saved");
   const { moderateSubmission } = await import("./submission-moderation.server");

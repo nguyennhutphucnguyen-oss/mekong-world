@@ -69,3 +69,5 @@ use the editor.
 - Bind profile signing to database-confirmed owner paths and treat draft moments as author-only; signed URLs expire rather than promising immediate recall.
 - Combine per-photo informed reuse permissions with owner-only account opt-outs; preserve historical permissions and refresh original-post projections after permission changes.
 - Keep policy versions and append-only owner acknowledgements separate from draft prose; never infer prior legal acceptance.
+- Project eligible legacy personal photos with a shared Beauty identity predicate rather than changing immutable channel flags; current media evidence and owner reuse permissions still gate every public feed.
+- Extract consented file GPS into owner-only upload admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder earnings are blocked by an insert trigger without hiding founder content.

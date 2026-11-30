@@ -11,6 +11,7 @@ describe("Original-post synchronization", () => {
       ["beauty-flow-settings"], ["private", "member", "posts"],
       ["passport-identity", "member"], ["place-feedback", "place"],
       ["global-explore", { country: "VN" }],
+      ["flow-media", "original-id", 1], ["home-covers", "VN"],
     ];
     for (const key of keys) client.setQueryData(key, { previous: true });
     refreshMomentQueries(client);

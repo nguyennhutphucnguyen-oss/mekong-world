@@ -173,3 +173,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 ## Additional Task 17B.2 — premium continent cards
 - [x] Full-width stacked licensed photo cards with localized names, actual territory counts and clickable country lists.
 - [x] Preserve flags/search/rankings/navigation; verify 320/393/768/1280 layouts, images, expansion and country navigation; no publication.
+
+## Task 17B.3 — automatic moment distribution
+- [x] Trace and repair safe original-record distribution across Profile, Beauty, World and permissioned Flow, including the existing approved Founder photo.
+- [x] Preserve geography/Mystery, author-only privacy, informed reuse and unique original paths/counts; block Founder earnings.
+- [x] Exercise real isolated photo/video moderation/playback, distribution, comments/saves, privacy/restoration/deletion and non-author access; 328 tests and rollback Founder check passed, no publication.
+- [ ] Positive genuine geotagged-original preservation check: no original with genuine GPS metadata was available; implementation and capture guards are present, limitations documented in TASK17B3-REPORT.md.

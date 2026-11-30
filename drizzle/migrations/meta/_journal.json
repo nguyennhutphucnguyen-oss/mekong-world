@@ -463,6 +463,27 @@
       "when": 1796027464823,
       "tag": "0065_task17b_versioned_policy_acknowledgements",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796029429632,
+      "tag": "0066_original_moment_distribution_and_capture_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796029765266,
+      "tag": "0067_preserve_private_moment_reuse_and_capture_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796029857332,
+      "tag": "0068_prevent_reposting_original_moment_storage",
+      "breakpoints": true
     }
   ]
 }

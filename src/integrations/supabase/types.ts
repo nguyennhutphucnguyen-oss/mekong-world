@@ -1037,6 +1037,7 @@ export type Database = {
         Row: {
           bucket: string
           bytes: number
+          capture_evidence: Json | null
           created_at: string
           expires_at: string
           id: string
@@ -1048,6 +1049,7 @@ export type Database = {
         Insert: {
           bucket: string
           bytes: number
+          capture_evidence?: Json | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -1059,6 +1061,7 @@ export type Database = {
         Update: {
           bucket?: string
           bytes?: number
+          capture_evidence?: Json | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -2730,6 +2733,10 @@ export type Database = {
           _revoke: boolean
           _user: string
         }
+        Returns: boolean
+      }
+      beauty_photo_identity: {
+        Args: { p: Database["public"]["Tables"]["posts"]["Row"] }
         Returns: boolean
       }
       claim_culture_guide: { Args: { _id: string }; Returns: boolean }

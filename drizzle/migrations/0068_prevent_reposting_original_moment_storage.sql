@@ -1,0 +1,3 @@
+DO $$ DECLARE body text; BEGIN SELECT pg_get_functiondef('public.save_simple_moment(uuid,jsonb,jsonb)'::regprocedure) INTO body;
+body:=replace(body,'PERFORM 1 FROM public.account_controls WHERE user_id=_user FOR SHARE;', 'PERFORM pg_advisory_xact_lock(hashtextextended(_user::text||'':''||(_values->>''path''),0)); IF EXISTS(SELECT 1 FROM public.posts other WHERE other.user_id=_user AND other.id<>ident AND (other.media_path=_values->>''path'' OR EXISTS(SELECT 1 FROM jsonb_array_elements(other.attachments) a WHERE a->>''path''=_values->>''path''))) THEN RAISE EXCEPTION ''This media already belongs to an original moment; edit or share it instead''; END IF; PERFORM 1 FROM public.account_controls WHERE user_id=_user FOR SHARE;');
+EXECUTE body; END $$;
