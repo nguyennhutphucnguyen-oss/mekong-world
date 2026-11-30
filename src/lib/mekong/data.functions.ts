@@ -11,7 +11,7 @@ import {
   ownsProfilePath,
 } from "./validation";
 export const postSelect =
-  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];

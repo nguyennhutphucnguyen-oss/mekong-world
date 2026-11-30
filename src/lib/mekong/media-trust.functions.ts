@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { visitEvidenceSchema } from "./fraud";
 import { requireAdministrator } from "./account-middleware";
 export const getMediaTrustQueue = createServerFn({method:"POST"}).middleware([requireAdministrator])
   .inputValidator(input=>z.object({page:z.number().int().min(0).max(100000),all:z.boolean()}).parse(input)).handler(async({data,context})=>{
@@ -29,7 +30,7 @@ export const recheckPostMedia = createServerFn({method:"POST"}).middleware([requ
     return result;
   });
 export const reviewMediaEvidence = createServerFn({method:"POST"}).middleware([requireAdministrator])
-  .inputValidator(input=>z.object({id:z.uuid(),approve:z.boolean(),note:z.string().trim().min(10).max(1000),original:z.boolean(),visit:z.boolean()}).parse(input))
+  .inputValidator(input=>z.object({id:z.uuid(),approve:z.boolean(),note:z.string().trim().min(10).max(1000),original:z.boolean(),visit:z.boolean(),visitEvidence:visitEvidenceSchema}).parse(input))
   .handler(async({data,context})=>{
     const row=await context.supabase.from("posts").select("*").eq("id",data.id).single();if(row.error)throw new Error("Post unavailable");
     if(data.approve) {
@@ -38,7 +39,7 @@ export const reviewMediaEvidence = createServerFn({method:"POST"}).middleware([r
       if(checked.decision!=="approve")throw new Error(checked.reason);
     }
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-    const r=await supabaseAdmin.rpc("finalize_media_evidence",{_actor:context.userId,_id:data.id,_approve:data.approve,_note:data.note,_original:data.original,_visit:data.visit,_revision:row.data.revision});
+    const r=await supabaseAdmin.rpc("finalize_media_evidence",{_actor:context.userId,_id:data.id,_approve:data.approve,_note:data.note,_original:data.original,_visit:data.visit,_revision:row.data.revision,_visit_evidence:data.visitEvidence});
     if(r.error||!r.data)throw new Error("Evidence review cannot approve unchecked media, videos, sourced originals or unsupported visits");return true;
   });
 export const recheckPlaceMedia = createServerFn({method:"POST"}).middleware([requireAdministrator])

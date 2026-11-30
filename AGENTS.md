@@ -57,3 +57,5 @@ use the editor.
 - Passport Points use append-only database transactions with unique reward keys; post/like/approved-comment triggers and founder-reviewed share RPCs validate eligibility atomically, while ranks use lifetime earnings only and all settings/badge management stay founder-only and audited.
 - Reward budgets are planning records, not funding; redemption is blocked by both RPC and insert trigger, and enabling payouts requires a separately authorized implementation.
 - Owner Passport history queries always include user_id even for founders; founder-wide transaction reads belong only in the authorized reward workspace.
+
+- Gate reward candidates atomically through private fraud cases, leaving interactions intact; founder-reviewed eligibility controls metrics and appeals. Share automation requires public ownership challenges through a fixed provider API; GPS never substitutes for independent visit evidence. Flow must reference original post IDs and reward keys.

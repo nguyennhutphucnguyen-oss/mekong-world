@@ -135,6 +135,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          metric_eligible: boolean
           moderation_decision: string
           moderation_reason: string
           parent_id: string | null
@@ -146,6 +147,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
           parent_id?: string | null
@@ -157,6 +159,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
           parent_id?: string | null
@@ -296,6 +299,105 @@ export type Database = {
           },
         ]
       }
+      fraud_appeals: {
+        Row: {
+          case_id: string
+          created_at: string
+          id: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          case_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fraud_appeals_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: true
+            referencedRelation: "fraud_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fraud_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fraud_cases: {
+        Row: {
+          created_at: string
+          id: string
+          metadata: Json
+          post_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reward_key: string
+          reward_type: string
+          signals: string[]
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metadata?: Json
+          post_id: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_key: string
+          reward_type: string
+          signals: string[]
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metadata?: Json
+          post_id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_key?: string
+          reward_type?: string
+          signals?: string[]
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fraud_cases_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fraud_cases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       geographic_regions: {
         Row: {
           active: boolean
@@ -333,14 +435,20 @@ export type Database = {
       }
       likes: {
         Row: {
+          created_at: string
+          metric_eligible: boolean
           post_id: string
           user_id: string
         }
         Insert: {
+          created_at?: string
+          metric_eligible?: boolean
           post_id: string
           user_id: string
         }
         Update: {
+          created_at?: string
+          metric_eligible?: boolean
           post_id?: string
           user_id?: string
         }
@@ -959,6 +1067,7 @@ export type Database = {
           media_path: string | null
           media_review_state: string
           media_type: string | null
+          metric_eligible: boolean
           moderation_decision: string
           moderation_reason: string
           original_media_verified: boolean
@@ -997,6 +1106,7 @@ export type Database = {
           media_path?: string | null
           media_review_state?: string
           media_type?: string | null
+          metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
           original_media_verified?: boolean
@@ -1035,6 +1145,7 @@ export type Database = {
           media_path?: string | null
           media_review_state?: string
           media_type?: string | null
+          metric_eligible?: boolean
           moderation_decision?: string
           moderation_reason?: string
           original_media_verified?: boolean
@@ -1273,6 +1384,8 @@ export type Database = {
           revision: number
           status: string
           user_id: string
+          verification_evidence: Json
+          verification_token: string
         }
         Insert: {
           created_at?: string
@@ -1286,6 +1399,8 @@ export type Database = {
           revision: number
           status?: string
           user_id: string
+          verification_evidence?: Json
+          verification_token?: string
         }
         Update: {
           created_at?: string
@@ -1299,6 +1414,8 @@ export type Database = {
           revision?: number
           status?: string
           user_id?: string
+          verification_evidence?: Json
+          verification_token?: string
         }
         Relationships: [
           {
@@ -1370,6 +1487,10 @@ export type Database = {
       admin_members: {
         Args: { _filter?: string; _offset?: number; _search?: string }
         Returns: Json
+      }
+      appeal_fraud_case: {
+        Args: { _id: string; _reason: string }
+        Returns: boolean
       }
       append_interaction_reward: {
         Args: {
@@ -1456,12 +1577,33 @@ export type Database = {
             }
             Returns: boolean
           }
+        | {
+            Args: {
+              _actor: string
+              _approve: boolean
+              _id: string
+              _note: string
+              _original: boolean
+              _revision: number
+              _visit: boolean
+              _visit_evidence: string
+            }
+            Returns: boolean
+          }
+      finalize_public_share: {
+        Args: { _did: string; _id: string; _uri: string; _user: string }
+        Returns: boolean
+      }
       find_media_duplicates: {
         Args: { _entity: string; _ph: unknown; _sha: string }
         Returns: {
           duplicate_count: number
           duplicate_kind: string
         }[]
+      }
+      fraud_signals: {
+        Args: { _metadata: Json; _post: string; _type: string; _user: string }
+        Returns: string[]
       }
       has_role: {
         Args: {
@@ -1507,6 +1649,10 @@ export type Database = {
       request_redemption: { Args: { _points: number }; Returns: string }
       review_business_claim: {
         Args: { _approve: boolean; _id: string; _note: string }
+        Returns: boolean
+      }
+      review_fraud_case: {
+        Args: { _actor: string; _clear: boolean; _id: string; _reason: string }
         Returns: boolean
       }
       review_media_evidence: {

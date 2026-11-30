@@ -11,7 +11,7 @@ export const getCountryForum = createServerFn({ method: "GET" })
     const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("World Forum unavailable");
     const { publicDatabase } = await import("./public-db.server");
-    let q = publicDatabase(url, key).from("posts").select(postSelect, { count: "exact" }).eq("forum_country", data.country).eq("status", "published").eq("is_draft", false);
+    let q = publicDatabase(url, key).from("posts").select(postSelect, { count: "exact" }).eq("forum_country", data.country).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
     if (data.post) q = q.eq("id", data.post);
     const r = await q.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
     if (r.error) throw new Error("World Forum unavailable");

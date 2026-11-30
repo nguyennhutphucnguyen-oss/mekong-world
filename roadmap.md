@@ -78,3 +78,8 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Add private reward transactions, disabled redemption requests, reference rate, budget and founder controls.
 - [x] Complete founder badge configuration/award/revoke controls; keep founding badges inactive.
 - [x] Verify real reward recording, duplicate/self/fraud prevention, privacy and founder authorization; no publication or Task 11.
+
+## Task 11 — Smart anti-fraud
+- [x] Shared atomic risk checks, reward holds, trustworthy counts and evidence safeguards.
+- [x] Automated public share evidence checks with safe fallback, founder monitoring and member appeals.
+- [x] Separate founder/member abuse and legitimate high-activity tests; document limits, no publication or Task 12.

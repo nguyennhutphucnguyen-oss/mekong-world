@@ -11,7 +11,7 @@ export const getGallery = createServerFn({ method: "GET" })
     if (!url || !key) throw new Error("Gallery unavailable");
     const { publicDatabase } = await import("./public-db.server");
     const db = publicDatabase(url, key);
-    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("is_gallery", true).eq("status", "published").eq("is_draft", false);
+    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("is_gallery", true).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
     if (data.photo) query = query.eq("id", data.photo);
     const r = await query.order("created_at", { ascending: false }).order("id").range(data.page * 24, data.page * 24 + 23);
     if (r.error) throw new Error("Gallery unavailable");

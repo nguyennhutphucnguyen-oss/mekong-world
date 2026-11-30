@@ -211,6 +211,34 @@
       "when": 1796011549553,
       "tag": "0029_preserve_share_evidence_and_reward_guard_tests",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796012276558,
+      "tag": "0030_smart_fraud_reward_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796012426110,
+      "tag": "0031_verified_shares_and_visit_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796012502375,
+      "tag": "0032_fraud_review_integrity_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796012807464,
+      "tag": "0033_fraud_appeal_retention_guard",
+      "breakpoints": true
     }
   ]
 }

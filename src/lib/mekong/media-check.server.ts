@@ -1,3 +1,4 @@
+import { captureTimestampSignal } from "./fraud";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import jpeg from "jpeg-js";
@@ -12,11 +13,11 @@ export async function fingerprintMedia(blob: Blob) {
   if (blob.size > 20*1024*1024) throw new Error("Media exceeds 20 MB");
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),b => b.toString(16).padStart(2,"0")).join("");
-  const metadata: { capture_metadata: boolean; camera: string; editing_software: string; decoder: string } = { capture_metadata:false,camera:"",editing_software:"",decoder:"unavailable" };
+  const metadata: { capture_metadata: boolean; camera: string; editing_software: string; decoder: string; timestamp_signal: string } = { capture_metadata:false,camera:"",editing_software:"",decoder:"unavailable",timestamp_signal:"absent" };
   let perceptual_hash: string | null = null, width: number | null = null, height: number | null = null;
   const video = blob.type.startsWith("video/");
   if (!video) {
-    try { const parsed: unknown = await exifr.parse(bytes,{pick:["Make","Model","Software","DateTimeOriginal"],gps:false}); const t=tagsSchema.safeParse(parsed); if(t.success){metadata.capture_metadata=!!t.data.DateTimeOriginal;metadata.camera=[t.data.Make,t.data.Model].filter(Boolean).join(" ").slice(0,120);metadata.editing_software=(t.data.Software??"").slice(0,120);} } catch { /* Metadata absence is not a rejection. */ }
+    try { const parsed: unknown = await exifr.parse(bytes,{pick:["Make","Model","Software","DateTimeOriginal"],gps:false}); const t=tagsSchema.safeParse(parsed); if(t.success){metadata.capture_metadata=!!t.data.DateTimeOriginal;metadata.timestamp_signal=captureTimestampSignal(t.data.DateTimeOriginal,Date.now());metadata.camera=[t.data.Make,t.data.Model].filter(Boolean).join(" ").slice(0,120);metadata.editing_software=(t.data.Software??"").slice(0,120);} } catch { /* Metadata absence is not a rejection. */ }
     try {
       if (bytes[0]===255 && bytes[1]===216) { const image=jpeg.decode(bytes,{useTArray:true,maxResolutionInMP:8,maxMemoryUsageInMB:64,tolerantDecoding:false}); width=image.width;height=image.height;perceptual_hash=differenceHash({...image,channels:4});metadata.decoder="jpeg"; }
       else if (hasPngSignature(bytes)) {

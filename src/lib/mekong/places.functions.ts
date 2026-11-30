@@ -423,11 +423,12 @@ export const getPlaceFeedback = createServerFn({ method: "GET" })
     const r = await db
       .from("posts")
       .select(
-        "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id), comments(id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
+        "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
         { count: "exact" },
       )
       .eq("place_id", data.placeId)
       .eq("status", "published")
+      .eq("metric_eligible", true)
       .order("created_at", { ascending: false })
       .order("id")
       .range(data.page * 20, data.page * 20 + 19);

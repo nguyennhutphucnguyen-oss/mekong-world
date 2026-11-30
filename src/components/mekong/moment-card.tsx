@@ -1,3 +1,4 @@
+import { trustedMetrics } from "@/lib/mekong/fraud";
 import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
 import { originalPrice } from "@/lib/mekong/place-validation";
@@ -217,7 +218,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><strong>{originalPrice(moment.price_vnd,"VND",language)}</strong><PriceConversion amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
-          {moment.rating && (
+          {moment.metric_eligible && moment.rating && (
             <span>
               <Star size={13} className="text-gold" />
               {moment.rating}/5
@@ -250,11 +251,11 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
               disabled={like.isPending}
             >
               <Heart className={liked ? "text-lotus" : ""} fill={liked ? "currentColor" : "none"} />
-              {moment.likes.length}
+              {trustedMetrics(moment.likes).length}
             </Button>
             <Button variant="ghost" aria-label={language === "en" ? "Comments" : "Bình luận"} onClick={() => setCommentsOpen(!commentsOpen)}>
               <MessageCircle />
-              {moment.comments.filter((c) => c.status === "published").length}
+              {trustedMetrics(moment.comments).filter((c) => c.status === "published").length}
             </Button>
             {moment.status === "published" && (
               <Button

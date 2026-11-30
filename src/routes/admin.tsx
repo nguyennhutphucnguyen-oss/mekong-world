@@ -1,3 +1,4 @@
+import { FraudReviews } from "@/components/mekong/fraud-reviews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -393,6 +394,7 @@ function Admin() {
             {module === "audit" && <AdminAudit />}
             {module === "security" && (
               <>
+                {data.isFounder && <FraudReviews admin/>}
                 <section className="founder-section">
                   <h2>{en ? "Access permissions" : "Quyền truy cập"}</h2>
                   <div className="founder-permissions">

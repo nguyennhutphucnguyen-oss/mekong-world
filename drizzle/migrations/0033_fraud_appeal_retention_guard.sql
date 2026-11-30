@@ -1,0 +1,3 @@
+CREATE FUNCTION public.guard_fraud_appeal_retention() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF current_user IN('anon','authenticated') OR coalesce(auth.role(),'')='authenticated' THEN RAISE EXCEPTION 'Appeals are immutable'; END IF; RETURN OLD; END $$;
+DROP TRIGGER fraud_appeals_immutable ON public.fraud_appeals;
+CREATE TRIGGER fraud_appeals_immutable BEFORE UPDATE OR DELETE ON public.fraud_appeals FOR EACH ROW EXECUTE FUNCTION public.guard_fraud_appeal_retention();
