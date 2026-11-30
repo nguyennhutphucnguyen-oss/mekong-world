@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "./context";
+import { LanguagePicker } from "./language-picker";
+import { navigationWords } from "@/lib/mekong/languages";
 const nav = [
   { to: "/", key: "home", icon: House },
   { to: "/explore", key: "explore", icon: Compass },
@@ -20,7 +22,7 @@ const nav = [
   { to: "/profile", key: "profile", icon: UserRound },
 ] as const;
 export function Header() {
-  const { t, language, setLanguage, user } = useMekong();
+  const { t, preferredLanguage, setPreferredLanguage, user } = useMekong();
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <>
@@ -46,16 +48,7 @@ export function Header() {
             ))}
           </nav>
           <div className="header-tools">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setLanguage(language === "en" ? "vi" : "en")}
-              aria-label={t.language}
-            >
-              <Globe />
-              {language.toUpperCase()}
-              <span className="language-chevron">⌄</span>
-            </Button>
+            <div className="header-language"><Globe size={16}/><LanguagePicker value={preferredLanguage} onChange={setPreferredLanguage} label={t.language}/></div>
             <Button asChild className="signin-button" size="sm">
               <Link to={user ? "/profile" : "/auth"}>
                 <UserRound />
@@ -79,7 +72,7 @@ export function Header() {
   );
 }
 export function Footer() {
-  const { t } = useMekong();
+  const { t, preferredLanguage } = useMekong();
   return (
     <footer className="site-footer">
       <div>
@@ -89,6 +82,7 @@ export function Footer() {
         <p>{t.footer}</p>
       </div>
       <div className="footer-links">
+        <Link to="/translate">{navigationWords(preferredLanguage).translate}</Link>
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/terms">{t.terms}</Link>
         <Link to="/guidelines">{t.guidelines}</Link>

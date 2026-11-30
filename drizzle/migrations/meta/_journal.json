@@ -323,6 +323,20 @@
       "when": 1796016378417,
       "tag": "0045_shared_seasonal_climate_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796017408518,
+      "tag": "0046_private_translation_preferences_and_shared_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796017887145,
+      "tag": "0047_restrict_translation_cache_direct_access",
+      "breakpoints": true
     }
   ]
 }

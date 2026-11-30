@@ -106,3 +106,12 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [x] Founder source/status/cost controls, 202 passing tests, rollback daily-limit checks, founder/member/guest browser verification and actual integration report; no Home redesign or publication.
 - [ ] Task 17 push delivery: intentionally deferred by user; requires configured messaging service and end-to-end targeting/delivery tests.
 - [ ] Exhaustive worldwide local-news and live route coverage: no approved comprehensive free news/routing provider exists; founder-reviewed sources and reliable sourced geometry are supported, unavailable coverage disclosed.
+
+## Task 13 — Mekong Translate & Global Languages
+- [x] 16-language preferences/core navigation, RTL and cached original-preserving public content translations.
+- [x] Two-way text/browser voice controls, fullscreen output and transient private conversations.
+- [x] Downloadable seven-language offline phrases, 16-language reminder and accessible mobile layout.
+- [x] 221 passing tests, real EN/VI and French alert inference/cache, founder/guest/mobile checks and actual cost/limitations report; no publication, Home redesign or Task 14.
+- [ ] Full legacy-interface localization beyond core navigation: additional authored/reviewed translations are not yet supplied; English/Vietnamese fallback remains explicit.
+- [ ] Verified Pi language alignment: no current authoritative supported-language catalog could be verified.
+- [ ] Real voice and role-switched database checks: unavailable headless speech service and managed connection role restrictions; typed/browser capability fallback and access grants verified.

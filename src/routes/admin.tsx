@@ -33,6 +33,7 @@ import { AdminRewards } from "@/components/mekong/admin-rewards";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
 import { getAdminOverview } from "@/lib/mekong/admin.functions";
 import { pageHead } from "@/lib/mekong/content";
+import { LANGUAGES } from "@/lib/mekong/languages";
 export const Route = createFileRoute("/admin")({
   head: () =>
     pageHead(
@@ -475,14 +476,13 @@ function Admin() {
               <section className="founder-section">
                 <h2>{en ? "Current languages" : "Ngôn ngữ hiện tại"}</h2>
                 <div className="founder-language-row">
-                  <LanguagesLabel label="English" code="EN" />
-                  <LanguagesLabel label="Tiếng Việt" code="VI" />
+                  {LANGUAGES.map(l=><LanguagesLabel key={l.code} label={l.name} code={l.code.toUpperCase()}/>)}
                 </div>
                 <p className="founder-notice">
                   <Clock3 size={16} />
                   {en
-                    ? "Translation management and additional languages are not implemented."
-                    : "Chưa có quản lý bản dịch và ngôn ngữ bổ sung."}
+                    ? "16 core navigation and AI translation languages. Public content translations are cached; private conversations are not stored. Full interface translation and verified Pi language alignment remain unavailable."
+                    : "16 ngôn ngữ điều hướng chính và dịch AI. Bản dịch công khai được lưu dùng chung; hội thoại riêng không được lưu. Chưa dịch toàn bộ giao diện hoặc xác minh danh sách ngôn ngữ Pi."}
                 </p>
               </section>
             )}

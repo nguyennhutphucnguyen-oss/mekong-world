@@ -6,23 +6,44 @@ import { supabase } from "@/integrations/supabase/client";
 import { words, type Language } from "@/lib/mekong/content";
 import { customerCurrency } from "@/lib/mekong/pricing";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { getLanguagePreferences, saveLanguagePreferences } from "@/lib/mekong/translation.functions";
+import { resolveLanguage, navigationWords, languageDirection, type TranslationLanguage } from "@/lib/mekong/languages";
 const Context = createContext<{
   language: Language;
   setLanguage: (l: Language) => void;
+  preferredLanguage: TranslationLanguage;
+  setPreferredLanguage: (l: TranslationLanguage) => void;
+  autoTranslate: boolean;
+  setAutoTranslate: (automatic: boolean) => void;
   t: typeof words.en;
   user: User | null;
   ready: boolean;
   localCurrency: string;
   setLocalCurrency: (currency: string) => void;
-}>({ language: "en", setLanguage: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {} });
+}>({ language: "en", setLanguage: () => {}, preferredLanguage: "en", setPreferredLanguage: () => {}, autoTranslate: false, setAutoTranslate: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {} });
 export function MekongProvider({ children }: { children: ReactNode }) {
   const [language, setLang] = useState<Language>("en");
+  const [preferredLanguage, setPreferred] = useState<TranslationLanguage>("en");
+  const [autoTranslate, setAutomatic] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [localCurrency, setCurrency] = useState("USD");
   const [currencyChosen, setCurrencyChosen] = useState(false);
   const client = useQueryClient();
   const router = useRouter();
+  const readPreferences = useServerFn(getLanguagePreferences);
+  const writePreferences = useServerFn(saveLanguagePreferences);
+  const preferences = useQuery({queryKey:["private","language-preferences",user?.id],enabled:!!user,queryFn:()=>readPreferences(),retry:false});
+  useEffect(()=>{if(preferences.data){const l=resolveLanguage(preferences.data.language_code);setPreferred(l);setLang(l==="vi"?"vi":"en");setAutomatic(preferences.data.auto_translate);}},[preferences.data]);
+  useEffect(()=>{document.documentElement.lang=preferredLanguage;document.documentElement.dir=languageDirection(preferredLanguage);},[preferredLanguage]);
+  function persistPreferences(l: TranslationLanguage, automatic: boolean) {
+    localStorage.setItem("mekong-language",l);localStorage.setItem("mekong-auto-translate",String(automatic));
+    if(user)void writePreferences({data:{language:l,automatic}}).then(()=>client.invalidateQueries({queryKey:["private","language-preferences"]})).catch(()=>toast.error("Language preference could not be saved to your account."));
+  }
+  function setPreferredLanguage(l:TranslationLanguage){setPreferred(l);setLang(l==="vi"?"vi":"en");persistPreferences(l,autoTranslate);}
+  function setAutoTranslate(automatic:boolean){setAutomatic(automatic);persistPreferences(preferredLanguage,automatic);}
   const country = useQuery({
     queryKey: ["private", "currency-country", user?.id],
     enabled: !!user,
@@ -47,7 +68,8 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     const stored = localStorage.getItem("mekong-language");
-    if (stored === "vi") setLang("vi");
+    const initial=resolveLanguage(stored??navigator.language);setPreferred(initial);setLang(initial==="vi"?"vi":"en");
+    setAutomatic(localStorage.getItem("mekong-auto-translate")==="true");
     let active = true;
     const {
       data: { subscription },
@@ -82,11 +104,10 @@ export function MekongProvider({ children }: { children: ReactNode }) {
     };
   }, [client, router]);
   function setLanguage(l: Language) {
-    setLang(l);
-    localStorage.setItem("mekong-language", l);
+    setPreferredLanguage(l);
   }
   return (
-    <Context.Provider value={{ language, setLanguage, t: words[language], user, ready, localCurrency, setLocalCurrency }}>
+    <Context.Provider value={{ language, setLanguage, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, t: {...words[language],...navigationWords(preferredLanguage)}, user, ready, localCurrency, setLocalCurrency }}>
       {children}
     </Context.Provider>
   );

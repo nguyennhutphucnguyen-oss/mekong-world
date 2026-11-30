@@ -25,6 +25,7 @@ import { RewardHistory } from "@/components/mekong/reward-history";
 import { AdminPagination } from "@/components/mekong/admin-pagination";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
+import { LanguagePicker } from "@/components/mekong/language-picker";
 export const Route = createFileRoute("/profile")({
   head: () =>
     pageHead(
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 function Profile() {
-  const { t, user, ready, language, setLanguage } = useMekong();
+  const { t, user, ready, language, preferredLanguage, setPreferredLanguage } = useMekong();
   const privateData = usePrivateData();
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const [tab, setTab] = useState("posts");
@@ -247,15 +248,7 @@ function Profile() {
             <Textarea id="bio" name="bio" defaultValue={profile.bio} maxLength={500} />
           </div>
           <div className="flex justify-between gap-4">
-            <select
-              className="field-select"
-              aria-label={t.language}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value === "vi" ? "vi" : "en")}
-            >
-              <option value="en">English</option>
-              <option value="vi">Tiếng Việt</option>
-            </select>
+            <LanguagePicker value={preferredLanguage} onChange={setPreferredLanguage} label={t.language}/>
             <Button disabled={mutation.isPending}>{t.saveProfile}</Button>
           </div>
         </form>

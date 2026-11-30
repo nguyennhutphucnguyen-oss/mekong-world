@@ -232,6 +232,36 @@ export type Database = {
           },
         ]
       }
+      content_translation_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          expires_at: string
+          lease_until: string
+          model: string
+          target_language: string
+          translated_text: string | null
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          expires_at?: string
+          lease_until?: string
+          model: string
+          target_language: string
+          translated_text?: string | null
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          expires_at?: string
+          lease_until?: string
+          model?: string
+          target_language?: string
+          translated_text?: string | null
+        }
+        Relationships: []
+      }
       exchange_rate_cache: {
         Row: {
           checked_at: string | null
@@ -739,6 +769,35 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "media_assets"
             referencedColumns: ["sha256"]
+          },
+        ]
+      }
+      member_language_preferences: {
+        Row: {
+          auto_translate: boolean
+          language_code: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_translate?: boolean
+          language_code?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_translate?: boolean
+          language_code?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_language_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2457,6 +2516,10 @@ export type Database = {
       }
       refresh_place_rating: { Args: { _place: string }; Returns: undefined }
       request_redemption: { Args: { _points: number }; Returns: string }
+      reserve_content_translation: {
+        Args: { _key: string; _model: string; _target: string }
+        Returns: boolean
+      }
       reserve_travel_notification: {
         Args: { _alerts: string[]; _user: string }
         Returns: string
@@ -2514,6 +2577,10 @@ export type Database = {
         Returns: Json
       }
       save_journey: { Args: { _values: Json }; Returns: string }
+      save_language_preferences: {
+        Args: { _automatic: boolean; _language: string }
+        Returns: boolean
+      }
       save_quick_rating: {
         Args: { _date: string; _place: string; _stars: number }
         Returns: string

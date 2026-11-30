@@ -34,6 +34,7 @@ import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions"
 import { originalPrice } from "@/lib/mekong/place-validation";
 import { images, pageHead } from "@/lib/mekong/content";
 import { BusinessTrust } from "@/components/mekong/trust-indicators";
+import { TranslatedContent } from "@/components/mekong/translated-content";
 const detailQuery = (id: string) =>
   queryOptions({
     queryKey: ["place-detail", id],
@@ -173,7 +174,7 @@ function Place() {
               </select>
             )}
           </div>
-          <p className="whitespace-pre-wrap">{description}</p>
+          <TranslatedContent kind="place" id={place.id} original={description || place.description} source={language}/>
           {place.is_demo && <p className="guide-note mt-3">{t.guideNote}</p>}
           {(["menu", "product", "service"] as const).map((kind) => {
             const rows = items.filter((item) => item.kind === kind);
