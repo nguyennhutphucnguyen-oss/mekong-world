@@ -61,7 +61,7 @@ function World() {
       })}
     </section>
     {!codes.length && <p className="gallery-empty">{en ? "No countries match your search." : "Không tìm thấy quốc gia."}</p>}
-    <div className="simple-community-links"><Link to="/gallery">Mekong Beauty</Link><Link to="/gallery" search={{mystery:true}}>Mekong Mystery</Link><Link to="/create">{en?"Share a moment":"Chia sẻ khoảnh khắc"}</Link></div>
+    <div className="simple-community-links"><Link to="/gallery">Mekong Beauty</Link><Link to="/create">{en?"Share a moment":"Chia sẻ khoảnh khắc"}</Link></div>
     <details className="text-xs text-muted-foreground mt-6"><summary>{en?"Credits":"Ghi công"}</summary><p><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">Country geography · ODbL</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">Flag images · MIT</a></p></details>
   </div>;
 }

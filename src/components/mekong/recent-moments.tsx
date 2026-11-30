@@ -9,7 +9,7 @@ import { MomentMedia } from "./media";
 import { CountryFlag } from "./country-flag";
 import { useMekong } from "./context";
 
-const recentQuery = queryOptions({ queryKey: ["gallery", 0, "", false], queryFn: () => getGallery({ data: { page: 0, mystery: false } }), staleTime: 30000 });
+const recentQuery = queryOptions({ queryKey: ["gallery", 0, ""], queryFn: () => getGallery({ data: { page: 0 } }), staleTime: 30000 });
 
 /** Latest approved public Beauty photos (the gallery query already excludes private, unchecked and duplicate media). */
 export function RecentMoments({ country }: { country?: string | null }) {

@@ -1,5 +1,5 @@
 import { describe,it,expect } from "vitest";
-import { beautyScore,rankFlow,musicSelectionSchema,validMusicSegment,musicTrackSchema,beautyFlowSchema,normalizedMystery,flowPostSchema } from "@/lib/mekong/flow";
+import { beautyScore,rankFlow,musicSelectionSchema,validMusicSegment,musicTrackSchema,beautyFlowSchema,flowPostSchema } from "@/lib/mekong/flow";
 import { videoOutcome,videoAssessmentSchema } from "@/lib/mekong/video-safety";
 const checked={safety:"approve" as const,authenticity:"likely_real" as const,visual_checked:true,audio_checked:true,speech_checked:true,embedded_text_checked:true,reason:"Inspected actual media"};
 const music={track_id:null,start:0,end:15,volume:.5,muted:false};
@@ -24,5 +24,5 @@ describe("Flow safety and rights",()=>{
  it("preserves new discovery despite large engagement totals",()=>{const now=Date.parse("2026-11-30"),shared={latitude:null,longitude:null,comments:[]};const old={...shared,id:"old",user_id:"o",created_at:"2020-01-01",likes:Array.from({length:100},()=>({metric_eligible:true}))};const fresh={...shared,id:"fresh",user_id:"f",created_at:"2026-11-30",likes:[]};expect(rankFlow([old,fresh],{now,interests:[]})[0]?.id).toBe("fresh");});
  it("limits music trim to 60 seconds",()=>{expect(musicSelectionSchema.safeParse({...music,end:61}).success).toBe(false);expect(validMusicSegment({...music,end:15},10)).toBe(false);});
  it("rejects unsupported licenses and missing synchronization rights",()=>{const track={id:null,title:"A",author:"B",path:"owner/audio.mp3",source_url:"https://example.com/audio",license:"CC0",license_url:"https://creativecommons.org/publicdomain/zero/1.0/",evidence:"Verified explicit music permissions",moods:["chill"],sync_allowed:true,editing_allowed:true,redistribution_allowed:true,verified:true,active:true};expect(musicTrackSchema.safeParse({...track,license:"All rights reserved"}).success).toBe(false);expect(musicTrackSchema.safeParse({...track,sync_allowed:false}).success).toBe(false);});
- it("requires private answer for optional Mystery",()=>{expect(beautyFlowSchema.safeParse({post_id:"00000000-0000-4000-8000-000000000001",enabled:true,allow_music:false,mood:"mystery",mystery:true,answer_kind:"locality",answer:""}).success).toBe(false);expect(normalizedMystery(" Sa Đéc ")).toBe("sa đec");});
+ it("drops Mystery answers from Beauty permissions",()=>{expect(beautyFlowSchema.parse({post_id:"00000000-0000-4000-8000-000000000001",enabled:true,allow_music:false,mood:"mystery",mystery:true,answer_kind:"locality",answer:"x"}).mystery).toBe(false);});
 });

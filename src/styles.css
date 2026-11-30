@@ -2760,7 +2760,6 @@ select {
 .simple-options summary { cursor:pointer; color:var(--primary); }
 .simple-publish { height:46px; }
 .simple-community-links { display:flex; flex-wrap:wrap; gap:22px; margin-top:30px; padding-top:20px; border-top:1px solid var(--border); font-size:12px; color:var(--primary); }
-.simple-mystery-note { font-size:12px; line-height:1.8; color:var(--muted-foreground); margin-top:-4px; }
 .simple-location-dialog { max-height:85dvh; overflow-y:auto; }
 .beauty-view-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:25px; }
 .world-top-countries { border-bottom:1px solid var(--border); padding-bottom:22px; margin-bottom:30px; }

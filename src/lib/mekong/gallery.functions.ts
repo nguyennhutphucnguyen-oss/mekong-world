@@ -5,13 +5,13 @@ import { gallerySchema, localityLookupSchema } from "./gallery-validation";
 import { ownsProfilePath } from "./validation";
 import { postSelect } from "./data.functions";
 export const getGallery = createServerFn({ method: "GET" })
-  .inputValidator(input => z.object({ page: z.number().int().min(0).max(100000), photo: z.uuid().optional(), mystery: z.boolean().optional() }).parse(input))
+  .inputValidator(input => z.object({ page: z.number().int().min(0).max(100000), photo: z.uuid().optional() }).parse(input))
   .handler(async ({ data }) => {
     const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("Gallery unavailable");
     const { publicDatabase } = await import("./public-db.server");
     const db = publicDatabase(url, key);
-    const ranking = data.photo ? null : await db.rpc(data.mystery ? "public_beauty_mystery_ranking" : "public_beauty_ranking",{_page:data.page});
+    const ranking = data.photo ? null : await db.rpc("public_beauty_ranking",{_page:data.page});
     if(ranking?.error)throw new Error("Gallery ranking unavailable");
     const ids=ranking?.data?.map(p=>p.post_id)??[];
     let query = db.from("posts").select(postSelect, { count: "exact" }).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);

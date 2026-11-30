@@ -17,7 +17,7 @@
 - Authorize Flow candidate IDs with current private media evidence before public post reads; exclude suspended/fraud-ineligible sources and never treat capture dates as live conditions.
 - Bound video checks to server-parsed H.264 MP4/AAC metadata and actual Gateway video input; all required modality evidence and revision/suspension checks must pass before publication.
 - Keep music private and founder-reviewed with explicit license evidence and bounded author-selected playback; use no fabricated tracks when the library is empty.
-- Mystery keeps author answers and unresolved community suggestions private, with one owner-bound attempt per participant; never reveal coordinates, invent answers or reward guesses.
+- Mekong Mystery is retired: posts allow only public or hidden location; Mystery tables/functions are deprecated, revoked and backed up, never reused.
 
 ## Simple moments and country discovery
 - Save simple moments through an authenticated server wrapper and service-only atomic RPC after metadata removal; keep capture suggestions owner-only and never overwrite media referenced by another post.

@@ -1201,6 +1201,27 @@ export type Database = {
           },
         ]
       }
+      mystery_removal_backup: {
+        Row: {
+          backed_up_at: string
+          id: string
+          record: Json
+          source: string
+        }
+        Insert: {
+          backed_up_at?: string
+          id?: string
+          record: Json
+          source: string
+        }
+        Update: {
+          backed_up_at?: string
+          id?: string
+          record?: Json
+          source?: string
+        }
+        Relationships: []
+      }
       passport_badge_awards: {
         Row: {
           awarded_at: string
@@ -3158,6 +3179,19 @@ export type Database = {
         Args: { _page?: number }
         Returns: {
           post_id: string
+        }[]
+      }
+      public_home_cover_candidates: {
+        Args: { _city?: string; _country: string; _locality?: string }
+        Returns: {
+          author: string
+          author_id: string
+          entity_id: string
+          kind: string
+          label: string
+          path: string
+          score: number
+          tier: number
         }[]
       }
       public_home_covers: {

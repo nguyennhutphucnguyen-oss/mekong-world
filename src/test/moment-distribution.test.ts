@@ -8,7 +8,7 @@ describe("Automatic original moment distribution", () => {
   it("preserves Feedback separation", () => expect(beautyPhotoIdentity({ ...photo, is_feedback: true })).toBe(false));
   it("does not infer informed rights from absent provenance", () => expect(beautyPhotoIdentity({ ...photo, photo_provenance: {} })).toBe(false));
   it("categorizes a public Vietnam photo in Asia and its stated locality", () => expect(publicGeography("VN", "Sa Dec", "public")).toEqual({ continent: "Asia", country: "VN", locality: "Sa Dec" }));
-  it("keeps Mystery geography out of public classification", () => expect(publicGeography("VN", "Sa Dec", "mystery")).toEqual({ continent: null, country: null, locality: "" }));
+  it("keeps hidden geography out of public classification", () => expect(publicGeography("VN", "Sa Dec", "hidden")).toEqual({ continent: null, country: null, locality: "" }));
   it("does not invent a country for unknown photos", () => expect(publicGeography(null, "", "public")).toEqual({ continent: null, country: null, locality: "" }));
   it("requires real bounded server-extracted coordinates", () => { expect(captureEvidenceSchema.safeParse(null).success).toBe(false); expect(captureEvidenceSchema.safeParse({ latitude: 91, longitude: 105 }).success).toBe(false); expect(captureEvidenceSchema.parse({ latitude: 10.3, longitude: 105.75 })).toEqual({ latitude: 10.3, longitude: 105.75 }); });
 });
