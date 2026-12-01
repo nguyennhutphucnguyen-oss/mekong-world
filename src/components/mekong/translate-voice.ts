@@ -14,10 +14,10 @@ export function useTranslateVoice(onText:(text:string,final:boolean)=>void) {
  function currentVoices(){const live=window.speechSynthesis?.getVoices()??[];return live.length?live:voices;}
  /** True when the device can read this language: a matching voice, or a voice list not yet loaded (the OS picks by lang). */
  function hasVoice(language:string){if(typeof window==="undefined"||!window.speechSynthesis)return false;const list=currentVoices();return !list.length||!!pickVoice(list,language);}
- function speak(text:string,language:string,id=language){const synth=window.speechSynthesis;if(!synth){setError("Speech playback is unavailable in this browser.");return;}if(pending.current!==null)window.clearTimeout(pending.current);if(speaking===id){synth.cancel();setSpeaking(null);return;}
+ function speak(text:string,language:string,id=language,rate=0.95){const synth=window.speechSynthesis;if(!synth){setError("Speech playback is unavailable in this browser.");return;}if(pending.current!==null)window.clearTimeout(pending.current);if(speaking===id){synth.cancel();setSpeaking(null);return;}
   const voice=pickVoice(currentVoices(),language);
   synth.cancel();setError("");setSpeaking(id);
   // Chrome/Android drop an utterance queued in the same tick as cancel(), which made the second language (e.g. Vietnamese after English) silent.
-  pending.current=window.setTimeout(()=>{pending.current=null;const u=new SpeechSynthesisUtterance(text);u.lang=voice?.lang.replace("_","-")??speechLang(language);if(voice)u.voice=voice;u.rate=0.95;const done=()=>setSpeaking(c=>c===id?null:c);u.onend=done;u.onerror=e=>{done();if(e.error!=="interrupted"&&e.error!=="canceled")setError("No device voice could read this language. Install it in your device's text-to-speech settings.");};if(synth.paused)synth.resume();synth.speak(u);},120);}
+  pending.current=window.setTimeout(()=>{pending.current=null;const u=new SpeechSynthesisUtterance(text);u.lang=voice?.lang.replace("_","-")??speechLang(language);if(voice)u.voice=voice;u.rate=rate;const done=()=>setSpeaking(c=>c===id?null:c);u.onend=done;u.onerror=e=>{done();if(e.error!=="interrupted"&&e.error!=="canceled")setError("No device voice could read this language. Install it in your device's text-to-speech settings.");};if(synth.paused)synth.resume();synth.speak(u);},120);}
  return {recognitionAvailable,voices,listening,speaking,error,start,stop,speak,hasVoice};
 }

@@ -56,6 +56,7 @@ export function RecentMoments({ country }: { country?: string | null }) {
   const hold = () => { if (resume.current) clearTimeout(resume.current); setHeld(true); };
   const release = () => { if (resume.current) clearTimeout(resume.current); resume.current = setTimeout(() => setHeld(false), 3000); };
   useEffect(() => () => { if (resume.current) clearTimeout(resume.current); }, []);
+  if (data && !posts.length) return <section className="recent-moments" aria-label={uiCopy.u_1729bfb6a8}><div className="home-section-heading"><div><p className="section-eyebrow">{uiCopy.u_0d9b7c0e50}</p><h2>{uiCopy.u_1729bfb6a8}</h2></div></div><p className="text-sm text-muted-foreground" role="status">{en ? "No public moments yet. Share the first one!" : "Chưa có khoảnh khắc công khai nào. Hãy chia sẻ khoảnh khắc đầu tiên!"}</p></section>;
   if (!posts.length) return null;
   return <section className="recent-moments" aria-label={en ? uiCopy.u_1729bfb6a8 : uiCopy.u_1729bfb6a8}>
     <div className="home-section-heading"><div><p className="section-eyebrow">{en ? uiCopy.u_0d9b7c0e50 : uiCopy.u_0d9b7c0e50}</p><h2>{en ? uiCopy.u_1729bfb6a8 : uiCopy.u_1729bfb6a8}</h2></div>

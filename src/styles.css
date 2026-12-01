@@ -3660,3 +3660,6 @@ main:has(.flow-page) { padding-inline: 0; }
 .talk-bubble small { color: var(--muted-foreground); }
 .talk-mic { display: grid; justify-items: center; gap: 4px; padding: 20px 8px; border-radius: 20px; border: 2px solid var(--primary); color: var(--primary); }
 .talk-mic.on { background: var(--primary); color: var(--primary-foreground); }
+.translate-speak.is-speaking svg { animation: translate-pulse 1s ease-in-out infinite; }
+@keyframes translate-pulse { 50% { transform: scale(1.25); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .translate-speak.is-speaking svg { animation: none; } }

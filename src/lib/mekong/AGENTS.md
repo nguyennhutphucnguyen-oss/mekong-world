@@ -81,3 +81,4 @@
 ## App lock and business hours
 - App lock is a second factor, never a login: PIN hashes (salted PBKDF2) and unlocks per session live in service-only tables; sensitive server functions call `requireAppLockVerification` (fresh <5 min) so the client cannot skip it.
 - Business opening hours are stored as `general.hours_v2` (timezone, shifts, holidays) with the legacy `hours`/`opening_hours` derived for older readers; served languages are ISO codes in `general.served_languages`.
+- Post guard triggers exclude privacy-only columns; privacy changes never reset moderation/revision.

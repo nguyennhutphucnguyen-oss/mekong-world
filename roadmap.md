@@ -28,3 +28,8 @@
 - [x] Served-languages multi-select (chips + searchable 30 languages, ISO codes, default country language, public chips)
 - [x] Business wizard: choices instead of free text
 - [x] Translate page rebuild (attached brief)
+
+- [ ] URGENT: restore Home "Khoảnh khắc mới" strip (public moments, empty state, regression test)
+- [ ] Translate read-aloud (in progress)
+- [ ] Review form: remove visit date + visited checkbox; optional server-side; check-in badge
+- [ ] Place page: remove status/season + trip support sections, hide raw empties; trusted reviews from rank 3+; tappable Gọi phone row
