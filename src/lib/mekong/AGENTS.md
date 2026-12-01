@@ -77,3 +77,7 @@
 - Pi/USD comes only from CoinMarketCap via the server key; >25% jumps are held until confirmed, values older than 30 minutes hide, and no key means no π number leaves the server.
 - Pi Testnet payments: the server creates the order and π amount (10-minute quote), then verifies Pi's payment record (payer uid, amount, order metadata, Testnet, txid) before approve/complete; browser amounts are never trusted.
 - Composer check-in search is country-first: Nominatim `countrycodes` + shared lease/cache, ranked app → city/region → landmark, shops/streets only for typed addresses; only short names are stored.
+
+## App lock and business hours
+- App lock is a second factor, never a login: PIN hashes (salted PBKDF2) and unlocks per session live in service-only tables; sensitive server functions call `requireAppLockVerification` (fresh <5 min) so the client cannot skip it.
+- Business opening hours are stored as `general.hours_v2` (timezone, shifts, holidays) with the legacy `hours`/`opening_hours` derived for older readers; served languages are ISO codes in `general.served_languages`.
