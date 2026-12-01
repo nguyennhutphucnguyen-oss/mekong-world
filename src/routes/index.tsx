@@ -9,6 +9,7 @@ import { useMekong } from "@/components/mekong/context";
 import { SmartShowcase } from "@/components/mekong/smart-showcase";
 import { countryGuideQuery, nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
 import { RecentMoments } from "@/components/mekong/recent-moments";
+import { HomeNearby, useLivePoint } from "@/components/mekong/home-nearby";
 import { HomeHero } from "@/components/mekong/home-hero";
 import { HomeDestinationPicker } from "@/components/mekong/home-destination-picker";
 import { useDiscoveryLocation } from "@/components/mekong/discovery-location";
@@ -21,6 +22,15 @@ import { homeSearchSchema, homeExploreFilters, genuineRecommendations, destinati
 import { countryFromProfile, countryName, searchCountries } from "@/lib/mekong/countries";
 import { pageHead } from "@/lib/mekong/content";
 
+/** Geocoder names are full addresses; keep "City, Country" (no ward, postcode or street). */
+function shortArea(name: string, country: string | null, language: string) {
+  const countryLabel = country ? countryName(country, language) : "";
+  const all = name.split(",").map(x => x.trim()).filter(Boolean);
+  if (country && all.length > 1) all.pop(); // geocoder addresses end with the country name
+  const parts = all.filter(x => !/\d/.test(x));
+  const city = parts.at(-1) ?? "";
+  return [city, countryLabel].filter(Boolean).join(", ");
+}
 export const Route = createFileRoute("/")({
   validateSearch: homeSearchSchema,
   head: () => pageHead("From Mekong to the World", "Explore genuine nearby restaurants, cafés and places worldwide with destination discovery, real weather and relevant travel safety updates."),
@@ -51,7 +61,7 @@ function Home() {
   const forecastLocation = destination.data?.rows.find(p => forecastPointMatches(p, selection)) ?? null;
   const activePoint = isDestination ? forecastLocation : gps.position;
   const country = isDestination ? selection.country ?? null : actualArea.data?.country ?? null;
-  const areaName = isDestination ? [selection.locality, selection.city, country ? countryName(country, language) : ""].filter(Boolean).join(", ") : (actualArea.data?.city || (en ? "Actual GPS" : "GPS hiện tại"));
+  const areaName = isDestination ? [selection.locality, selection.city, country ? countryName(country, language) : ""].filter(Boolean).join(", ") : (shortArea(actualArea.data?.city ?? "", country, language) || (en ? "Actual GPS" : "GPS hiện tại"));
   const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
   const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, preferredLanguage));
   // Country-only destinations have no point: fall back to the sourced country guide's attractions.
@@ -59,6 +69,8 @@ function Home() {
   const refs = activePoint ? nearbyRefs : { data: { rows: countryRefs.data?.guide?.attractions ?? [] }, isError: countryRefs.isError, isFetching: countryRefs.isFetching };
   const slugOf = (id: string | null) => (results.data?.categories ?? base.categories).find(c => c.id === id)?.slug;
   const countrySuggestions = search.trim().length >= 2 ? searchCountries(search, language).slice(0, 5) : [];
+  const livePoint = useLivePoint(!!gps.position);
+  const nearbyPoint = livePoint ?? gps.position ?? (activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null);
   function selectArea(area: HomeSelection) { setSearch(""); void navigate({ to: "/", search: area }); }
   function nearMe() { selectArea({ mode: "nearby" }); if (!gps.position) gps.locate(); }
   function submitSearch() {
@@ -70,16 +82,12 @@ function Home() {
   return <div className="adaptive-home fade-in">
     <HomeHero country={country} point={activePoint} origin={isDestination ? "destination" : "gps"} area={areaName} city={selection.city??actualArea.data?.city??""} locality={selection.locality??actualArea.data?.locality??""}/>
     <div className="page-width home-discovery-body">
-      <HomeDestinationPicker selection={selection} locations={results.data?.locations ?? base.locations} onSelect={selectArea} onNearby={nearMe} onForget={gps.clear} locating={gps.locating} hasGPS={!!gps.position}/>
+      <HomeDestinationPicker areaName={areaName} selection={selection} locations={results.data?.locations ?? base.locations} onSelect={selectArea} onNearby={nearMe} onForget={gps.clear} locating={gps.locating} hasGPS={!!gps.position}/>
       <form className="home-search" onSubmit={e => { e.preventDefault(); submitSearch(); }}>
         <Search className="text-primary" size={20}/><input aria-label={en ? "Search countries, cities or places" : "Tìm quốc gia, thành phố hoặc địa điểm"} placeholder={en ? "Find a country, city or a place to chill…" : "Tìm quốc gia bạn muốn chill …."} value={search} maxLength={120} onChange={e => setSearch(e.target.value)}/><Button size="icon" type="submit" aria-label={en ? "Search" : "Tìm kiếm"}><ArrowRight/></Button>
       </form>
       {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}><CountryFlag code={c} language={language}/> {countryName(c, language)}</Button>)}</div>}
-      <section className="home-recommendations" aria-label={en ? "Local recommendations" : "Gợi ý địa phương"}>
-        <div className="home-section-heading"><div><p className="section-eyebrow">{isDestination ? (en ? "YOUR NEXT STOP" : "ĐIỂM ĐẾN TIẾP THEO") : (en ? "A LITTLE CLOSER" : "GẦN BẠN HƠN")}</p><h2>{isDestination ? (en ? "Around your destination" : "Quanh điểm đến của bạn") : (en ? "Good places, close by" : "Chốn hay, ngay gần bạn")}</h2></div><Button asChild variant="ghost" size="icon"><Link to="/explore" search={exploreArea} aria-label={en ? "Explore all categories" : "Khám phá mọi danh mục"}><ArrowRight/></Link></Button></div>
-        {filters === null && !activePoint && !(isDestination && country) ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isError && refs.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : <SmartShowcase places={recommendations} slugOf={slugOf} refs={refs.data?.rows ?? []} point={activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null} loading={results.isFetching || refs.isFetching}/>}
-        <Link className="home-explore-more" to="/explore" search={{ ...exploreArea, sort: "reliable" }}>{en ? "Explore more · ranked by rating" : "Khám phá thêm · xếp theo đánh giá"}<ArrowRight size={14}/></Link>
-      </section>
+      <HomeNearby point={nearbyPoint} approximate={!livePoint && !gps.position} onAllow={nearMe} locating={gps.locating}/>
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
       <section className="home-shortcuts" aria-label={en ? "Explore and plan" : "Khám phá và lên kế hoạch"}>
         <Link to="/world" className="home-shortcut"><Globe2 size={26} className="text-primary"/><span><strong>{en ? "Explore the world" : "Khám phá thế giới"}</strong><small>{en ? "249 countries & territories" : "249 quốc gia & vùng lãnh thổ"}</small></span><ArrowRight size={18}/></Link>

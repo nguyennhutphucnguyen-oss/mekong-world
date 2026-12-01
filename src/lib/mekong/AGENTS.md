@@ -49,3 +49,11 @@
 - `KNOWLEDGE_REVISION` in knowledge-quality.ts is the single guide revision; every cached guide (any older version) passes `revalidateGuide` on read and is treated as stale until rebuilt, so legacy content cannot bypass current rules. Bump it whenever a validation rule changes.
 - Shared manual knowledge synchronization, provider backoff and independently cached source steps remain available; compact guide reads reuse existing full records without rewriting or deleting them.
 - Smart Journey AI: one cached (7-day SHA-256 input key) gemini-3.8-flash call per design via journey-ai.server.ts, 5 new designs/user/day reserved atomically by service-only RPC (founder unlimited, released on failure); saved trips keep the plan in journeys.ai_plan and custom activities so the existing editor still works.
+
+## Covers, notifications, prices, flight agents
+- Country covers: `country-landmarks.ts` titles → Wikidata P18 → licensed Commons, 30-day shared cache; else `pickCountryCover` (never unlicensed).
+- Alerts and Smart Arrival show only via the header bell (`notifications.tsx`), one banner per important item.
+- Smart Journey origin = `pickOrigin` (GPS country → IP header → saved → VN, no coordinates stored); `planTotals` swaps flights for the chosen transport option.
+- Prices render only via `Money`/`moneyText` (`money.ts`); π hides after 15 min without a fresh shared quote.
+- Flight quotes: reads via RLS, writes only through `request_/reply_/respond_flight_quote` RPCs; Pi payment hook is `PI_PAYMENTS_ENABLED` in `flight-agents-ui.tsx`.
+- Home nearby list: `rankNearby`/`shouldRefreshNearby` (nearby-businesses.ts); live point via watchPosition only while Home is open, coordinates sent per query, never stored.

@@ -3062,3 +3062,36 @@ main:has(.flow-page) { padding-inline: 0; }
 .money-pi-missing { font-size: var(--text-xs); color: var(--muted-foreground); }
 .money-info { display: inline-grid; place-items: center; width: 28px; height: 28px; color: var(--muted-foreground); }
 .money-detail { flex-basis: 100%; font-size: var(--text-xs); font-weight: 400; color: var(--muted-foreground); }
+
+/* ===== Home redesign (owner mockup) ===== */
+.adaptive-home .adaptive-hero { height: auto; aspect-ratio: 4 / 5; max-height: 560px; margin-top: 12px; border-radius: 1.25rem; }
+@media (min-width: 900px) { .adaptive-home .adaptive-hero { aspect-ratio: 16 / 9; } }
+.adaptive-home .adaptive-hero::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(20deg, color-mix(in oklch, var(--hero-shade) 82%, transparent) 0%, color-mix(in oklch, var(--hero-shade) 35%, transparent) 45%, transparent 75%); pointer-events: none; }
+.adaptive-home .adaptive-hero-content { padding: 0 20px 64px; max-width: none; }
+.adaptive-home .hero-title { font-size: 34px; font-weight: 700; letter-spacing: .01em; line-height: 1.1; color: var(--hero-ink); }
+.adaptive-home .hero-title::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--hero-ink); }
+.adaptive-home .adaptive-tagline { font-family: var(--font-sans); font-size: var(--text-base); font-weight: 400; line-height: 1.45; margin-top: 10px; max-width: 30ch; }
+.adaptive-home .adaptive-hero-bottom { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.hero-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in oklch, var(--hero-ink) 35%, transparent); background: color-mix(in oklch, var(--hero-ink) 18%, transparent); backdrop-filter: blur(10px); color: var(--hero-ink); font-size: var(--text-sm); font-weight: 600; }
+.adaptive-home .adaptive-photo-credit { bottom: 14px; right: 16px; font-size: var(--text-xs); }
+.adaptive-home .adaptive-effects-toggle, .adaptive-home .adaptive-weather-effect { display: none; }
+.adaptive-home .home-discovery-body { padding-top: 16px; }
+.home-location-toolbar .home-location-button { height: auto; min-height: 52px; padding: 4px 6px; gap: 10px; justify-content: flex-start; }
+.home-area-text { display: grid; text-align: left; line-height: 1.25; }
+.home-area-text small { font-size: var(--text-xs); color: var(--muted-foreground); font-weight: 600; }
+.home-area-text strong { font-size: var(--text-lg); font-weight: 700; }
+.home-search { border-radius: 1rem; }
+.home-display-title { font-family: Georgia, "Times New Roman", serif; font-size: 26px; font-weight: 700; }
+.home-nearby { margin-top: 24px; }
+.home-nearby-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+@media (min-width: 900px) { .home-nearby-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.home-nearby-card { position: relative; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); overflow: hidden; }
+.home-nearby-card.is-loading { aspect-ratio: 3 / 4; background: var(--muted); }
+.home-nearby-photo { display: block; aspect-ratio: 4 / 3; background: var(--muted); }
+.home-nearby-photo img { width: 100%; height: 100%; object-fit: cover; }
+.home-nearby-heart { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: color-mix(in oklch, var(--card) 88%, transparent); color: var(--lotus); }
+.home-nearby-body { padding: 10px 44px 12px 12px; min-width: 0; }
+.home-nearby-body h3 { display: flex; align-items: center; gap: 4px; font-size: var(--text-base); font-weight: 600; min-width: 0; }
+.home-nearby-body p { font-size: var(--text-xs); color: var(--muted-foreground); margin-top: 4px; }
+.home-nearby-go { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: .6rem; background: var(--primary); color: var(--primary-foreground); }
+.home-permission { display: grid; gap: 10px; margin-top: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 1rem; font-size: var(--text-sm); }

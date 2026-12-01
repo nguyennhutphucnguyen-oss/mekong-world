@@ -1,6 +1,6 @@
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { useState } from "react";
-import { MapPin, Search, Navigation, X } from "lucide-react";
+import { MapPin, Search, Navigation, X, ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { globalExploreQuery } from "@/lib/mekong/global-places.queries";
 import { useMekong } from "./context";
 
 type Locality = { country_code: string; province: string; city: string; locality: string };
-export function HomeDestinationPicker({ selection, locations, onSelect, onNearby, onForget, locating, hasGPS }: { selection: HomeSelection; locations: Locality[]; onSelect: (area: HomeSelection) => void; onNearby: () => void; onForget: () => void; locating: boolean; hasGPS: boolean }) {
+export function HomeDestinationPicker({ areaName, selection, locations, onSelect, onNearby, onForget, locating, hasGPS }: { areaName?: string; selection: HomeSelection; locations: Locality[]; onSelect: (area: HomeSelection) => void; onNearby: () => void; onForget: () => void; locating: boolean; hasGPS: boolean }) {
   const { language } = useMekong(), en = language === "en";
   const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   const [draft, setDraft] = useState<HomeSelection>(selection);
@@ -22,7 +22,7 @@ export function HomeDestinationPicker({ selection, locations, onSelect, onNearby
   const localities = [...new Set(available.filter(p => p.country_code === draft.country && (!draft.city || p.city === draft.city)).map(p => p.locality).filter(Boolean))];
   const nearby = selection.mode !== "destination";
   return <><div className="home-location-toolbar">
-    <Button variant="ghost" className="home-location-button" onClick={() => { setDraft(selection); setQuery(""); setOpen(true); }}><MapPin/><span>{nearby ? (en ? "Current area" : "Khu vực hiện tại") : [selection.locality, selection.city, selection.country ? countryName(selection.country, language) : ""].filter(Boolean).join(", ")}</span></Button>
+    <Button variant="ghost" className="home-location-button" onClick={() => { setDraft(selection); setQuery(""); setOpen(true); }}><MapPin/><span className="home-area-text"><small>{nearby ? (en ? "Current area" : "Khu vực hiện tại") : (en ? "Destination" : "Điểm đến")}</small><strong>{(nearby ? areaName : [selection.locality, selection.city, selection.country ? countryName(selection.country, language) : ""].filter(Boolean).join(", ")) || (en ? "Choose an area" : "Chọn khu vực")}</strong></span><ChevronDown size={16}/></Button>
     {!nearby && <Button variant="ghost" size="icon" aria-label={en?"Return to current area":"Trở về khu vực hiện tại"} title={en?"Return to current area":"Trở về khu vực hiện tại"} onClick={onNearby} disabled={locating}><Navigation/></Button>}
   </div><Dialog open={open} onOpenChange={setOpen}><DialogContent className="home-destination-dialog"><DialogHeader><DialogTitle>{en ? "Where would you like to go?" : "Bạn muốn chill ở đâu?"}</DialogTitle><DialogDescription>{en ? "Choose a destination, or use your current location once." : "Chọn điểm đến hoặc dùng vị trí hiện tại một lần."}</DialogDescription></DialogHeader>
     <Button variant="secondary" className="justify-start" disabled={locating} onClick={() => { onNearby(); setOpen(false); }}><Navigation/>{locating ? (en ? "Locating…" : "Đang định vị…") : hasGPS ? (en ? "Return to Near me" : "Trở về Gần tôi") : (en ? "Use my location once" : "Dùng vị trí một lần")}</Button>

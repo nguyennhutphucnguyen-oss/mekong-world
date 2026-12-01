@@ -74,8 +74,3 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Business/Founder earnings are blocked by earning RPCs, a ledger trigger and server reward checks, without changing metrics.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
-- Country covers: `country-landmarks.ts` titles → Wikidata P18 → licensed Commons, 30-day shared cache; else `pickCountryCover` (never unlicensed).
-- Alerts and Smart Arrival show only via the header bell (`notifications.tsx`), one banner per important item.
-- Smart Journey origin = `pickOrigin` (GPS country → IP header → saved → VN, no coordinates stored); `planTotals` swaps flights for the chosen transport option.
-- Prices render only via `Money`/`moneyText` (`money.ts`); π hides after 15 min without a fresh shared quote.
-- Flight quotes: reads via RLS, writes only through `request_/reply_/respond_flight_quote` RPCs; Pi payment hook is `PI_PAYMENTS_ENABLED` in `flight-agents-ui.tsx`.
