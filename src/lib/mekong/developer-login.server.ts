@@ -13,12 +13,11 @@ export async function issueDeveloperOwnerSession(admin: SupabaseClient<Database>
   if (owners.error || owners.data?.length !== 1) throw new Error("Developer login unavailable");
   const owner = owners.data[0];
   if (!owner) throw new Error("Developer login unavailable");
-  const [link, control, record] = await Promise.all([
-    admin.from("pi_identity_links").select("pi_uid").eq("user_id", owner.user_id).maybeSingle(),
+  const [control, record] = await Promise.all([
     admin.from("account_controls").select("suspended").eq("user_id", owner.user_id).maybeSingle(),
     admin.auth.admin.getUserById(owner.user_id),
   ]);
-  if (link.error || !link.data?.pi_uid || control.error || control.data?.suspended || record.error || !record.data.user?.email) throw new Error("Developer login unavailable");
+  if (control.error || control.data?.suspended || record.error || !record.data.user?.email) throw new Error("Developer login unavailable");
   const generated = await admin.auth.admin.generateLink({type:"magiclink",email:record.data.user.email});
   const hash = generated.data.properties?.hashed_token;
   if (generated.error || generated.data.user?.id !== owner.user_id || !hash) throw new Error("Developer login unavailable");

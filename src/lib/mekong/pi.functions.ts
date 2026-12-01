@@ -1,20 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
+import { getRequestHeader, getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
-import { needsLegacyPiLink } from "./pi-auth-policy";
+import { legacyPiLinkRequired } from "./pi-auth-policy";
+import { developerLoginAllowed } from "./developer-login";
 
 export const getLegacyPiAccess = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
   setResponseHeader("Cache-Control", "no-store");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [identity, link, profile] = await Promise.all([
+  const [identity, link, profile, owner] = await Promise.all([
     supabaseAdmin.auth.admin.getUserById(context.userId),
     context.supabase.from("pi_identity_links").select("pi_username").eq("user_id", context.userId).maybeSingle(),
     context.supabase.from("profiles").select("account_type").eq("id", context.userId).single(),
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "owner" }),
   ]);
-  if (identity.error || !identity.data.user || link.error || profile.error) throw new Error("Account verification unavailable");
-  return { needsLink: needsLegacyPiLink(identity.data.user.identities?.some(i => i.provider === "google") === true, !!link.data), business: profile.data.account_type === "business" };
+  if (identity.error || !identity.data.user || link.error || profile.error || owner.error) throw new Error("Account verification unavailable");
+  const requestUrl = getRequestUrl().toString();
+  const previewAccess = developerLoginAllowed({ enabled: process.env["DEV_LOGIN_ENABLED"], configured: !!process.env["DEV_LOGIN_CODE"], requestUrl, origin: new URL(requestUrl).origin, publicUrl: process.env["VITE_PUBLIC_SITE_URL"], piBrowser: /PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent") ?? "") });
+  return { needsLink: legacyPiLinkRequired(identity.data.user.identities?.some(i => i.provider === "google") === true, !!link.data, owner.data === true, previewAccess), business: profile.data.account_type === "business" };
 });
 
 export const signInWithPi = createServerFn({ method: "POST" })

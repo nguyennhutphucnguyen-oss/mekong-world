@@ -1,6 +1,7 @@
 # Roadmap
 - [x] Latest sign-in brief: remove dots, full-screen artwork/light text/glass warning; preview-only secret-gated owner quick login with audited 5/15-minute lockout and Founder reminder
-- [ ] Activate owner quick login only after owner sets DEV_LOGIN_ENABLED/DEV_LOGIN_CODE and securely links the existing owner’s Pi identity (currently unlinked)
+- [x] Allow the sole server-role owner to quick-login on enabled preview hosts before Pi linkage; preserve every other safeguard and same-account linking
+- [ ] Activate owner quick login after owner sets DEV_LOGIN_ENABLED/DEV_LOGIN_CODE (Pi linkage is not required for preview)
 - [x] Replace sign-in card copy in Vietnamese/English; show release warning only after tapping
 - [x] Remove Google login everywhere, disable provider, preserve Google-only accounts with owner-verified Pi linking, update policies and test
 - [x] Sign-in polish: official emblem, header/favicon/app icons, warm patterned card and deep-green desktop background; verify 320–430px without publishing
