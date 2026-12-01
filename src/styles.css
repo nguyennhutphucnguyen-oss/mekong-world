@@ -3199,3 +3199,21 @@ main:has(.flow-page) { padding-inline: 0; }
 .moment-card:not(.gallery-tile) > .moment-content { order: 5; }
 .moment-card:not(.gallery-tile) > :is(.comment-preview, .comment-list, .comment-form) { order: 6; }
 .post-checkin-chip .country-flag, .post-checkin-chip svg + * img, .post-checkin-chip img { width: 20px; height: 14px; flex-shrink: 0; } .post-checkin-chip > svg:first-child { color: var(--primary); flex-shrink: 0; }
+/* Identity badges */
+.avatar-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.identity-corner { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px #fff; color: #fff; }
+.avatar-lg + .identity-corner, .avatar-wrap:has(.avatar-lg) .identity-corner { width: 28px; height: 28px; }
+.avatar-wrap:has(.avatar-lg) .identity-corner svg { width: 26px; height: 26px; }
+.identity-corner.business { background: #0f766e; }
+.identity-corner.founder { background: #b8860b; }
+.identity-inline { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: #0f766e; }
+.identity-chip { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: #f1f5f4; color: #1f2937; font-size: .85rem; font-weight: 600; border: 1px solid #e2e8e6; }
+.identity-chip.business { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.identity-chip.founder { background: #fef9e7; color: #7a5a00; border-color: #f2d98a; }
+.identity-business-row { font-size: .85rem; color: #3c4043; } .identity-business-row a { color: #0f766e; text-decoration: underline; }
+.identity-progress { display: grid; gap: 4px; max-width: 280px; } .identity-progress small { color: #5f6368; font-size: .75rem; }
+.identity-bar { height: 4px; border-radius: 999px; background: #e5e7eb; overflow: hidden; } .identity-bar span { display: block; height: 100%; background: #0f766e; border-radius: inherit; }
+.identity-ranks { display: grid; gap: 10px; margin-top: 16px; } .identity-ranks li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; }
+.identity-ranks li[aria-current] { background: #ecfdf5; } .identity-ranks span { display: grid; } .identity-ranks small { color: #5f6368; }
+.live-weather-chip { cursor: pointer; border: 0; }
+.live-weather-chip.severe { background: rgba(217, 119, 6, .88) !important; color: #fff; }

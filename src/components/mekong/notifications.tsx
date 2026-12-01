@@ -11,6 +11,7 @@ import { homeSafetyAlerts } from "@/lib/mekong/home-discovery";
 import { getMyFlightQuotes } from "@/lib/mekong/flight-agents.functions";
 import { useDiscoveryLocation } from "./discovery-location";
 import { useMekong } from "./context";
+import { SEVERE_WEATHER_KEY } from "./live-weather-chip";
 import { SmartArrival, type ArrivalNotice } from "./smart-arrival";
 
 type Item = { id: string; title: string; detail: string; important: boolean; href?: string; onOpen?: () => void; kind: "arrival" | "alert" | "quote"; link?: "/journey" };
@@ -28,10 +29,13 @@ function Center({ arrival }: { arrival: ArrivalNotice }) {
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
   const quotesFn = useServerFn(getMyFlightQuotes);
   const quotes = useQuery({ queryKey: ["private", "flight-quotes", user?.id], queryFn: () => quotesFn(), enabled: !!user, refetchInterval: 120000, retry: false });
+  const [severe, setSevere] = useState<{ id: string; title: string; detail: string; at: number } | null>(null);
+  useEffect(() => { const read = () => { try { const v = JSON.parse(localStorage.getItem(SEVERE_WEATHER_KEY) ?? "null"); setSevere(v && typeof v.id === "string" && Date.now() - v.at < 6 * 3600000 ? v : null); } catch { setSevere(null); } }; read(); window.addEventListener(SEVERE_WEATHER_KEY, read); return () => window.removeEventListener(SEVERE_WEATHER_KEY, read); }, []);
   const alerts = homeSafetyAlerts(safety.data?.rows ?? [], gps.position, privateSafety.data?.rows ?? []);
   const items: Item[] = [
     ...(arrival.place ? [{ id: `arrival:${arrival.place}`, kind: "arrival" as const, title: en ? `Welcome to ${arrival.place}` : `Chào mừng đến ${arrival.place}`, detail: en ? "Check in, explore nearby places or later." : "Check-in, khám phá gần đây hoặc để sau.", important: true, onOpen: arrival.open }] : []),
     ...(quotes.data ?? []).filter(r => r.status === "quoted").map(r => ({ id: `quote:${r.id}:${r.updated_at}`, kind: "quote" as const, title: en ? `New flight quote from ${r.places?.name ?? "an agent"}` : `Báo giá vé mới từ ${r.places?.name ?? "đại lý"}`, detail: en ? "Open My Trip to accept or decline." : "Mở Chuyến đi của tôi để chấp nhận hoặc từ chối.", important: false, link: "/journey" as const })),
+    ...(severe ? [{ id: severe.id, kind: "alert" as const, title: severe.title, detail: severe.detail, important: true }] : []),
     ...alerts.map(a => ({ id: a.id, kind: "alert" as const, title: a.title, detail: `${a.area_label} · ${a.source_name}`, important: a.severity === "severe", href: a.source_url })),
   ];
   const [seen, setSeen] = useState<string[] | null>(null), [open, setOpen] = useState(false);
@@ -49,7 +53,6 @@ function Center({ arrival }: { arrival: ArrivalNotice }) {
         <p className="border-b px-4 py-3 font-semibold">{en ? "Notifications" : "Thông báo"}</p>
         {items.length ? <ul className="max-h-[60dvh] divide-y overflow-y-auto">{items.map(i => <li key={i.id}><NotificationRow item={i} en={en} onOpen={() => openItem(i)} /></li>)}</ul>
           : <p className="px-4 py-6 text-sm text-muted-foreground">{en ? "No notifications right now." : "Chưa có thông báo nào."}</p>}
-        <Link to="/weather" onClick={() => setOpen(false)} className="block border-t px-4 py-3 text-sm font-semibold text-primary">{en ? "Weather & safety" : "Thời tiết & an toàn"}</Link>
       </PopoverContent>
     </Popover>
     {banner && <div role="status" className="notification-banner">

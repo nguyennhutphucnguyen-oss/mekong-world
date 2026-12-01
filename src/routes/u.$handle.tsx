@@ -1,3 +1,4 @@
+import { useIdentity, IdentityCorner, IdentityChip } from "@/components/mekong/identity-badge";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -41,6 +42,7 @@ function PublicProfile() {
   const extras = useProfileExtras(), client = useQueryClient(), follow = useServerFn(toggleFollow);
   const [tab, setTab] = useState<"posts" | "feedback">("posts"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
   const own = data.state === "ok" && user?.id === data.profile.id;
+  const identity = useIdentity(data.state === "ok" ? data.profile.id : null);
   useEffect(() => { if (own) void navigate({ to: "/profile", replace: true }); }, [own, navigate]);
   const following = data.state === "ok" && !!extras.data?.following.some(f => f.id === data.profile.id);
   const mutate = useMutation({ mutationFn: () => follow({ data: { user_id: data.state === "ok" ? data.profile.id : "", following } }),
@@ -53,10 +55,11 @@ function PublicProfile() {
     
     <section className="pf-cover" style={p.coverUrl ? { backgroundImage: `url(${p.coverUrl})` } : undefined} />
     <div className="pf-body">
-      <div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined} /></div>
+      <div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined} badge={<IdentityCorner identity={identity} />} /></div>
       <div className="pf-identity">
         <h1>{p.username}{p.piVerified && <span className="pf-pi-badge">Pi ✓</span>}</h1>
         <p className="pf-handle">@{p.handle}</p>
+        <IdentityChip identity={identity} />
         {p.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{p.bio}</p>}
         {p.bio && p.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
         {p.country && <div className="pf-chips"><span className="pf-chip">{code && <CountryFlag code={code} language={language} />}{code ? countryName(code, language) : p.country}</span></div>}

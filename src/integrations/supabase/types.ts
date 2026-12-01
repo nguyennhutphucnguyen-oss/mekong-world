@@ -3816,6 +3816,15 @@ export type Database = {
           score: number
         }[]
       }
+      public_identity_badges: {
+        Args: { _ids: string[] }
+        Returns: {
+          businesses: Json
+          explorer: number
+          kind: string
+          user_id: string
+        }[]
+      }
       public_travel_safety_status: {
         Args: never
         Returns: {

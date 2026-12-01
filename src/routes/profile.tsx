@@ -34,6 +34,7 @@ import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
+import { useIdentity, IdentityInline, IdentityChip } from "@/components/mekong/identity-badge";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
@@ -52,6 +53,7 @@ function Profile() {
   const { t, user, ready, language, preferredLanguage, setPreferredLanguage } = useMekong();
   const privateData = usePrivateData();
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
+  const myIdentity = useIdentity(user?.id);
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
@@ -180,8 +182,9 @@ function Profile() {
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         <div className="pf-identity">
-          <h1>{profile.username}{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
+          <h1>{profile.username}<IdentityInline identity={myIdentity} />{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
           <p className="pf-handle">@{piName ?? profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
+          <IdentityChip identity={myIdentity} own />
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
           {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
           <div className="pf-chips">

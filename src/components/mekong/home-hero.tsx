@@ -1,17 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import { getHomeCovers } from "@/lib/mekong/home-covers.functions";
 import { CONTINENT_PHOTOS } from "@/lib/mekong/continent-imagery";
 import { continentOf } from "@/lib/mekong/continents";
 import { useCoverRotation } from "./use-cover-rotation";
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CloudSun, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getWeather } from "@/lib/mekong/safety.functions";
+import { useLiveWeather, LiveWeatherChip } from "./live-weather-chip";
 import { landmarkForCountry } from "@/lib/mekong/home-landmarks";
 import type { HomePosition } from "@/lib/mekong/home-discovery";
-import { WeatherSymbol } from "./weather-forecast";
 import { countryLandmarksQuery } from "@/lib/mekong/knowledge.queries";
 import { useMekong } from "./context";
 
@@ -30,9 +29,8 @@ export function HomeHero({ country, point, origin, area, city = "", locality = "
   const photo=pool[index]??null;
   const [effects, setEffects] = useState(true);
   useEffect(() => { setEffects(localStorage.getItem("mekong-home-effects") !== "off"); }, []);
-  const get = useServerFn(getWeather);
-  const weather = useQuery({ queryKey: ["regional-weather", point?.latitude.toFixed(2), point?.longitude.toFixed(2)], queryFn: () => { if (!point) throw new Error("Location required"); return get({ data: { ...point, origin, consent: origin === "gps" } }); }, enabled: !!point, staleTime: 600000, refetchInterval: 1800000, refetchIntervalInBackground: false, retry: false });
-  const fresh = weather.data?.view && !weather.data.stale && !weather.data.error ? weather.data.view : null;
+  const live = useLiveWeather(point, origin);
+  const fresh = live.view;
   const state = effects && fresh ? fresh.state : "neutral";
   const daylight = effects && fresh ? fresh.daylight : "neutral";
   return <section className="adaptive-hero" data-weather={state} data-daylight={daylight} aria-label={en ? "Destination landmark" : "Danh thắng điểm đến"}>
@@ -43,10 +41,10 @@ export function HomeHero({ country, point, origin, area, city = "", locality = "
       <p className="adaptive-tagline">{en ? "Discover the culture, people and remarkable places of the Mekong region." : "Khám phá văn hóa, con người và những điểm đến đặc sắc của vùng Mekong."}</p>
       <div className="adaptive-hero-bottom">
         <span className="hero-chip"><MapPin size={14}/><span className="truncate">{area}</span></span>
-        {point && weather.data?.view && <Link to="/weather" search={{ ...point, name: area, ...(country ? { country } : {}) }} className="hero-chip"><WeatherSymbol state={weather.data.view.state} night={weather.data.view.daylight === "night"} size={16}/><span className="truncate">{Math.round(weather.data.view.current.temperature)}°C · {area.split(",")[0]}</span></Link>}
+        <LiveWeatherChip live={live} area={area.split(",")[0] ?? area} en={en}/>
       </div>
     </div>
     {fresh && <Button variant="ghost" size="icon" className="adaptive-effects-toggle" aria-label={en ? "Weather effects" : "Hiệu ứng thời tiết"} title={en ? "Weather effects" : "Hiệu ứng thời tiết"} aria-pressed={effects} onClick={() => { setEffects(!effects); localStorage.setItem("mekong-home-effects", effects ? "off" : "on"); }}><CloudSun/></Button>}
-    <details className="adaptive-photo-credit"><summary>{photo ? (en ? "Photo source ↗" : "Nguồn ảnh ↗") : (en ? "Weather source" : "Nguồn thời tiết")}</summary><div>{(photo?.kind==="external"||photo?.kind==="landmark") && <><a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author} · {photo.kind==="landmark"?photo.label:photo.title.replace("File:", "")}</a><a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license} · {en ? "Resized; display crop" : "Thu nhỏ; cắt theo màn hình"}</a><p>{en ? "Landmark photograph, not current conditions." : "Ảnh danh thắng, không phản ánh điều kiện hiện tại."}</p></>}{photo&&photo.kind!=="external"&&photo.kind!=="landmark"&&<><span>{photo.author||photo.label} · {photo.license}</span>{photo.kind==="place"?<Link to="/places/$id" params={{id:photo.id}}>{en?"View place":"Xem địa điểm"}</Link>:<Link to="/gallery" search={{photo:photo.id}}>{en?"Original Beauty photo":"Ảnh Beauty gốc"}</Link>}<p>{en?"Displayed with author permission; not current conditions.":"Hiển thị theo quyền của tác giả; không phản ánh hiện trạng."}</p></>}{point && <><a href="https://api.met.no/weatherapi/locationforecast/2.0/" target="_blank" rel="noopener noreferrer">MET Norway · CC BY 4.0 · {en ? "Model forecast" : "Dự báo mô hình"}</a><p>{en ? "Source issued" : "Nguồn phát hành"}: {weather.data?.forecast?.source_time ? new Date(weather.data.forecast.source_time).toLocaleString(language) : "—"}</p><p>{en ? "Retrieved" : "Lấy dữ liệu"}: {weather.data?.checked_at ? new Date(weather.data.checked_at).toLocaleString(language) : "—"}</p></>}</div></details>
+    <details className="adaptive-photo-credit"><summary>{photo ? (en ? "Photo source ↗" : "Nguồn ảnh ↗") : (en ? "Weather source" : "Nguồn thời tiết")}</summary><div>{(photo?.kind==="external"||photo?.kind==="landmark") && <><a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author} · {photo.kind==="landmark"?photo.label:photo.title.replace("File:", "")}</a><a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license} · {en ? "Resized; display crop" : "Thu nhỏ; cắt theo màn hình"}</a><p>{en ? "Landmark photograph, not current conditions." : "Ảnh danh thắng, không phản ánh điều kiện hiện tại."}</p></>}{photo&&photo.kind!=="external"&&photo.kind!=="landmark"&&<><span>{photo.author||photo.label} · {photo.license}</span>{photo.kind==="place"?<Link to="/places/$id" params={{id:photo.id}}>{en?"View place":"Xem địa điểm"}</Link>:<Link to="/gallery" search={{photo:photo.id}}>{en?"Original Beauty photo":"Ảnh Beauty gốc"}</Link>}<p>{en?"Displayed with author permission; not current conditions.":"Hiển thị theo quyền của tác giả; không phản ánh hiện trạng."}</p></>}{point && <><a href="https://api.met.no/weatherapi/locationforecast/2.0/" target="_blank" rel="noopener noreferrer">MET Norway · CC BY 4.0 · {en ? "Model forecast" : "Dự báo mô hình"}</a><p>{en ? "Source issued" : "Nguồn phát hành"}: {live.data?.forecast?.source_time ? new Date(live.data.forecast.source_time).toLocaleString(language) : "—"}</p><p>{en ? "Retrieved" : "Lấy dữ liệu"}: {live.data?.checked_at ? new Date(live.data.checked_at).toLocaleString(language) : "—"}</p></>}</div></details>
   </section>;
 }

@@ -34,7 +34,7 @@ export function TravelCareGuide({ country, nationality, start, end }: { country:
           {t === "language" && g.facts.languages.length > 0 && <p>{en ? "Official languages" : "Ngôn ngữ chính thức"}: <strong>{g.facts.languages.join(", ")}</strong> · <Link to="/translate">{en ? "Open Translate" : "Mở Dịch"}</Link></p>}
           {t === "weather" && <p>{en ? `Typical conditions for ${month}:` : `Điều kiện thường gặp tháng ${month}:`} <Link to="/weather">{en ? "Live forecast & official alerts" : "Dự báo & cảnh báo chính thức"}</Link></p>}
           {t === "luggage" && <p className="muted-note">{en ? "No independent sourced luggage rules are available. Check your airline's official baggage page and the destination customs authority before packing." : "Chưa có quy định hành lý có nguồn độc lập. Kiểm tra trang hành lý chính thức của hãng bay và hải quan điểm đến."}</p>}
-          {t === "safety" && <p><Link to="/weather">{en ? "Official safety alerts (GDACS, FCDO)" : "Cảnh báo an toàn chính thức (GDACS, FCDO)"}</Link></p>}
+          {t === "safety" && <p>{en ? "Official safety alerts (GDACS, FCDO) arrive in your notifications." : "Cảnh báo an toàn chính thức (GDACS, FCDO) được gửi vào mục thông báo."}</p>}
           {links.map(l => <p key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer">✓ {l.name} <ExternalLink size={12} className="inline" /></a></p>)}
           {blocks.map(b => <div key={b.heading}><p className="care-text">{b.text}</p><Source b={b} /></div>)}
           {!blocks.length && !links.length && !["luggage", "weather", "safety", "currency", "language"].includes(t) && <p className="muted-note">{en ? "Unavailable for this destination." : "Chưa có cho điểm đến này."}</p>}

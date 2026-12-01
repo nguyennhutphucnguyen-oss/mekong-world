@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Heart, MapPin, Navigation } from "lucide-react";
+import { ArrowRight, Heart, MapPin, Navigation , BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getNearbyBusinesses } from "@/lib/mekong/nearby-businesses.functions";
@@ -48,7 +48,7 @@ function NearbyCard({ place, approximate }: { place: Card; approximate: boolean 
   return <article className="home-nearby-card">
     <Link to="/places/$id" params={{ id: place.id }} className="home-nearby-photo">{place.cover_url ? <img src={place.cover_url} alt={name} loading="lazy" decoding="async" /> : <span className="grid h-full place-items-center text-sm text-muted-foreground">{en ? "No photo yet" : "Chưa có ảnh"}</span>}</Link>
     {user && <button type="button" className="home-nearby-heart" aria-pressed={saved} aria-label={saved ? (en ? "Remove from favorites" : "Bỏ yêu thích") : en ? "Add to favorites" : "Thêm yêu thích"} disabled={m.isPending} onClick={() => m.mutate()}><Heart size={18} fill={saved ? "currentColor" : "none"} /></button>}
-    <div className="home-nearby-body"><h3><MapPin size={15} className="shrink-0 text-primary" /><span className="truncate">{name}</span></h3>
+    <div className="home-nearby-body"><h3><MapPin size={15} className="shrink-0 text-primary" /><span className="truncate">{name}</span>{place.verified_business && <span className="identity-inline" title={language === "en" ? "Verified business" : "Doanh nghiệp đã xác minh"} aria-label={language === "en" ? "Verified business" : "Doanh nghiệp đã xác minh"}><BadgeCheck size={15}/></span>}</h3>
       <p>{[place.city, category, `${approximate ? "~" : ""}${km} km`].filter(Boolean).join(" · ")}</p></div>
     <Link to="/places/$id" params={{ id: place.id }} className="home-nearby-go" aria-label={en ? `Open ${name}` : `Mở ${name}`}><ArrowRight size={16} /></Link>
   </article>;

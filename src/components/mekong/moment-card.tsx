@@ -1,3 +1,4 @@
+import { useIdentity, IdentityCorner, IdentityInline, UserIdentityInline } from "./identity-badge";
 import { siteOrigin } from "@/lib/mekong/site-url";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { trustedMetrics } from "@/lib/mekong/fraud";
@@ -161,6 +162,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         });
     } catch {}
   }
+  const authorIdentity = useIdentity(moment.user_id);
   return (
     <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}`}>
       {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
@@ -170,9 +172,10 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             name={moment.profiles?.username}
             url={avatarOf(moment.user_id, moment.profiles?.avatar_path)}
             frame={frameOf(moment.user_id)}
+            badge={<IdentityCorner identity={authorIdentity}/>}
           />
           <div className="min-w-0">
-            <strong>{moment.profiles?.username ?? "Explorer"}</strong>
+            <strong>{moment.profiles?.username ?? "Explorer"}<IdentityInline identity={authorIdentity}/></strong>
             {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
             <small><time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
           </div>
@@ -275,7 +278,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
                     <strong className="comment-author">
                       <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} />
-                      {c.profiles?.username}</AuthorLink>
+                      {c.profiles?.username}<UserIdentityInline userId={c.user_id}/></AuthorLink>
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>
                     <TranslatedContent kind="comment" id={c.id} original={c.body}/>
