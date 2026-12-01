@@ -41,3 +41,64 @@ export function languageHeading(section: string, heading: string) {
 export function photographicFile(file: string) {
   return !/(?:^|[ _-])(satellite|map|locator|flag|logo|painting|drawing|coat.of.arms)(?:[ _.-]|$)/i.test(file);
 }
+
+/** One shared revision for every stored guide component; bump when any validation rule changes. */
+export const KNOWLEDGE_REVISION = "v7";
+const PEOPLE_EXCLUDED = /^(talk|languages?|language and dialects|phrasebook)$/i;
+type GuideLike = {
+  version: string; sections: Record<string, { heading: string; text: string }[]>;
+  heritage: { id: string }[]; attractions: { id: string; kind: string }[];
+  photos: { url: string; entity_id?: string | undefined }[]; cities: { id: string }[]; festivals: { id: string }[]; dishes: { id: string }[];
+  cover?: { url: string } | null;
+};
+/** Applies the current rules to any stored guide, whatever revision wrote it, so legacy records never bypass validation.
+ * Nothing valid is deleted: invalid associations are withheld from the returned copy only. */
+export function revalidateGuide<T extends GuideLike>(g: T): T & { stale: boolean } {
+  const heritageIds = new Set(g.heritage.map(h => h.id.replace(/^wd:/, "")));
+  const fileOf = (url: string) => decodeURIComponent(url.split("/").pop() ?? "").replace(/^\d+px-/, "");
+  const photos = [...new Map(g.photos.filter(p => photographicFile(fileOf(p.url))).map(p => [p.url, p])).values()];
+  const sections = { ...g.sections, people: (g.sections["people"] ?? []).filter(b => !PEOPLE_EXCLUDED.test(b.heading.trim())) };
+  return {
+    ...g, sections, photos,
+    heritage: canonicalEntities(g.heritage),
+    attractions: canonicalEntities(g.attractions.filter(a => a.kind !== "heritage" && !heritageIds.has(a.id))),
+    cities: canonicalEntities(g.cities), festivals: canonicalEntities(g.festivals), dishes: canonicalEntities(g.dishes),
+    cover: g.cover && photographicFile(fileOf(g.cover.url)) ? g.cover : null,
+    stale: g.version !== KNOWLEDGE_REVISION,
+  } as T & { stale: boolean };
+}
+/** Preferred-rank P37 claims are the national languages when any exist; everything else is regional/recognised. */
+export function splitLanguageClaims<C extends { rank?: string; qualifiers?: Record<string, unknown[]> }>(claims: C[]) {
+  const preferred = claims.some(c => c.rank === "preferred");
+  const official = claims.filter(c => preferred ? c.rank === "preferred" : languageScope(c) === "official");
+  return { official, regional: claims.filter(c => !official.includes(c)) };
+}
+export type EventStatus = "upcoming" | "ongoing" | "past" | "cancelled" | "postponed" | "annual" | "undated";
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** Status from source-stated dates only; recurring "D Month" occurrences resolve to the next date. */
+export function eventStatus(e: { start: string | null; end: string | null; recurring: string | null; source_status: "cancelled" | "postponed" | null }, now = new Date()): { status: EventStatus; next: string | null } {
+  if (e.source_status) return { status: e.source_status, next: null };
+  const day = now.toISOString().slice(0, 10);
+  if (e.start) {
+    const start = e.start.slice(0, 10), end = (e.end ?? e.start).slice(0, 10);
+    return { status: day < start ? "upcoming" : day <= end ? "ongoing" : "past", next: day < start ? start : null };
+  }
+  const m = e.recurring ? /^(\d{1,2}) ([a-z]+)$/i.exec(e.recurring.trim()) ?? /^([a-z]+) (\d{1,2})$/i.exec(e.recurring.trim()) : null;
+  if (m) {
+    const [d, mon] = /^\d/.test(m[1] ?? "") ? [Number(m[1]), m[2]] : [Number(m[2]), m[1]];
+    const month = MONTHS.indexOf((mon ?? "").toLowerCase());
+    if (month >= 0 && d >= 1 && d <= 31) {
+      let year = now.getUTCFullYear(), date = new Date(Date.UTC(year, month, d)).toISOString().slice(0, 10);
+      if (date === day) return { status: "ongoing", next: date };
+      if (date < day) date = new Date(Date.UTC(++year, month, d)).toISOString().slice(0, 10);
+      return { status: "upcoming", next: date };
+    }
+  }
+  return { status: e.recurring ? "annual" : "undated", next: null };
+}
+/** One cover per country: the most widely documented landmark with a landscape hero-quality photo, then national imagery. */
+export function selectCover<P extends { entity_id?: string | undefined; width?: number | undefined; height?: number | undefined; url: string }>(photos: P[], landmarks: { id: string; weight: number }[], countryId: string | null): P | null {
+  const hero = (p: P) => (p.width ?? 0) >= 1000 && (p.width ?? 0) > (p.height ?? 0);
+  for (const l of [...landmarks].sort((a, b) => b.weight - a.weight)) { const p = photos.find(x => x.entity_id === l.id && hero(x)); if (p) return p; }
+  return photos.find(p => p.entity_id === countryId && hero(p)) ?? null;
+}

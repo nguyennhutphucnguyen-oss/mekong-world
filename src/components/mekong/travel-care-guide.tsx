@@ -12,10 +12,10 @@ function Source({ b }: { b: TextBlock }) { return <small className="care-source"
 
 /** Travel Care personalised by nationality, destination and dates. Community guides are labelled; official links are marked separately. */
 export function TravelCareGuide({ country, nationality, start, end }: { country: string; nationality: string | null; start: string; end: string }) {
-  const { language } = useMekong(), en = language === "en";
-  const q = useQuery(countryGuideQuery(country)), g = q.data?.guide;
+  const { language, preferredLanguage } = useMekong(), en = language === "en";
+  const q = useQuery(countryGuideQuery(country, preferredLanguage, "care")), g = q.data?.guide;
   const care = g?.sections["care"] ?? [];
-  const pick = (heads: string[]) => heads.flatMap(h => care.filter(b => b.heading === h)).slice(0, 2);
+  const pick = (heads: string[]) => heads.flatMap(h => care.filter(b => (b.original_heading ?? b.heading) === h)).slice(0, 2);
   const official: Partial<Record<CareTopic, Official[]>> = {
     visa: [...(DESTINATION_ENTRY[country] ? [DESTINATION_ENTRY[country]] : []), ...(nationality === "GB" ? [{ name: "GOV.UK entry requirements", url: fcdoEntryUrl(countryName(country, "en")) }] : []), ...(nationality && nationality !== "GB" && NATIONAL_ADVICE[nationality] ? [NATIONAL_ADVICE[nationality]] : [])],
     safety: nationality && NATIONAL_ADVICE[nationality] ? [NATIONAL_ADVICE[nationality]] : [],

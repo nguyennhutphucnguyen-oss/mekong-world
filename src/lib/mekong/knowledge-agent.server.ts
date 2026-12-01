@@ -6,10 +6,32 @@ const imageResult = z.object({ id: z.string(), title: z.string(), url: z.string(
 const responseSchema = z.object({ results: imageResult.array() });
 const UA = "MEKONG-WORLD/1.0 (nguyennhutphucnguyen@gmail.com)";
 
+const familyOf = (host: string) => host.endsWith("wikipedia.org") ? "wikipedia" : host.endsWith("wikivoyage.org") ? "wikivoyage" : host;
+const backoffMemo = new Map<string, number>();
+/** Durable provider backoff shared by every worker: honours Retry-After, otherwise doubles up to one hour. */
+export async function recordProviderBackoff(host: string, retryAfter: string | null) {
+  const {supabaseAdmin: db} = await import("@/integrations/supabase/client.server");
+  const family = familyOf(host), key = `knowledge:backoff:${family}`;
+  const prev = await db.from("location_lookup_cache").select("payload").eq("cache_key", key).maybeSingle();
+  const lastSeconds = Number((prev.data?.payload as {seconds?: number} | null)?.seconds ?? 30);
+  const stated = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
+  const seconds = Math.min(3600, Math.max(30, stated ?? lastSeconds * 2));
+  const until = Date.now() + seconds * 1000; backoffMemo.set(family, until);
+  await db.from("location_lookup_cache").upsert({cache_key: key, payload: {seconds, until: new Date(until).toISOString()} as never, expires_at: new Date(until).toISOString()});
+}
+export async function providerBackoffUntil(host: string) {
+  const family = familyOf(host), memo = backoffMemo.get(family) ?? 0;
+  if (memo > Date.now()) return memo;
+  const {supabaseAdmin: db} = await import("@/integrations/supabase/client.server");
+  const row = await db.from("location_lookup_cache").select("expires_at").eq("cache_key", `knowledge:backoff:${family}`).maybeSingle();
+  const until = row.data ? Date.parse(row.data.expires_at) : 0; backoffMemo.set(family, until);
+  return until > Date.now() ? until : 0;
+}
 /** Shared Wikimedia family admission; a denied slot never becomes an unbounded retry. */
 export async function admitKnowledgeProvider(host: string) {
+  if (await providerBackoffUntil(host)) throw new Error(`Knowledge provider backing off: ${familyOf(host)}`);
   const {supabaseAdmin: db} = await import("@/integrations/supabase/client.server");
-  const family = host.endsWith("wikipedia.org") ? "wikipedia" : host.endsWith("wikivoyage.org") ? "wikivoyage" : host;
+  const family = familyOf(host);
   const args = {_key:`knowledge:provider:${family}`, _token:crypto.randomUUID(), _seconds:2};
   let lease = await db.rpc("claim_knowledge_work",args);
   if (!lease.error && lease.data !== true) { await new Promise(resolve => setTimeout(resolve,2100)); lease = await db.rpc("claim_knowledge_work",args); }

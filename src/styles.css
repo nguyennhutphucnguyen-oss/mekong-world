@@ -2959,3 +2959,11 @@ select {
 .country-entity img { width: 100%; height: 12rem; object-fit: contain; background: var(--muted); border-radius: .5rem; }
 .country-entity h3 { font-weight: 600; margin-top: .5rem; overflow-wrap: anywhere; }
 .country-entity figcaption { font-size: .7rem; color: var(--muted-foreground); margin-top: .25rem; }
+.country-guide-cover { margin: 0; }
+.country-guide-cover img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; }
+.country-guide-cover figcaption { font-size: .68rem; color: var(--muted-foreground); margin-top: .25rem; }
+.country-identity { font-size: .875rem; line-height: 1.5; }
+.country-identity strong { display: block; margin-bottom: .15rem; }
+.country-event-meta { font-size: .75rem; color: var(--muted-foreground); margin-top: .2rem; }
+.country-event-meta [data-status="ongoing"], .country-event-meta [data-status="upcoming"] { color: var(--primary); font-weight: 600; }
+.country-event-meta [data-status="cancelled"], .country-event-meta [data-status="postponed"] { color: var(--destructive); font-weight: 600; }

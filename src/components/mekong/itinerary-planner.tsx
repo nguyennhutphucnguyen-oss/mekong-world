@@ -16,8 +16,8 @@ const toActivity = (r: ReferencePlace, date: string, currency: string): JourneyA
 
 /** Day-by-day plan built from sourced reference places; the traveller edits everything and enters their own costs. */
 export function ItineraryPlanner({ form, setForm }: { form: Journey; setForm: Dispatch<SetStateAction<Journey>> }) {
-  const { language } = useMekong(), en = language === "en";
-  const guide = useQuery({ ...countryGuideQuery(form.destination_country ?? ""), enabled: !!form.destination_country });
+  const { language, preferredLanguage } = useMekong(), en = language === "en";
+  const guide = useQuery({ ...countryGuideQuery(form.destination_country ?? "", preferredLanguage), enabled: !!form.destination_country });
   const pool = guide.data?.guide?.attractions ?? [];
   const days = form.end_date >= form.start_date ? tripDates(form.start_date, form.end_date) : [];
   const [custom, setCustom] = useState("");

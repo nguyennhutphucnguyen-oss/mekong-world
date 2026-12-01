@@ -43,6 +43,8 @@
 - Hourly authenticated country enrichment resumes missing ISO entries without bulk translation, and refresh receipts retain coverage/errors so scheduled execution can be verified independently.
 
 - Knowledge Agent tools reuse the service-only cache and translation engine: physical-type classification, qualifier-aware languages, exact entity/file image verification, and SVG selectors; free Openverse search is capped at one request per ten minutes and unverified search/social images never render.
-- Country refresh acquires an atomic service-only lease in the existing cache, skips completed unexpired country work, and never invokes AI; source failures preserve previous content and retry on later scheduled runs.
+- Country refresh acquires an atomic service-only lease, never invokes AI, and preserves previous content on source failures.
 
-- New guide AI translation runs only from an explicit signed-in section action, with shared five-minute admission and a fingerprinted public-source cache; native data and cache reads remain available to guests without background inference.
+- Guide translation is automatic for guests and members: native-language articles first, then AI section overlays keyed by a SHA-256 of revision+section text (the shared cache rejects other keys), with 15 s global admission and a daily ceiling (`GUIDE_TRANSLATIONS_PER_DAY`); overlays never store facts/images, so base-guide updates cannot leave stale localized copies.
+- `KNOWLEDGE_REVISION` in knowledge-quality.ts is the single guide revision; every cached guide (any older version) passes `revalidateGuide` on read and is treated as stale until rebuilt, so legacy content cannot bypass current rules. Bump it whenever a validation rule changes.
+- Knowledge sync runs every 10 minutes (2 countries/run): missing → legacy/expired, per-country exponential retry, durable 429 backoff per provider family, and per-run receipts (`knowledge:refresh:run:*`). Candidate, Commons and extract steps are cached separately so a cut-off run resumes. Managed schedules only reach the published app.

@@ -5,8 +5,8 @@ export type GuideSection = typeof GUIDE_SECTIONS[number];
 export const CARE_TOPICS = ["visa", "transport", "weather", "accommodation", "currency", "language", "customs", "internet", "safety", "luggage"] as const;
 export type CareTopic = typeof CARE_TOPICS[number];
 export const sourceSchema = z.object({ name: z.string(), url: z.string(), license: z.string() });
-export const textBlockSchema = z.object({ heading: z.string(), text: z.string(), source: sourceSchema });
-export const photoSchema = z.object({ url: z.string(), label: z.string(), author: z.string(), license: z.string(), licenseUrl: z.string(), source: z.string(), entity_id: z.string().optional(), role: z.enum(["hero", "documentary"]).optional() });
+export const textBlockSchema = z.object({ heading: z.string(), text: z.string(), source: sourceSchema, original_heading: z.string().optional() });
+export const photoSchema = z.object({ url: z.string(), label: z.string(), author: z.string(), license: z.string(), licenseUrl: z.string(), source: z.string(), entity_id: z.string().optional(), role: z.enum(["hero", "documentary", "cover"]).optional(), width: z.number().optional(), height: z.number().optional() });
 export const referencePlaceSchema = z.object({
   id: z.string().regex(/^(Q\d+|osm:[nwr]\d+)$/), name: z.string(), kind: z.enum(["restaurant", "cafe", "hotel", "attraction", "heritage", "nature", "museum"]),
   latitude: z.number(), longitude: z.number(), distance_km: z.number().nullable(), image: z.string().nullable(), source_url: z.string(),
@@ -14,13 +14,15 @@ export const referencePlaceSchema = z.object({
 export type ReferencePlace = z.infer<typeof referencePlaceSchema>;
 export const countryGuideSchema = z.object({
   country: z.string(), checked_at: z.string(), version: z.string().default("legacy"), language: z.string().default("en"), translation_status: z.enum(["original", "localized", "ai", "unavailable"]).default("original"),
-  facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), regional_languages: z.array(z.string()).default([]), language_scope_verified: z.boolean().default(false), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
+  facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), regional_languages: z.array(z.string()).default([]), language_scope_verified: z.boolean().default(false), ethnic_groups: z.array(z.string()).default([]), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
   sections: z.record(z.string(), z.array(textBlockSchema)),
   heritage: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), unesco_url: z.string().optional() })),
   attractions: z.array(referencePlaceSchema), photos: z.array(photoSchema), unavailable: z.array(z.string()),
   // Wikidata (CC0) entities; each links to its source item. Defaults keep older cached guides valid.
   cities: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), latitude: z.number(), longitude: z.number(), population: z.number().nullable() })).default([]),
-  festivals: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })).default([]),
+  // Events keep only source-stated dates/locations; status is derived at read time, never guessed.
+  festivals: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), description: z.string().nullable().default(null), start: z.string().nullable().default(null), end: z.string().nullable().default(null), recurring: z.string().nullable().default(null), location: z.string().nullable().default(null), source_status: z.enum(["cancelled", "postponed"]).nullable().default(null) })).default([]),
+  cover: photoSchema.nullable().default(null),
   dishes: z.array(z.object({ id: z.string(), name: z.string(), url: z.string() })).default([]),
 });
 export type CountryGuide = z.infer<typeof countryGuideSchema>;
@@ -44,7 +46,7 @@ export const SECTION_SOURCES: Record<Exclude<GuideSection, "community">, { voyag
   overview: { voyage: ["__lead", "Understand"], wiki: [] },
   scenery: { voyage: ["Regions", "Other destinations", "Terrain"], wiki: ["Geography"] },
   heritage: { voyage: ["History"], wiki: ["History"] },
-  people: { voyage: ["People", "Society"], wiki: ["Demographics", "Ethnic groups", "People", "Society", "Population"] },
+  people: { voyage: ["People", "Society", "Way of life"], wiki: ["Society", "Way of life", "Ethnic groups", "People", "Family", "Religion", "Demographics"] },
   culture: { voyage: ["Respect"], wiki: ["Culture", "Art and architecture", "Arts"] },
   cuisine: { voyage: ["Eat", "Drink"], wiki: ["Cuisine"] },
   festivals: { voyage: ["Holidays", "Events", "Festivals"], wiki: ["Holidays", "Festivals", "Public holidays"] },

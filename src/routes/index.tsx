@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 function Home() {
-  const { language, user } = useMekong(), en = language === "en";
+  const { language, user, preferredLanguage } = useMekong(), en = language === "en";
   const selection = Route.useSearch(), navigate = useNavigate(), gps = useDiscoveryLocation();
   const { data: base } = useSuspenseQuery(globalExploreQuery({}));
   const { data: safety } = useSuspenseQuery(publicSafetyQuery);
@@ -59,7 +59,7 @@ function Home() {
   const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
   const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, language));
   // Country-only destinations have no point: fall back to the sourced country guide's attractions.
-  const countryRefs = useQuery({ ...countryGuideQuery(country ?? "VN"), enabled: isDestination && !activePoint && !!country });
+  const countryRefs = useQuery({ ...countryGuideQuery(country ?? "VN", preferredLanguage), enabled: isDestination && !activePoint && !!country });
   const refs = activePoint ? nearbyRefs : { data: { rows: countryRefs.data?.guide?.attractions ?? [] }, isError: countryRefs.isError, isFetching: countryRefs.isFetching };
   const slugOf = (id: string | null) => (results.data?.categories ?? base.categories).find(c => c.id === id)?.slug;
   const countrySuggestions = search.trim().length >= 2 ? searchCountries(search, language).slice(0, 5) : [];
