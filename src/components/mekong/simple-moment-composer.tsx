@@ -21,6 +21,7 @@ import { locationPromptNeeded, simpleMomentSchema, type SimpleMomentInput } from
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
 import { useMekong } from "./context";
+import { PiSignInButton } from "./pi-signin";
 import { MomentCamera } from "./moment-camera";
 import { MomentMedia } from "./media";
 import { QuickRating } from "./quick-rating";
@@ -30,7 +31,7 @@ export function SimpleMomentComposer({ edit, photoOnly = false, repost }: { edit
   const { user, ready, language, t } = useMekong(), get = useServerFn(getEditableSimpleMoment);
   const q = useQuery({ queryKey: ["private", "simple-moment", user?.id, edit], queryFn: () => get({ data: edit ?? "" }), enabled: !!user && !!edit });
   if (!ready || (edit && user && q.isPending)) return <p className="page-width py-12">{t.loading}</p>;
-  if (!user) return <div className="page-width simple-create-page"><Camera className="text-primary" size={32}/><h1>{language === "en" ? "Share a moment" : "Chia sẻ khoảnh khắc"}</h1><Button asChild className="mt-6"><Link to="/auth">{t.signIn}</Link></Button><CommunityLinks/></div>;
+  if (!user) return <div className="page-width simple-create-page"><Camera className="text-primary" size={32}/><h1>{language === "en" ? "Share a moment" : "Chia sẻ khoảnh khắc"}</h1><div className="mt-6"><PiSignInButton/></div><CommunityLinks/></div>;
   if (q.isError) return <p className="page-width py-12" role="alert">{q.error.message}</p>;
   return <MomentForm key={edit ?? repost ?? "new"} initial={q.data} photoOnly={photoOnly} repost={repost}/>;
 }

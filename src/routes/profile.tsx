@@ -1,3 +1,4 @@
+import { PiSignInButton } from "@/components/mekong/pi-signin";
 import { ReuseSettings } from "@/components/mekong/reuse-settings";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -116,9 +117,7 @@ function Profile() {
           <BookOpen size={40} className="mx-auto text-primary mb-5" />
           <h1>{t.profileTitle}</h1>
           <p>{t.passportCopy}</p>
-          <Button asChild className="w-full">
-            <Link to="/auth">{t.signIn}</Link>
-          </Button>
+          <PiSignInButton/>
         </div>
       </div>
     );

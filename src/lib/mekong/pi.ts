@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const PI_SDK_URL = "https://sdk.minepi.com/pi-sdk.js";
 export const PI_IDENTITY_URL = "https://api.minepi.com/v2/me";
-export const PI_SCOPES = ["username"] as const;
-export const PI_SDK_OPTIONS = { version: "2.0", sandbox: true } as const;
+export const PI_SCOPES = ["username", "payments"] as const;
+export const PI_SDK_OPTIONS = { version: "2.0" } as const;
 export const PI_PAYMENTS_ENABLED = false;
 export const piSettingsSchema = z.object({
   development_origin: z.string().url().max(300).refine(v => {

@@ -4,6 +4,26 @@ import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { piOriginAllowed, piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
 
+export const signInWithPi = createServerFn({ method: "POST" })
+  .inputValidator(i => z.object({ access_token: piTokenSchema }).strict().parse(i))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "no-store");
+    const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key) throw new Error("Pi sign-in is unavailable. Please retry.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { publicDatabase } = await import("./public-db.server");
+    const { createPiSignInSession } = await import("./pi-signin.server");
+    return createPiSignInSession(data.access_token, supabaseAdmin, publicDatabase(url, key));
+  });
+
+export const reportIncompletePiPayment = createServerFn({ method: "POST" })
+  .inputValidator(i => z.object({ identifier: z.string().min(1).max(200) }).strict().parse(i))
+  .handler(({ data }) => {
+    // A callback is not verified payment evidence. Never log credentials or the whole payment.
+    console.info("Unverified incomplete Pi payment callback; settlement disabled", { identifier: data.identifier });
+    return { payments_enabled: false };
+  });
+
 export const getPiSetup = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Pi setup unavailable.");

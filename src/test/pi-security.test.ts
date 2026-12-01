@@ -6,8 +6,8 @@ import { referencePi } from "@/lib/mekong/rewards";
 const now = Date.parse("2026-11-30T07:00:00Z");
 const identity = { uid: "api-verified-test-uid", username: "test-pioneer", credentials: { scopes: ["username"], valid_until: { timestamp: (now + 3600000) / 1000, iso8601: "2026-11-30T08:00:00Z" } } };
 describe("Pi identity and Testnet boundaries", () => {
-  it("initializes official SDK v2 in sandbox only", () => expect(PI_SDK_OPTIONS).toEqual({ version: "2.0", sandbox: true }));
-  it("never requests payment or wallet permissions during authentication", () => expect(PI_SCOPES).toEqual(["username"]));
+  it("keeps SDK v2 sandbox selection runtime-only", () => expect(PI_SDK_OPTIONS).toEqual({ version: "2.0" }));
+  it("requests the specified Pi identity and payment scopes without enabling payments", () => expect(PI_SCOPES).toEqual(["username", "payments"]));
   it("keeps every payment entry point disabled", () => { expect(PI_PAYMENTS_ENABLED).toBe(false); expect(() => assertPiPaymentDisabled()).toThrow("disabled"); });
   it("preserves 5000 Points = 1 Pi as a reference only", () => expect(referencePi(5000, 5000)).toBe(1));
   it("rejects expired Pi tokens", () => expect(() => validatedPiIdentity(identity, Date.parse("2026-11-30T09:00:00Z"))).toThrow());

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useMekong } from "./context";
+import { PiSignInButton } from "./pi-signin";
 import { MomentMedia } from "./media";
 import { FlowMusic,NO_MUSIC,type MusicSelection } from "./flow-music";
 import { flowPostSchema,FLOW_INTERESTS,musicSelectionSchema } from "@/lib/mekong/flow";
@@ -20,7 +21,7 @@ import { SimpleMomentComposer } from "./simple-moment-composer";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 export function FlowComposer({edit}:{edit?:string|undefined}){
  const {user,ready,t}=useMekong(),get=useServerFn(getEditableFlow);const q=useQuery({queryKey:["private","flow-edit",user?.id,edit],enabled:!!user&&!!edit,queryFn:()=>get({data:edit??""})});
- if(!ready||(edit&&user&&q.isPending))return <p className="page-width py-10">Loading…</p>;if(!user)return <div className="page-width py-12"><h1>Mekong Flow</h1><Button asChild className="mt-5"><Link to="/auth">{t.signIn}</Link></Button></div>;if(q.isError)return <p role="alert">Your post could not be loaded.</p>;
+ if(!ready||(edit&&user&&q.isPending))return <p className="page-width py-10">Loading…</p>;if(!user)return <div className="page-width py-12"><h1>Mekong Flow</h1><div className="mt-5"><PiSignInButton/></div></div>;if(q.isError)return <p role="alert">Your post could not be loaded.</p>;
  return q.data?.is_simple_moment ? <SimpleMomentComposer edit={edit}/> : <FlowForm key={edit??"new"} initial={q.data}/>;
 }
 function FlowForm({initial}:{initial:Awaited<ReturnType<typeof getEditableFlow>>|undefined}){

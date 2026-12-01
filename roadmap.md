@@ -221,3 +221,9 @@ Progressive modules outside this MVP are listed in IMPLEMENTATION.md.
 - [ ] Automatic hourly delivery remains unverified: no scheduled refresh receipt observed; managed schedule is configured.
 - [x] Live continent/browser evidence, coverage/timing/error report.
 - [ ] Full 249-country enrichment, all-language translation quality and 99% independent factual accuracy remain unverified; provider coverage and independent review required.
+
+## Feature-freeze Pi sign-in
+- [x] Runtime sandbox detection and official token-verified member sessions using existing profiles/links.
+- [x] Pi-primary prompts, first-load Pi Browser/Sandbox authentication, discreet founder email entry, remove developer Settings screen.
+- [x] Embedding headers, 29 focused tests, live invalid-token rejection and isolated real-session/Profile/sign-out checks; no publication.
+- [ ] Genuine Pi Browser/Sandbox approval and Mainnet listing acceptance: requires a real Pi authorization and portal validation; mocked-provider tests do not prove these external checks.

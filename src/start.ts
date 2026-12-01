@@ -3,6 +3,15 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
+// Preserve all existing external services; embedding is limited to Pi and this app.
+const piEmbeddingMiddleware = createMiddleware().server(async ({ next }) => {
+  const result = await next();
+  const headers = new Headers(result.response.headers);
+  headers.delete("X-Frame-Options");
+  headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com; connect-src 'self' https: wss: https://api.minepi.com https://socialchain.app https://sdk.minepi.com");
+  return { ...result, response: new Response(result.response.body, { status: result.response.status, statusText: result.response.statusText, headers }) };
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
     return await next();
@@ -33,5 +42,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, piEmbeddingMiddleware, csrfMiddleware],
 }));

@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   Waves,
 } from "lucide-react";
+import { PiMark, PiSignInButton } from "./pi-signin";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "./context";
 import { LanguagePicker } from "./language-picker";
@@ -29,6 +30,7 @@ export function Header() {
   const active = (to: typeof HOME_TABS[number]) => path === to || (to !== "/" && path.startsWith(`${to}/`));
   return (
     <>
+      <div className="hidden"><PiSignInButton automatic/></div>
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand">
@@ -54,8 +56,8 @@ export function Header() {
             <div className="header-language"><Globe size={16}/><LanguagePicker value={preferredLanguage} onChange={setPreferredLanguage} label={t.language}/></div>
             <Button asChild className="signin-button" size="sm">
               <Link to={user ? "/profile" : "/auth"}>
-                <UserRound />
-                {user ? t.profile : t.signIn}
+                {user ? <UserRound /> : <PiMark/>}
+                {user ? t.profile : preferredLanguage === "vi" ? "Đăng nhập bằng Pi" : "Sign in with Pi"}
               </Link>
             </Button>
           </div>

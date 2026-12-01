@@ -13,6 +13,7 @@ import { feedbackSchema, type FeedbackInput } from "@/lib/mekong/feedback-valida
 import { normalizedPlaceText } from "@/lib/mekong/place-validation";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { useMekong } from "./context";
+import { PiSignInButton } from "./pi-signin";
 import { MomentMedia } from "./media";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 type Editable = Awaited<ReturnType<typeof getEditableFeedback>>;
@@ -21,7 +22,7 @@ export function FeedbackComposer({ edit, place, name }: { edit?: string | undefi
   const get = useServerFn(getEditableFeedback);
   const query = useQuery({ queryKey: ["private", "edit-feedback", user?.id, edit], queryFn: () => get({ data: edit ?? "" }), enabled: !!edit && !!user });
   if (!ready || (edit && user && query.isPending)) return <div className="page-width py-16">{t.loading}</div>;
-  if (!user) return <div className="page-width"><div className="auth-layout"><Camera className="mx-auto text-primary mb-5" /><h1>{t.review}</h1><p>{t.authNeeded}</p><Button asChild><Link to="/auth">{t.signIn}</Link></Button></div></div>;
+  if (!user) return <div className="page-width"><div className="auth-layout"><Camera className="mx-auto text-primary mb-5" /><h1>{t.review}</h1><p>{t.authNeeded}</p><PiSignInButton/></div></div>;
   if (query.isError) return <div className="page-width py-16" role="alert">{query.error.message}</div>;
   return <FeedbackForm key={`${user.id}:${edit ?? place ?? "new"}`} initial={query.data} place={place} name={name} />;
 }

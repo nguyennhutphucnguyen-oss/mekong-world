@@ -1,169 +1,47 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { Flower2 } from "lucide-react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMekong } from "@/components/mekong/context";
+import { PiSignInButton } from "@/components/mekong/pi-signin";
 import { pageHead } from "@/lib/mekong/content";
-import { PiSecurityPanel } from "@/components/mekong/pi-security";
-import { piSetupQuery } from "@/lib/mekong/pi.queries";
 export const Route = createFileRoute("/auth")({
-  head: () =>
-    pageHead(
-      "Join the community",
-      "Sign in securely to save places and share authentic Mekong Delta moments.",
-    ),
+  head: () => pageHead("Sign in with Pi", "Sign in to MEKONG WORLD with your verified Pi identity. No email account required for members."),
   component: Auth,
-  loader: ({ context }) => context.queryClient.ensureQueryData(piSetupQuery),
 });
 function Auth() {
   const { t, language, user } = useMekong();
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const navigate = useNavigate();
+  const en = language === "en";
+  const [admin, setAdmin] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   async function submit(form: FormData) {
-    setMessage("");
-    setBusy(true);
+    setMessage(""); setBusy(true);
     try {
-      const email = z
-        .email()
-        .max(255)
-        .parse(String(form.get("email") ?? "").trim());
-      const data = mode === "signup" ? { username: z.string().trim().min(1).max(60).parse(form.get("username")) } : {};
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth`, shouldCreateUser: mode === "signup", data } });
+      const email = z.email().max(255).parse(String(form.get("email") ?? "").trim()).toLowerCase();
+      // Discreet existing-founder recovery only; never create an email member account.
+      if (email !== "nguyennhutphucnguyen@gmail.com") throw new Error("Use Pi for member sign-in.");
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/auth`, shouldCreateUser: false } });
       if (error) throw error;
-      setMessage(language === "en" ? "Check your email for a secure sign-in link. No password or code is required here." : "Kiểm tra email để mở liên kết đăng nhập an toàn. Không cần nhập mật khẩu hay mã tại đây.");
-    } catch (e) {
-      setMessage(language === "en" ? "Unable to send a sign-in link. Check your email and try again." : "Chưa gửi được liên kết đăng nhập. Hãy kiểm tra email và thử lại.");
-    } finally {
-      setBusy(false);
-    }
+      setMessage(en ? "Check your email for a secure admin sign-in link." : "Kiểm tra email để mở liên kết đăng nhập quản trị.");
+    } catch {
+      setMessage(en ? "Admin sign-in unavailable. Members should sign in with Pi." : "Chưa đăng nhập quản trị được. Thành viên hãy đăng nhập bằng Pi.");
+    } finally { setBusy(false); }
   }
-  async function social(provider: "google" | "lovable") {
-    setBusy(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) throw result.error;
-      if (!result.redirected) await navigate({ to: "/profile" });
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Unable to sign in");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="page-width">
-      <div className="auth-layout">
-        <Flower2 size={39} className="mx-auto text-primary mb-4" />
-        <h1>{mode === "signup" ? t.signup : t.login}</h1>
-        <p>{t.tagline}</p>
-        <div className="my-6 text-left"><PiSecurityPanel/></div>
-        {user ? (
-          <Button asChild className="w-full">
-            <Link to="/profile">{t.profile}</Link>
-          </Button>
-        ) : (
-          <div className="form-panel">
-            {(
-              <div className="auth-social">
-                <Button
-                  variant="outline"
-                  className="google-button"
-                  disabled={busy}
-                  onClick={() => social("google")}
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-                    <path
-                      fill="#4285F4"
-                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 2.6-4.96 6.73-4.96z"
-                    />
-                  </svg>
-                  {language === "en" ? "Continue with Google" : "Tiếp tục với Google"}
-                </Button>
-                <Button variant="outline" disabled={busy} onClick={() => social("lovable")}>
-                  <LovableMark />
-                  {language === "en" ? "Continue with Lovable" : "Tiếp tục với Lovable"}
-                </Button>
-                <span className="muted-note text-center">
-                  {language === "en" ? "or continue with email" : "hoặc sử dụng email"}
-                </span>
-              </div>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit(new FormData(e.currentTarget));
-              }}
-            >
-              {mode === "signup" && (
-                <div className="field">
-                  <label htmlFor="username">{t.username}</label>
-                  <Input
-                    id="username"
-                    name="username"
-                    maxLength={60}
-                    required
-                    autoComplete="nickname"
-                  />
-                </div>
-              )}
-              <div className="field">
-                <label htmlFor="email">{t.email}</label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  maxLength={255}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-              {message && (
-                <p role="status" className="muted-note mb-4">
-                  {message}
-                </p>
-              )}
-              <Button disabled={busy} className="w-full">
-                {busy
-                  ? t.loading
-                  : language === "en" ? "Send secure sign-in link" : "Gửi liên kết đăng nhập an toàn"}
-              </Button>
-            </form>
-            <Button
-              variant="link"
-              className="w-full mt-2"
-              onClick={() => {
-                setMode(mode === "signup" ? "login" : "signup");
-                setMessage("");
-              }}
-            >
-              {mode === "signup" ? t.signIn : t.signup}
-            </Button>
-            <p className="muted-note mt-3">
-              <Link to="/terms">{t.terms}</Link> · <Link to="/privacy">{t.privacy}</Link>
-            </p>
-          </div>
-        )}
-      </div>
+  return <div className="page-width"><div className="auth-layout">
+    <Flower2 size={39} className="mx-auto text-primary mb-4"/>
+    <h1>{en ? "Sign in with Pi" : "Đăng nhập bằng Pi"}</h1><p>{t.tagline}</p>
+    <div className="form-panel mt-6"><PiSignInButton/>
+      {user ? <Button asChild className="w-full mt-4"><Link to="/profile">{t.profile}</Link></Button> : <>
+        <Button variant="link" size="sm" className="mt-6 text-muted-foreground" onClick={() => setAdmin(!admin)}>{en ? "Admin sign-in" : "Đăng nhập quản trị"}</Button>
+        {admin && <form className="mt-3" onSubmit={e => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }}>
+          <div className="field"><label htmlFor="email">{t.email}</label><Input id="email" name="email" type="email" maxLength={255} required autoComplete="email"/></div>
+          <Button variant="outline" className="w-full" disabled={busy}>{busy ? t.loading : en ? "Send admin sign-in link" : "Gửi liên kết quản trị"}</Button>
+          {message && <p role="status" className="text-sm text-muted-foreground mt-3">{message}</p>}
+        </form>}
+      </>}
+      <p className="muted-note mt-4"><Link to="/terms">{t.terms}</Link> · <Link to="/privacy">{t.privacy}</Link></p>
     </div>
-  );
+  </div></div>;
 }
