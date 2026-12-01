@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getPlaceItems, savePlaceItem, deletePlaceItem } from "@/lib/mekong/places.functions";
 import { FIAT_CODES, originalPrice } from "@/lib/mekong/place-validation";
 import { useMekong } from "./context";
-import { PriceConversion } from "./price-conversion";
+import { Money } from "./money";
 type Item = Awaited<ReturnType<typeof getPlaceItems>>[number];
 export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
   const { user, language } = useMekong();
@@ -88,7 +88,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
               {i.kind} · {originalPrice(i.price_amount, i.currency_code, language)} ·{" "}
               {i.active ? (en ? "Visible" : "Hiện") : en ? "Hidden" : "Ẩn"}
             </small>
-            {i.price_amount!==null&&<PriceConversion amount={i.price_amount} currency={i.currency_code}/>}
+            {i.price_amount!==null&&<Money amount={i.price_amount} currency={i.currency_code}/>}
           </div>
           <div className="flex gap-2">
             <Button

@@ -5,6 +5,8 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { words, type Language } from "@/lib/mekong/content";
 import { customerCurrency } from "@/lib/mekong/pricing";
+import { pickDisplayCurrency } from "@/lib/mekong/money";
+import { requestCountry } from "@/lib/mekong/journey-ai.functions";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -22,7 +24,8 @@ const Context = createContext<{
   ready: boolean;
   localCurrency: string;
   setLocalCurrency: (currency: string) => void;
-}>({ language: "en", setLanguage: () => {}, preferredLanguage: "en", setPreferredLanguage: () => {}, autoTranslate: false, setAutoTranslate: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {} });
+  noteGpsCountry: (country: string | null) => void;
+}>({ language: "en", setLanguage: () => {}, preferredLanguage: "en", setPreferredLanguage: () => {}, autoTranslate: false, setAutoTranslate: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {}, noteGpsCountry: () => {} });
 export function MekongProvider({ children }: { children: ReactNode }) {
   const [language, setLang] = useState<Language>("en");
   const [preferredLanguage, setPreferred] = useState<TranslationLanguage>("en");
@@ -44,23 +47,19 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   }
   function setPreferredLanguage(l:TranslationLanguage){setPreferred(l);setLang(l==="vi"?"vi":"en");persistPreferences(l,autoTranslate);}
   function setAutoTranslate(automatic:boolean){setAutomatic(automatic);persistPreferences(preferredLanguage,automatic);}
-  const country = useQuery({
-    queryKey: ["private", "currency-country", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      if (!user) return null;
-      const result = await supabase.from("profiles").select("country").eq("id", user.id).single();
-      return result.error ? null : result.data.country;
-    },
-  });
+  // Display currency: saved choice → consented GPS country (noteGpsCountry) → request-IP country → USD.
+  const ipCountry = useServerFn(requestCountry);
+  const [gpsCurrency, setGpsCurrency] = useState<string | null>(null);
   useEffect(() => {
     const stored = localStorage.getItem("mekong-local-currency");
-    if (stored && FIAT_CODES.includes(stored)) {
-      setCurrency(stored); setCurrencyChosen(true);
-    } else if (!currencyChosen) {
-      setCurrency(customerCurrency(country.data ?? "", navigator.languages) ?? "USD");
-    }
-  }, [country.data, currencyChosen]);
+    if (stored && FIAT_CODES.includes(stored)) { setCurrency(stored); setCurrencyChosen(true); return; }
+    void ipCountry().then(r => { if (!currencyChosen) setCurrency(c => gpsCurrency ?? (c === "USD" ? pickDisplayCurrency({ ipCountry: r.country }) : c)); }).catch(() => {});
+  }, []);
+  function noteGpsCountry(country: string | null) {
+    const v = country ? customerCurrency(country) : null;
+    if (!v || currencyChosen || localStorage.getItem("mekong-local-currency")) return;
+    setGpsCurrency(v); setCurrency(v);
+  }
   function setLocalCurrency(currency: string) {
     if (!FIAT_CODES.includes(currency)) return;
     setCurrency(currency); setCurrencyChosen(true);
@@ -107,7 +106,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
     setPreferredLanguage(l);
   }
   return (
-    <Context.Provider value={{ language, setLanguage, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, t: {...words[language],...navigationWords(preferredLanguage)}, user, ready, localCurrency, setLocalCurrency }}>
+    <Context.Provider value={{ language, setLanguage, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, t: {...words[language],...navigationWords(preferredLanguage)}, user, ready, localCurrency, setLocalCurrency, noteGpsCountry }}>
       {children}
     </Context.Provider>
   );

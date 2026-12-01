@@ -77,3 +77,5 @@ use the editor.
 - Country covers: `country-landmarks.ts` titles → Wikidata P18 → licensed Commons, 30-day shared cache; else `pickCountryCover` (never unlicensed).
 - Alerts and Smart Arrival show only via the header bell (`notifications.tsx`), one banner per important item.
 - Smart Journey origin = `pickOrigin` (GPS country → IP header → saved → VN, no coordinates stored); `planTotals` swaps flights for the chosen transport option.
+- Prices render only via `Money`/`moneyText` (`money.ts`); π hides after 15 min without a fresh shared quote.
+- Flight quotes: reads via RLS, writes only through `request_/reply_/respond_flight_quote` RPCs; Pi payment hook is `PI_PAYMENTS_ENABLED` in `flight-agents-ui.tsx`.

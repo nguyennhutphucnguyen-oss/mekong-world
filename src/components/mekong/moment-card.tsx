@@ -4,7 +4,7 @@ import { MediaControls } from "./media-controls";
 import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
 import { originalPrice } from "@/lib/mekong/place-validation";
-import { PriceConversion } from "./price-conversion";
+import { Money } from "./money";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -222,8 +222,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         {!photoTile&&beautyPhoto&&user?.id===moment.user_id&&<BeautyFlowSettings postId={moment.id}/>}
         
         {provenance && <div className="gallery-credit"><LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
-        {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><strong>{originalPrice(item.amount,item.currency,language)}</strong><PriceConversion amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: {originalPrice(amount,currency,language)}</strong><PriceConversion amount={amount} currency={currency}/></div>)}</div>}
-        {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><strong>{originalPrice(moment.price_vnd,"VND",language)}</strong><PriceConversion amount={moment.price_vnd} currency="VND"/></div>}
+        {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><Money amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: </strong><Money amount={amount} currency={currency}/></div>)}</div>}
+        {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><Money amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
           {moment.metric_eligible && moment.rating && (
             <span>

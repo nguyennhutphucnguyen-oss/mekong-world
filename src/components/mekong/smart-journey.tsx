@@ -18,12 +18,12 @@ import { pickCountryCover } from "./country-guide";
 import { countryGuideQuery, countryLandmarksQuery } from "@/lib/mekong/knowledge.queries";
 import { countryName, searchCountries } from "@/lib/mekong/countries";
 import { AI_INTERESTS, AI_MAX_DAYS, pickOrigin, planTotals, planToJourney, todayIso, tripLength, type AiPlan, type DesignInput, type StoredAiPlan } from "@/lib/mekong/journey-ai";
+import { Money } from "./money";
+import { RouteAgents } from "./flight-agents-ui";
 import { designJourney, requestCountry } from "@/lib/mekong/journey-ai.functions";
 import { findWeatherLocation } from "@/lib/mekong/safety.functions";
 import { useDiscoveryLocation } from "./discovery-location";
 import { saveMyJourney } from "@/lib/mekong/journey.functions";
-import { getExchangeRates } from "@/lib/mekong/pricing.functions";
-import { convertPrice, parseRates } from "@/lib/mekong/pricing";
 
 type L = "vi" | "en";
 const tx = (l: L, en: string, vi: string) => (l === "vi" ? vi : en);
@@ -70,7 +70,7 @@ function Hero({ country, l }: { country: string; l: L }) {
 }
 
 export function SmartJourney({ initialCountry, onSaved }: { initialCountry: string | null; onSaved: () => void }) {
-  const { user, language } = useMekong(); const l: L = language === "vi" ? "vi" : "en";
+  const { user, language, noteGpsCountry } = useMekong(); const l: L = language === "vi" ? "vi" : "en";
   const today = todayIso();
   const addDays = (s: string, n: number) => iso(new Date(parse(s).getTime() + n * 86400000));
   const [destination, setDestination] = useState(initialCountry ?? "");
@@ -92,7 +92,7 @@ export function SmartJourney({ initialCountry, onSaved }: { initialCountry: stri
     if (!wantGps.current || !gps.position) return;
     wantGps.current = false;
     void reverse({ data: { q: `${gps.position.latitude.toFixed(4)}, ${gps.position.longitude.toFixed(4)}`, language: l } })
-      .then(r => { const c = r.rows[0]?.country_code ?? null; if (!manual.current) setOrigin(pickOrigin({ gps: c, ...fallback.current })); })
+      .then(r => { const c = r.rows[0]?.country_code ?? null; noteGpsCountry(c); if (!manual.current) setOrigin(pickOrigin({ gps: c, ...fallback.current })); })
       .catch(() => {}).finally(() => setDetecting(false));
   }, [gps.position]);
   useEffect(() => { if (detecting && !gps.locating && !gps.position && !wantGps.current) setDetecting(false); }, [gps.locating]);
@@ -149,10 +149,7 @@ const TIME: Record<AiPlan["days"][number]["items"][number]["time"], [typeof Sun,
 export function AiPlanResult({ stored, onRedesign, onSaved, onEdit }: { stored: StoredAiPlan; onRedesign?: () => void; onSaved?: () => void; onEdit?: () => void }) {
   const { language } = useMekong(); const l: L = language === "vi" ? "vi" : "en"; const { plan, input } = stored;
   const save = useServerFn(saveMyJourney); const [saving, setSaving] = useState(false);
-  const rates = useQuery({ queryKey: ["exchange-rates", "journey-ai"], queryFn: () => getExchangeRates(), staleTime: 300000 });
-  const nf = new Intl.NumberFormat(l === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: 0 });
-  const money = (n: number) => `${nf.format(n)} ${plan.costs.currency}`;
-  const pi = (n: number) => { const s = rates.data; const v = s ? convertPrice(n, plan.costs.currency, "PI", parseRates(s.fiat), s.pi_usd ?? null) : null; return v === null ? null : `≈ π ${new Intl.NumberFormat(l === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: 2 }).format(v)}`; };
+  const money = (n: number) => <Money amount={n} currency={plan.costs.currency} />;
   const style = STYLES.find(s => s.id === input.style);
   const travel = plan.getting_there, [chosen, setChosen] = useState(travel?.recommended.index ?? 0);
   const totals = planTotals(plan, input.travelers, chosen);
@@ -173,12 +170,13 @@ export function AiPlanResult({ stored, onRedesign, onSaved, onEdit }: { stored: 
           {o.note && <p className="text-sm">{o.note}</p>}
           {best && travel.recommended.reason && <p className="text-sm text-primary">{travel.recommended.reason}</p>}
         </button>; })}
+        <RouteAgents trip={{ origin: input.origin, destination: input.destination, start_date: input.start_date, end_date: input.end_date, travelers: input.travelers, option: travel.options[chosen]?.route ?? "" }} />
         {travel.local_transport && <div className={card}><h3 className="font-bold">{tx(l, "Getting around", "Di chuyển tại điểm đến")}</h3><p className="text-sm">{travel.local_transport}</p></div>}
         <p className="text-xs text-muted-foreground">{tx(l, "Tap an option to use it in the cost total. Check schedules and fares with the operator.", "Chạm một lựa chọn để tính vào tổng chi phí. Kiểm tra lịch và giá vé với hãng vận chuyển.")}</p>
       </TabsContent>}
       <TabsContent value="costs"><div className={card}><table className="w-full text-sm"><tbody>{cats.map(([k, en, vi]) => <tr key={k} className="border-b"><td className="py-2">{k === "flights" && travel ? tx(l, "Getting there", "Đi lại quốc tế") : l === "vi" ? vi : en}</td><td className="py-2 text-right">{money(k === "flights" ? totals.travel : plan.costs.per_person[k])}</td></tr>)}
-        <tr className="font-bold"><td className="py-2">{tx(l, "Per person", "Mỗi người")}</td><td className="py-2 text-right">{money(totals.perPerson)}{pi(totals.perPerson) && <span className="block text-xs font-normal text-muted-foreground">{pi(totals.perPerson)}</span>}</td></tr>
-        <tr className="font-bold text-primary"><td className="py-2">{tx(l, `Group (${input.travelers})`, `Cả nhóm (${input.travelers})`)}</td><td className="py-2 text-right">{money(totals.group)}{pi(totals.group) && <span className="block text-xs font-normal text-muted-foreground">{pi(totals.group)}</span>}</td></tr></tbody></table>
+        <tr className="font-bold"><td className="py-2">{tx(l, "Per person", "Mỗi người")}</td><td className="py-2 text-right">{money(totals.perPerson)}</td></tr>
+        <tr className="font-bold text-primary"><td className="py-2">{tx(l, `Group (${input.travelers})`, `Cả nhóm (${input.travelers})`)}</td><td className="py-2 text-right">{money(totals.group)}</td></tr></tbody></table>
         {plan.costs.notes && <p className="mt-2 text-sm">{plan.costs.notes}</p>}<p className="mt-2 text-xs text-muted-foreground">{tx(l, "Reference estimate; actual prices may differ.", "Ước tính tham khảo, giá thực tế có thể khác.")}</p></div></TabsContent>
       <TabsContent value="prepare" className="grid gap-3">
         <div className={card}><h3 className="font-bold">Visa</h3><p className="text-sm">{plan.prepare.visa}</p><p className="mt-1 text-xs text-muted-foreground">{tx(l, "Always confirm with the official embassy or immigration website.", "Luôn kiểm tra trên trang chính thức của đại sứ quán hoặc cơ quan xuất nhập cảnh.")}</p></div>

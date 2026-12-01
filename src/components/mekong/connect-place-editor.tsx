@@ -5,7 +5,9 @@ import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link, ClientOnly } from "@tanstack/react-router";
-import { MapPin, Camera, Plus, X, Save, ArrowLeft, ArrowRight, Image, Utensils, CreditCard, ChartNoAxesCombined } from "lucide-react";
+import { MapPin, Camera, Plus, X, Save, ArrowLeft, ArrowRight, Image, Utensils, CreditCard, ChartNoAxesCombined, Plane, Inbox } from "lucide-react";
+import { AgentProfileEditor, AgentQuoteInbox } from "./flight-agents-ui";
+import { FLIGHT_AGENT_CATEGORY } from "@/lib/mekong/flight-agents";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +25,7 @@ import { BusinessPayments } from "./business-payments";
 import { useMekong } from "./context";
 const PinMap = lazy(() => import("./business-pin-map"));
 type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
-export function ConnectPlaceEditor({ place, onDone }: { place: OwnedPlace | null; onDone: () => void }) {
+export function ConnectPlaceEditor({ place, onDone, initialCategory }: { place: OwnedPlace | null; onDone: () => void; initialCategory?: string }) {
  const uploadFile = useSecureUpload(), { user, language } = useMekong(), en = language === "en", client = useQueryClient();
  const { data: discovery } = useQuery(discoveryQuery);
  const approved = !!place?.verified && place.owner_id === user?.id;
@@ -33,7 +35,7 @@ export function ConnectPlaceEditor({ place, onDone }: { place: OwnedPlace | null
  const [confirmed, setConfirmed] = useState(!!point), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false);
  const [paths, setPaths] = useState<string[]>([...(place?.cover_path ? [place.cover_path] : []), ...(place?.gallery_paths ?? [])].filter((p, i, a) => a.indexOf(p) === i));
  const [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
- const [categoryId, setCategoryId] = useState(place?.category_id ?? ""), [delivery, setDelivery] = useState(storedDeliveryLinks(place?.delivery_links).map(l => l.url));
+ const [categoryId, setCategoryId] = useState(place?.category_id ?? (initialCategory ? discovery?.categories.find(c => c.slug === initialCategory)?.id ?? "" : "")), [delivery, setDelivery] = useState(storedDeliveryLinks(place?.delivery_links).map(l => l.url));
  const [cryptos, setCryptos] = useState<string[]>(place?.accepted_cryptocurrencies ?? []);
  const [cryptoLawful, setCryptoLawful] = useState(false), [currency, setCurrency] = useState(place?.currency_code ?? customerCurrency(country, []) ?? "USD");
  const [hoursMode, setHoursMode] = useState(place?.opening_hours ? "existing" : "times");
@@ -85,8 +87,8 @@ export function ConnectPlaceEditor({ place, onDone }: { place: OwnedPlace | null
  }
  if (m.data) return <section className="connect-result"><span className="status-pill">{m.data.decision}</span><h2 className="section-title mt-4">{en ? "Your business is saved" : "Đã lưu cơ sở"}</h2><p className="my-4">{m.data.reason}</p><Button variant="outline" onClick={onDone}>{en ? "My businesses" : "Doanh nghiệp của tôi"}</Button></section>;
  return <>
- {approved && <nav className="flex flex-wrap gap-2 border-b border-border pb-4 mb-5" aria-label={en ? "Business management" : "Quản lý doanh nghiệp"}>{([['details', MapPin, en ? 'Details & photos' : 'Thông tin & ảnh'], ['catalog', Utensils, en ? 'Menu & catalog' : 'Thực đơn & danh mục'], ['payments', CreditCard, en ? 'Fiat payments' : 'Thanh toán pháp định']] as const).map(([id, Icon, text]) => <Button key={id} variant={view === id ? "secondary" : "ghost"} onClick={() => setView(id)}><Icon/>{text}</Button>)}<Button asChild variant="ghost"><Link to="/insights/$id" params={{id:place.id}}><ChartNoAxesCombined/>{en ? 'Statistics & QR' : 'Thống kê & QR'}</Link></Button></nav>}
- {approved && view === 'catalog' ? <AdminPlaceCatalog placeId={place.id}/> : approved && view === 'payments' ? <BusinessPayments place={place}/> :
+ {approved && <nav className="flex flex-wrap gap-2 border-b border-border pb-4 mb-5" aria-label={en ? "Business management" : "Quản lý doanh nghiệp"}>{([['details', MapPin, en ? 'Details & photos' : 'Thông tin & ảnh'], ['catalog', Utensils, en ? 'Menu & catalog' : 'Thực đơn & danh mục'], ['payments', CreditCard, en ? 'Fiat payments' : 'Thanh toán pháp định'], ...(categorySlug === FLIGHT_AGENT_CATEGORY ? [['agent', Plane, en ? 'Agent details' : 'Thông tin đại lý'], ['quotes', Inbox, en ? 'Quote requests' : 'Yêu cầu báo giá']] as const : [])] as const).map(([id, Icon, text]) => <Button key={id} variant={view === id ? "secondary" : "ghost"} onClick={() => setView(id)}><Icon/>{text}</Button>)}<Button asChild variant="ghost"><Link to="/insights/$id" params={{id:place.id}}><ChartNoAxesCombined/>{en ? 'Statistics & QR' : 'Thống kê & QR'}</Link></Button></nav>}
+ {approved && view === 'agent' ? <AgentProfileEditor placeId={place.id}/> : approved && view === 'quotes' ? <AgentQuoteInbox placeId={place.id}/> : approved && view === 'catalog' ? <AdminPlaceCatalog placeId={place.id}/> : approved && view === 'payments' ? <BusinessPayments place={place}/> :
  <form className="connect-form" onSubmit={e => { e.preventDefault(); m.mutate(new FormData(e.currentTarget)); }}>
  <section className="connect-section"><h2>{en ? "Business photos" : "Ảnh cơ sở"}</h2><div className="connect-photo-grid">{paths.map((path, i) => <figure key={path}>{previews[path] ? <img src={previews[path]} alt={en ? "Business photo" : "Ảnh cơ sở"}/> : place?.cover_path === path && 'cover_url' in place ? <img src={String(place.cover_url)} alt={place.name}/> : <Image className="text-muted-foreground m-5"/>}<figcaption><Button size="sm" type="button" variant={i === 0 ? "secondary" : "ghost"} onClick={() => setPaths(a => reorderBusinessPhotos(a, i, 0))}>{i === 0 ? (en ? 'Cover' : 'Ảnh bìa') : (en ? 'Set cover' : 'Chọn bìa')}</Button><div className="flex gap-1"><Button type="button" variant="ghost" size="icon" disabled={i===0} aria-label={`Move photo ${i+1} earlier`} onClick={() => setPaths(a => reorderBusinessPhotos(a,i,i-1))}><ArrowLeft/></Button><Button type="button" variant="ghost" size="icon" disabled={i===paths.length-1} aria-label={`Move photo ${i+1} later`} onClick={() => setPaths(a => reorderBusinessPhotos(a,i,i+1))}><ArrowRight/></Button><Button type="button" variant="ghost" size="icon" aria-label={`Remove photo ${i+1}`} onClick={() => setPaths(a => a.filter(p => p !== path))}><X/></Button></div></figcaption></figure>)}</div><label className="place-upload-label"><Camera/>{en ? (place ? "Add photos" : "Upload 1–10 photos") : (place ? "Thêm ảnh" : "Tải 1–10 ảnh")}<input aria-label={en ? "Business photos" : "Ảnh doanh nghiệp"} type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void upload(e.target.files); e.target.value=''; }}/></label></section>
  <label className="field">{en ? 'Country / territory' : 'Quốc gia / vùng lãnh thổ'}<CountrySelect value={country} onChange={value=>{setCountry(value);setConfirmed(false);if(!place)setCurrency(customerCurrency(value,[])??"USD");}} language={language} label={en?"Listing country":"Quốc gia địa điểm"}/></label>

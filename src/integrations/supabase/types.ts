@@ -735,6 +735,109 @@ export type Database = {
           },
         ]
       }
+      flight_agent_profiles: {
+        Row: {
+          accepts_pi: boolean
+          airlines: string[]
+          departure_countries: string[]
+          destinations: string[]
+          place_id: string
+          updated_at: string
+        }
+        Insert: {
+          accepts_pi?: boolean
+          airlines?: string[]
+          departure_countries?: string[]
+          destinations?: string[]
+          place_id: string
+          updated_at?: string
+        }
+        Update: {
+          accepts_pi?: boolean
+          airlines?: string[]
+          departure_countries?: string[]
+          destinations?: string[]
+          place_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flight_agent_profiles_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flight_quote_requests: {
+        Row: {
+          agent_note: string | null
+          agent_place_id: string
+          created_at: string
+          destination: string
+          end_date: string
+          flight_option: string
+          id: string
+          origin: string
+          quote_fiat: number | null
+          quote_fiat_currency: string | null
+          quote_pi: number | null
+          start_date: string
+          status: string
+          travelers: number
+          updated_at: string
+          user_id: string
+          valid_until: string | null
+        }
+        Insert: {
+          agent_note?: string | null
+          agent_place_id: string
+          created_at?: string
+          destination: string
+          end_date: string
+          flight_option?: string
+          id?: string
+          origin: string
+          quote_fiat?: number | null
+          quote_fiat_currency?: string | null
+          quote_pi?: number | null
+          start_date: string
+          status?: string
+          travelers: number
+          updated_at?: string
+          user_id: string
+          valid_until?: string | null
+        }
+        Update: {
+          agent_note?: string | null
+          agent_place_id?: string
+          created_at?: string
+          destination?: string
+          end_date?: string
+          flight_option?: string
+          id?: string
+          origin?: string
+          quote_fiat?: number | null
+          quote_fiat_currency?: string | null
+          quote_pi?: number | null
+          start_date?: string
+          status?: string
+          travelers?: number
+          updated_at?: string
+          user_id?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flight_quote_requests_agent_place_id_fkey"
+            columns: ["agent_place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flow_music_tracks: {
         Row: {
           active: boolean
@@ -3576,6 +3679,7 @@ export type Database = {
         Args: { _action: string; _user: string; _values: Json }
         Returns: Json
       }
+      owns_verified_place: { Args: { _place: string }; Returns: boolean }
       passport_identities: { Args: { _users: string[] }; Returns: Json }
       place_canonical_key: { Args: { _place: string }; Returns: string }
       place_duplicates: {
@@ -3776,6 +3880,29 @@ export type Database = {
         Args: { _ids: string[] }
         Returns: undefined
       }
+      reply_flight_quote: {
+        Args: {
+          _currency: string
+          _fiat: number
+          _id: string
+          _note: string
+          _pi: number
+          _valid_until: string
+        }
+        Returns: boolean
+      }
+      request_flight_quote: {
+        Args: {
+          _agent: string
+          _destination: string
+          _end: string
+          _option: string
+          _origin: string
+          _start: string
+          _travelers: number
+        }
+        Returns: string
+      }
       request_redemption: { Args: { _points: number }; Returns: string }
       reserve_content_translation: {
         Args: { _key: string; _model: string; _target: string }
@@ -3792,6 +3919,10 @@ export type Database = {
       reserve_travel_notification: {
         Args: { _alerts: string[]; _user: string }
         Returns: string
+      }
+      respond_flight_quote: {
+        Args: { _accept: boolean; _id: string }
+        Returns: boolean
       }
       review_business_claim:
         | {
