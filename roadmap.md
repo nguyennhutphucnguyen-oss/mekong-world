@@ -27,4 +27,4 @@
 - [x] Opening-hours editor redesign: presets, day cards, 24h wheel picker, shifts, overnight, holidays, timezone, public open-now summary
 - [x] Served-languages multi-select (chips + searchable 30 languages, ISO codes, default country language, public chips)
 - [x] Business wizard: choices instead of free text
-- [ ] Translate page rebuild (attached brief)
+- [x] Translate page rebuild (attached brief)

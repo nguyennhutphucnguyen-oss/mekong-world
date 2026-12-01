@@ -1,51 +1,131 @@
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { createFileRoute,Link } from "@tanstack/react-router";
-import { useEffect,useRef,useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeftRight,Copy,Languages,Maximize2,Mic,MicOff,Volume2,Square,Trash2,Download,X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, Copy, Download, Maximize2, Mic, MicOff, Square, Trash2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { LanguagePicker } from "@/components/mekong/language-picker";
 import { useMekong } from "@/components/mekong/context";
 import { useTranslateVoice } from "@/components/mekong/translate-voice";
-import { LANGUAGES,PHONE_REMINDERS,languageDirection,languageSchema,type TranslationLanguage } from "@/lib/mekong/languages";
-import { PHRASE_LANGUAGES,TRAVEL_PHRASES } from "@/lib/mekong/travel-phrases";
+import { LANGUAGES, PHONE_REMINDERS, languageDirection, type TranslationLanguage } from "@/lib/mekong/languages";
+import { VI_LANGUAGE_NAMES } from "@/lib/mekong/served-languages";
+import { PHRASE_LANGUAGES, TRAVEL_PHRASES } from "@/lib/mekong/travel-phrases";
 import { translateConversation } from "@/lib/mekong/translation.functions";
+import { TRANSLATE_COPY } from "@/lib/mekong/translate-copy";
+import { MAX_CHARS, RECENT_KEY, createAutoTranslator, pushRecent, swapState, type RecentItem } from "@/lib/mekong/auto-translate";
 import { pageHead } from "@/lib/mekong/content";
-export const Route=createFileRoute("/translate")({head:()=>pageHead(UI_COPY.vi.u_93363df140,"Private two-way translation in thirty selectable languages, with available browser voice and offline phrases."),component:Translate});
-function Translate(){
- const uiCopy = useUiCopy();
+export const Route = createFileRoute("/translate")({ head: () => pageHead(UI_COPY.vi.u_93363df140, "Private two-way translation in thirty selectable languages, with available browser voice and offline phrases."), component: Translate });
 
- const {language,preferredLanguage,setPreferredLanguage,autoTranslate,setAutoTranslate,user}=useMekong(),en=language==="en";
- const [source,setSource]=useState<TranslationLanguage|"auto">("auto"),[target,setTarget]=useState<TranslationLanguage>(preferredLanguage);
- const [input,setInput]=useState(""),[output,setOutput]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[fullscreen,setFullscreen]=useState(false),[consent,setConsent]=useState(false),[voiceConsent,setVoiceConsent]=useState(false),[consentDialog,setConsentDialog]=useState<"ai"|"voice"|null>(null),[reminder,setReminder]=useState(true);
- const fn=useServerFn(translateConversation),sequence=useRef(0),cache=useRef(new Map<string,string>()),voice=useTranslateVoice(text=>{setInput(text);setOutput("");});
- useEffect(()=>{setTarget(preferredLanguage);},[preferredLanguage]);
- useEffect(()=>{sequence.current++;setOutput("");setError("");setBusy(false);voice.stop();},[source,target]);
- useEffect(()=>()=>{sequence.current++;cache.current.clear();},[]);
- useEffect(()=>{sequence.current++;setInput("");setOutput("");setBusy(false);cache.current.clear();setConsent(false);setVoiceConsent(false);voice.stop();},[user?.id]);
- async function translate(accepted=false){if(!input.trim()||!user)return;if(!consent&&!accepted){setConsentDialog("ai");return;}const revision=++sequence.current;setBusy(true);setError("");const key=JSON.stringify([source,target,input]);try{const text=cache.current.get(key)??(await fn({data:{text:input,source,target,consent:true}})).text;if(sequence.current!==revision)return;if(cache.current.size>=20)cache.current.clear();cache.current.set(key,text);setOutput(text);}catch(e){if(sequence.current===revision)setError(e instanceof Error?e.message:"Translation unavailable");}finally{if(sequence.current===revision)setBusy(false);}}
- function clear(){sequence.current++;setInput("");setOutput("");setError("");setBusy(false);cache.current.clear();voice.stop();}
- function microphone(){if(voice.listening){voice.stop();return;}if(!voiceConsent){setConsentDialog("voice");return;}voice.start(source==="auto"?preferredLanguage:source);}
- async function copy(){try{await navigator.clipboard.writeText(output);toast.success(en?uiCopy.u_40e825dba7:uiCopy.u_40e825dba7);}catch{toast.error(en?uiCopy.u_bf11f851c8:uiCopy.u_bf11f851c8);}}
- const voiceAvailable=voice.hasVoice(target),sourceVoice=source==="auto"?null:source,sourceVoiceAvailable=!!sourceVoice&&voice.hasVoice(sourceVoice);
- const speakerTitle=(ok:boolean,playing:boolean)=>playing?(en?uiCopy.u_7832a7002f:uiCopy.u_7832a7002f):ok?(en?uiCopy.u_c730afe676:uiCopy.u_c730afe676):(en?uiCopy.u_596ba4d859:uiCopy.u_596ba4d859);
- function downloadPhrasebook(){const escape=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");const content=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mekong offline travel phrases</title><body><h1>MEKONG WORLD · Travel phrases</h1>${TRAVEL_PHRASES.map(p=>`<section><h2>${escape(p.text.en)}</h2>${PHRASE_LANGUAGES.map(l=>`<p lang="${l}" dir="${languageDirection(l)}"><b>${l.toUpperCase()}</b> ${escape(p.text[l])}</p>`).join("")}</section>`).join("")}<p>Authored common phrases, not certified interpretation. For emergencies, contact local official services.</p></body></html>`;const url=URL.createObjectURL(new Blob([content],{type:"text/html;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="mekong-offline-phrases.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- return <div className="page-width translate-page fade-in"><header className="page-heading section-top"><div><p className="section-eyebrow">{uiCopy.u_ad6016449d}</p><h1>{uiCopy.u_93363df140}</h1></div><Languages className="text-primary" size={28}/></header>
- <div className="translate-languages"><div className="min-w-0">{source==="auto"?<Button variant="outline" className="w-full" onClick={()=>setSource(preferredLanguage)}>{en?uiCopy.u_ad1739abe1:uiCopy.u_ad1739abe1}</Button>:<LanguagePicker label={uiCopy.u_4868da7525} value={source} onChange={setSource}/>}</div><Button variant="ghost" size="icon" aria-label={uiCopy.u_6aa80fd815} title={en?uiCopy.u_6aa80fd815:uiCopy.u_6aa80fd815} onClick={()=>{const back=source==="auto"?preferredLanguage:source;setSource(target);setTarget(back===target?(target==="vi"?"en":"vi"):back);setInput(output);setOutput("");}}><ArrowLeftRight/></Button><LanguagePicker label={uiCopy.u_8ca2057e09} value={target} onChange={setTarget}/></div>
- <section className="translate-panel" aria-label={uiCopy.u_0f053a4735}><div className="flex justify-between items-center"><span className="text-sm text-muted-foreground">{source==="auto"?(en?uiCopy.u_58deba20ab:uiCopy.u_58deba20ab):LANGUAGES.find(l=>l.code===source)?.name}</span><div className="flex"><Button variant="ghost" size="icon" aria-label={voice.speaking==="input"?"Stop original audio":"Speak original"} aria-pressed={voice.speaking==="input"} title={sourceVoice?speakerTitle(sourceVoiceAvailable,voice.speaking==="input"):(en?uiCopy.u_6ee2210ff9:uiCopy.u_6ee2210ff9)} disabled={!input.trim()||!sourceVoiceAvailable} onClick={()=>sourceVoice&&voice.speak(input,sourceVoice,"input")}>{voice.speaking==="input"?<Square/>:<Volume2/>}</Button><Button variant="ghost" size="icon" aria-label={uiCopy.u_7bc8709df4} title={en?uiCopy.u_aa1d94fc16:uiCopy.u_aa1d94fc16} onClick={clear}><Trash2/></Button></div></div>
- <Textarea aria-label={uiCopy.u_4264d9bd27} dir={source==="auto"?"auto":languageDirection(source)} className="translate-input" maxLength={3000} value={input} onChange={e=>{sequence.current++;if(voice.speaking)voice.stop();setInput(e.target.value);setOutput("");setBusy(false);}} placeholder={en?uiCopy.u_7a12a7f92e:uiCopy.u_7a12a7f92e}/>
- <div className="flex items-center justify-between gap-2"><Button variant="outline" size="icon" aria-label={uiCopy.u_056ba157b3} title={!voice.recognitionAvailable?(en?uiCopy.u_1e3bcdf10a:uiCopy.u_1e3bcdf10a):(en?uiCopy.u_056ba157b3:uiCopy.u_056ba157b3)} disabled={!voice.recognitionAvailable} onClick={microphone}>{voice.listening?<MicOff/>:<Mic/>}</Button><span className="text-xs text-muted-foreground">{voice.listening?(en?uiCopy.u_a7f6b0b1e1:uiCopy.u_a7f6b0b1e1):`${input.length}/3000`}</span><Button disabled={!input.trim()||!user||busy} onClick={()=>void translate()}><Languages/>{busy?"…":en?uiCopy.u_0e79eef02a:uiCopy.u_0e79eef02a}</Button></div>
- {(error||voice.error)&&<p role="alert" className="text-sm text-destructive mt-3">{error||voice.error}</p>}
- <div className="translate-result" dir={languageDirection(target)} lang={target}><p className="text-xs text-muted-foreground mb-3">{LANGUAGES.find(l=>l.code===target)?.name}{output?" · AI":""}</p><p aria-live="polite" className="break-words whitespace-pre-wrap text-2xl">{output||"—"}</p></div><div className="flex justify-end gap-2"><Button variant="ghost" size="icon" aria-label={voice.speaking==="output"?"Stop translation audio":"Speak translation"} aria-pressed={voice.speaking==="output"} title={speakerTitle(voiceAvailable,voice.speaking==="output")} disabled={!output||!voiceAvailable} onClick={()=>voice.speak(output,target,"output")}>{voice.speaking==="output"?<Square/>:<Volume2/>}</Button><Button variant="ghost" size="icon" aria-label={uiCopy.u_db5f3d698d} title={en?uiCopy.u_09a1db3ed4:uiCopy.u_09a1db3ed4} disabled={!output} onClick={()=>void copy()}><Copy/></Button><Button variant="ghost" size="icon" aria-label={uiCopy.u_757442ac98} title={en?uiCopy.u_d8ac5a5028:uiCopy.u_d8ac5a5028} disabled={!output} onClick={()=>setFullscreen(true)}><Maximize2/></Button></div></section>
- {!user&&<p className="text-sm mt-4"><Link className="text-primary underline" to="/auth">{en?uiCopy.u_42d8de3e3e:uiCopy.u_42d8de3e3e}</Link></p>}
- {reminder&&<div className="translate-reminder mt-4" role="note" dir={languageDirection(preferredLanguage)}><p>{PHONE_REMINDERS[preferredLanguage]??PHONE_REMINDERS.en}</p><Button size="icon" variant="ghost" aria-label={uiCopy.u_45f6d9b1b3} onClick={()=>setReminder(false)}><X/></Button></div>}
- <details className="translate-preferences"><summary>{en?uiCopy.u_971b658a72:uiCopy.u_971b658a72}</summary><div className="grid gap-4 pt-4"><LanguagePicker label={uiCopy.u_400dbcc366} value={preferredLanguage} onChange={setPreferredLanguage}/><label className="flex gap-3 items-center"><Switch checked={autoTranslate} onCheckedChange={setAutoTranslate}/>{en?uiCopy.u_1f902a4722:uiCopy.u_1f902a4722}</label>{source!=="auto"&&<Button variant="ghost" onClick={()=>setSource("auto")}>{en?uiCopy.u_12b1606a38:uiCopy.u_12b1606a38}</Button>}<Button variant="outline" onClick={downloadPhrasebook}><Download/>{en?uiCopy.u_59d18413c2:uiCopy.u_59d18413c2}</Button><p className="text-xs text-muted-foreground">{en?uiCopy.u_a9b9ee1d96:uiCopy.u_a9b9ee1d96}</p></div></details>
- <Dialog open={fullscreen} onOpenChange={setFullscreen}><DialogContent className="translate-fullscreen" dir={languageDirection(target)}><DialogHeader><DialogTitle>{LANGUAGES.find(l=>l.code===target)?.name}</DialogTitle><DialogDescription>{en?uiCopy.u_3eb9acd17e:uiCopy.u_3eb9acd17e}</DialogDescription></DialogHeader><p className="break-words whitespace-pre-wrap">{output}</p></DialogContent></Dialog>
- <Dialog open={!!consentDialog} onOpenChange={open=>{if(!open)setConsentDialog(null);}}><DialogContent><DialogHeader><DialogTitle>{consentDialog==="voice"?(en?uiCopy.u_3ca694b3b8:uiCopy.u_3ca694b3b8):(en?uiCopy.u_fc68d371d3:uiCopy.u_fc68d371d3)}</DialogTitle><DialogDescription>{consentDialog==="voice"?(en?uiCopy.u_6a8375c7de:uiCopy.u_6a8375c7de):(en?uiCopy.u_d907b55a1b:uiCopy.u_d907b55a1b)}</DialogDescription></DialogHeader><Button onClick={()=>{const kind=consentDialog;setConsentDialog(null);if(kind==="ai"){setConsent(true);void translate(true);}else{setVoiceConsent(true);voice.start(source==="auto"?preferredLanguage:source);}}}>{en?uiCopy.u_66b3fd3db3:uiCopy.u_66b3fd3db3}</Button></DialogContent></Dialog>
- </div>;
+type Lang = TranslationLanguage;
+const nameOf = (c: string) => LANGUAGES.find(l => l.code === c)?.name ?? c;
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+const TIP_KEY = "mekong-translate-tip-seen";
+
+function LangSheet({ value, onChange, label, allowAuto, autoLabel, searchLabel }: { value: Lang | "auto"; onChange: (v: Lang | "auto") => void; label: string; allowAuto?: boolean; autoLabel: string; searchLabel: string }) {
+  const [open, setOpen] = useState(false), [q, setQ] = useState("");
+  const list = LANGUAGES.filter(l => !q || fold(`${l.name} ${VI_LANGUAGE_NAMES[l.code]} ${l.code}`).includes(fold(q)));
+  const pick = (v: Lang | "auto") => { onChange(v); setOpen(false); setQ(""); };
+  return <><Button variant="outline" className="h-12 w-full min-w-0 justify-between" aria-label={label} onClick={() => setOpen(true)}><span className="truncate">{value === "auto" ? autoLabel : nameOf(value)}</span><ChevronDown size={16} className="shrink-0" /></Button>
+    <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl"><SheetHeader><SheetTitle>{label}</SheetTitle></SheetHeader>
+      <Input className="my-3 h-12" placeholder={searchLabel} aria-label={searchLabel} value={q} onChange={e => setQ(e.target.value)} />
+      <ul className="divide-y divide-border">
+        {allowAuto && !q && <li><button type="button" className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto] items-center text-left" onClick={() => pick("auto")}><strong>{autoLabel}</strong>{value === "auto" && <Check size={18} className="text-primary" />}</button></li>}
+        {list.map(l => <li key={l.code}><button type="button" className="grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 text-left" onClick={() => pick(l.code)}><span className="min-w-0"><strong className="block truncate" dir={l.dir}>{l.name}</strong><small className="text-muted-foreground">{VI_LANGUAGE_NAMES[l.code]}</small></span>{value === l.code && <Check size={18} className="text-primary" />}</button></li>)}
+      </ul></SheetContent></Sheet></>;
+}
+
+function Translate() {
+  const uiCopy = useUiCopy();
+  const { language, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, user } = useMekong(), en = language === "en", c = TRANSLATE_COPY[en ? "en" : "vi"];
+  const [tab, setTab] = useState<"text" | "talk">("text");
+  const [source, setSource] = useState<Lang | "auto">("auto"), [target, setTarget] = useState<Lang>(preferredLanguage === "vi" ? "en" : preferredLanguage);
+  const [input, setInput] = useState(""), [output, setOutput] = useState(""), [detected, setDetected] = useState<string | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [fullscreen, setFullscreen] = useState(false), [consent, setConsent] = useState(false), [voiceConsent, setVoiceConsent] = useState(false), [dialog, setDialog] = useState<"ai" | "voice" | null>(null);
+  const [recent, setRecent] = useState<RecentItem[]>([]), [tipOpen, setTipOpen] = useState(false);
+  const fn = useServerFn(translateConversation);
+  const state = useRef({ source, target, input }); state.current = { source, target, input };
+  const engine = useMemo(() => createAutoTranslator((text, s, t, signal) => fn({ data: { text, source: s as Lang | "auto", target: t as Lang, consent: true }, signal }), {
+    result: (r, text) => { setOutput(r.text); setError(""); if (state.current.source === "auto") setDetected(r.detected || null);
+      setRecent(list => { const next = pushRecent(list, { source: r.detected || state.current.source, target: state.current.target, input: text, output: r.text, at: Date.now() }); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage full */ } return next; }); },
+    busy: setBusy, error: m => setError(/limit|quota|429/i.test(m) ? c.limit : m),
+  }), [fn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const voice = useTranslateVoice((text) => { setInput(text.slice(0, MAX_CHARS)); if (consent) engine.schedule(text, state.current.source, state.current.target); });
+  useEffect(() => { try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as RecentItem[]); if (!localStorage.getItem(TIP_KEY)) { setTipOpen(true); localStorage.setItem(TIP_KEY, "1"); } } catch { /* private mode */ } }, []);
+  useEffect(() => () => engine.cancel(), [engine]);
+  useEffect(() => { engine.cancel(); engine.clearCache(); setInput(""); setOutput(""); setConsent(false); setVoiceConsent(false); voice.stop(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function run(text: string, s = source, t = target, immediate = false) {
+    if (!user) return; if (text.trim().length < 2) { engine.cancel(); setOutput(""); return; }
+    if (!consent) { setDialog("ai"); return; }
+    if (immediate) void engine.now(text, s, t); else engine.schedule(text, s, t);
+  }
+  function changeSource(v: Lang | "auto") { setSource(v); setDetected(null); run(input, v, target, true); }
+  function changeTarget(v: Lang | "auto") { if (v === "auto") return; setTarget(v); run(input, source, v, true); }
+  function swap() { const s = swapState({ source, target, input, output, detected }); if (!s) return; engine.cancel(); setSource(s.source as Lang); setTarget(s.target as Lang); setInput(s.input); setOutput(s.output); setDetected(null); run(s.input, s.source as Lang, s.target as Lang, true); }
+  function clear() { engine.cancel(); setInput(""); setOutput(""); setError(""); setDetected(null); voice.stop(); }
+  function mic() { if (voice.listening) { voice.stop(); return; } if (!voiceConsent) { setDialog("voice"); return; } voice.start(source === "auto" ? (detected ?? preferredLanguage) : source); }
+  async function copy(text: string) { try { await navigator.clipboard.writeText(text); toast.success(c.copied); } catch { toast.error(c.copyFail); } }
+  function downloadPhrasebook() { const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;"); const content = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mekong offline travel phrases</title><body><h1>MEKONG WORLD · Travel phrases</h1>${TRAVEL_PHRASES.map(p => `<section><h2>${escape(p.text.en)}</h2>${PHRASE_LANGUAGES.map(l => `<p lang="${l}" dir="${languageDirection(l)}"><b>${l.toUpperCase()}</b> ${escape(p.text[l])}</p>`).join("")}</section>`).join("")}<p>Authored common phrases, not certified interpretation. For emergencies, contact local official services.</p></body></html>`; const url = URL.createObjectURL(new Blob([content], { type: "text/html;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = "mekong-offline-phrases.html"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+
+  const sourceLang = source === "auto" ? detected : source, srcVoice = !!sourceLang && voice.hasVoice(sourceLang), tgtVoice = voice.hasVoice(target);
+  const Speak = ({ text, lang, id }: { text: string; lang: string; id: string }) => <Button variant="ghost" size="icon" aria-label={voice.speaking === id ? c.stop : c.speak} aria-pressed={voice.speaking === id} disabled={!text} onClick={() => voice.speak(text, lang, id)}>{voice.speaking === id ? <Square /> : <Volume2 />}</Button>;
+  return <div className="page-width translate-page fade-in">
+    <header className="translate-head"><h1>{c.title}</h1><div className="translate-tabs" role="tablist">{(["text", "talk"] as const).map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => { voice.stop(); setTab(t); }}>{t === "text" ? c.text : c.talk}</button>)}</div></header>
+    <div className="translate-languages"><div className="min-w-0"><LangSheet value={source} onChange={changeSource} label={c.from} allowAuto autoLabel={c.auto} searchLabel={c.search} /></div>
+      <Button variant="ghost" size="icon" className="h-12 w-12" aria-label={c.swap} title={c.swap} disabled={source === "auto" && !detected} onClick={swap}><ArrowLeftRight /></Button>
+      <div className="min-w-0"><LangSheet value={target} onChange={changeTarget} label={c.to} autoLabel={c.auto} searchLabel={c.search} /></div></div>
+    {tab === "text" ? <>
+      <section className="translate-box" aria-label={c.from}>
+        <div className="translate-box-head"><span className="text-sm text-muted-foreground">{source === "auto" ? (detected ? c.detected.replace("{0}", nameOf(detected)) : c.auto) : nameOf(source)}</span>
+          <div className="flex">{srcVoice && <Speak text={input} lang={sourceLang!} id="input" />}<Button variant="ghost" size="icon" aria-label={c.clear} disabled={!input && !output} onClick={clear}><Trash2 /></Button></div></div>
+        <Textarea aria-label={c.placeholder} dir={source === "auto" ? "auto" : languageDirection(source)} className="translate-area" maxLength={MAX_CHARS} value={input} placeholder={c.placeholder}
+          onChange={e => { setInput(e.target.value); if (voice.speaking) voice.stop(); run(e.target.value); }}
+          onPaste={e => { const t = e.currentTarget, pasted = e.clipboardData.getData("text"); const next = (t.value.slice(0, t.selectionStart) + pasted + t.value.slice(t.selectionEnd)).slice(0, MAX_CHARS); e.preventDefault(); setInput(next); run(next, source, target, true); }}
+          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); run(input, source, target, true); } }} />
+        <div className="translate-box-foot">{voice.recognitionAvailable ? <Button variant="outline" size="icon" className="h-11 w-11" aria-label={voice.listening ? c.micOff : c.mic} aria-pressed={voice.listening} onClick={mic}>{voice.listening ? <MicOff /> : <Mic />}</Button> : <small className="text-muted-foreground">{c.noMic}</small>}
+          <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">{voice.listening ? c.listening : `${input.length}/${MAX_CHARS}`}</span></div>
+      </section>
+      <section className={`translate-box translate-out${busy ? " is-busy" : ""}`} aria-label={c.to} aria-busy={busy}>
+        <div className="translate-box-head"><span className="text-sm text-muted-foreground">{nameOf(target)}{output ? " · AI" : ""}{busy ? ` · ${c.translating}` : ""}</span>
+          <div className="flex">{tgtVoice && <Speak text={output} lang={target} id="output" />}<Button variant="ghost" size="icon" aria-label={c.copy} disabled={!output} onClick={() => void copy(output)}><Copy /></Button><Button variant="ghost" size="icon" aria-label={c.expand} disabled={!output} onClick={() => setFullscreen(true)}><Maximize2 /></Button></div></div>
+        <p className="translate-area translate-result-text" dir={languageDirection(target)} lang={target} aria-live="polite">{output || <span className="text-muted-foreground">{busy ? c.translating : "—"}</span>}</p>
+      </section>
+      {(error || voice.error) && <p role="alert" className="mt-3 text-sm text-destructive">{error || voice.error}</p>}
+      {!user && <p className="mt-4 text-sm"><Link className="text-primary underline" to="/auth">{c.signIn}</Link></p>}
+      <details className="translate-fold mt-4"><summary>{c.recent}{recent.length ? ` (${recent.length})` : ""}</summary>
+        {recent.length ? <><ul className="divide-y divide-border">{recent.map(r => <li key={r.at}><button type="button" className="w-full py-2 text-left" onClick={() => { setSource(r.source === "auto" ? "auto" : r.source as Lang); setTarget(r.target as Lang); setInput(r.input); setOutput(r.output); }}><small className="text-muted-foreground">{nameOf(r.source)} → {nameOf(r.target)}</small><span className="block truncate">{r.input}</span><span className="block truncate text-primary">{r.output}</span></button></li>)}</ul>
+          <Button variant="ghost" onClick={() => { setRecent([]); try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ } }}>{c.clearRecent}</Button></> : <p className="text-sm text-muted-foreground">{c.noRecent}</p>}</details>
+    </> : <Conversation me={source === "auto" ? preferredLanguage : source} them={target} consent={consent} needConsent={() => setDialog("ai")} voiceConsent={voiceConsent} needVoice={() => setDialog("voice")} />}
+    <details className="translate-fold mt-3" open={tipOpen} onToggle={e => setTipOpen(e.currentTarget.open)}><summary>{c.tip}</summary><p className="text-sm" dir={languageDirection(preferredLanguage)}>{PHONE_REMINDERS[preferredLanguage] ?? PHONE_REMINDERS.en}</p></details>
+    <details className="translate-fold mt-3"><summary>{c.more}</summary><div className="grid gap-4 pt-3"><LanguagePicker label={uiCopy.u_400dbcc366} value={preferredLanguage} onChange={setPreferredLanguage} /><label className="flex items-center gap-3"><Switch checked={autoTranslate} onCheckedChange={setAutoTranslate} />{en ? uiCopy.u_1f902a4722 : uiCopy.u_1f902a4722}</label><Button variant="outline" onClick={downloadPhrasebook}><Download />{en ? uiCopy.u_59d18413c2 : uiCopy.u_59d18413c2}</Button><p className="text-xs text-muted-foreground">{en ? uiCopy.u_a9b9ee1d96 : uiCopy.u_a9b9ee1d96}</p></div></details>
+    {fullscreen && <button type="button" className="translate-show" dir={languageDirection(target)} lang={target} aria-label={c.tapClose} onClick={() => setFullscreen(false)}><span>{output}</span><small>{c.tapClose}</small></button>}
+    <Dialog open={!!dialog} onOpenChange={o => { if (!o) setDialog(null); }}><DialogContent><DialogHeader><DialogTitle>{dialog === "voice" ? c.micTitle : c.consentTitle}</DialogTitle><DialogDescription>{dialog === "voice" ? c.micBody : c.consentBody}</DialogDescription></DialogHeader>
+      <Button className="h-12" onClick={() => { const k = dialog; setDialog(null); if (k === "ai") { setConsent(true); if (input.trim().length >= 2) void engine.now(input, source, target); } else { setVoiceConsent(true); if (tab === "text") voice.start(source === "auto" ? (detected ?? preferredLanguage) : source); } }}>{c.accept}</Button></DialogContent></Dialog>
+  </div>;
+}
+
+type Bubble = { who: "me" | "them"; text: string; translated: string; id: number };
+function Conversation({ me, them, consent, needConsent, voiceConsent, needVoice }: { me: Lang; them: Lang; consent: boolean; needConsent: () => void; voiceConsent: boolean; needVoice: () => void }) {
+  const { language } = useMekong(), c = TRANSLATE_COPY[language === "en" ? "en" : "vi"], fn = useServerFn(translateConversation);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]), [who, setWho] = useState<"me" | "them" | null>(null), [live, setLive] = useState(""), [autoSpeak, setAutoSpeak] = useState(true);
+  const whoRef = useRef(who); whoRef.current = who;
+  const voice = useTranslateVoice((text, final) => { setLive(text); if (!final || !whoRef.current) return; const w = whoRef.current, from = w === "me" ? me : them, to = w === "me" ? them : me, id = Date.now(); setLive(""); setWho(null);
+    setBubbles(b => [...b, { who: w, text, translated: "", id }]);
+    void fn({ data: { text, source: from, target: to, consent: true } }).then(r => { setBubbles(b => b.map(x => x.id === id ? { ...x, translated: r.text } : x)); if (autoSpeak && voice.hasVoice(to)) voice.speak(r.text, to, `b${id}`); }).catch(() => setBubbles(b => b.map(x => x.id === id ? { ...x, translated: "⚠" } : x))); });
+  const start = (w: "me" | "them") => { if (!consent) return needConsent(); if (!voiceConsent) return needVoice(); if (who === w) { voice.stop(); setWho(null); return; } setWho(w); setLive(""); voice.start(w === "me" ? me : them); };
+  useEffect(() => { if (!voice.listening && who) { const t = setTimeout(() => setWho(null), 300); return () => clearTimeout(t); } return undefined; }, [voice.listening, who]);
+  if (!voice.recognitionAvailable) return <p className="mt-6 text-sm text-muted-foreground" role="status">{c.noMic}</p>;
+  return <section className="mt-4 grid gap-4"><p className="text-sm text-muted-foreground">{c.talkHint}</p>
+    <ul className="grid gap-3" aria-live="polite">{bubbles.map(b => <li key={b.id} className={`talk-bubble ${b.who}`}><small>{b.who === "me" ? c.me : c.them}</small><p>{b.text}</p><p className="font-semibold" dir={languageDirection(b.who === "me" ? them : me)}>{b.translated || c.translating}</p></li>)}
+      {who && <li className={`talk-bubble ${who} opacity-70`}><small>{c.listening}</small><p>{live || c.sayPh}</p></li>}</ul>
+    <label className="flex items-center gap-3 text-sm"><Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} />{c.autoSpeak}</label>
+    <div className="grid grid-cols-2 gap-3">{(["me", "them"] as const).map(w => <button key={w} type="button" aria-pressed={who === w} className={`talk-mic ${who === w ? "on" : ""}`} onClick={() => start(w)}>{who === w ? <MicOff size={32} /> : <Mic size={32} />}<strong>{w === "me" ? c.me : c.them}</strong><small>{nameOf(w === "me" ? me : them)}</small></button>)}</div>
+  </section>;
 }
