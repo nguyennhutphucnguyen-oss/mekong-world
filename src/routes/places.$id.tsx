@@ -144,8 +144,8 @@ function Place() {
         <span className="place-head-chip">{place.is_demo ? t.demo : <BusinessTrust place={place}/>}</span>
         <h1 className="place-head-title">{name}</h1>
         <p className="place-head-address"><MapPin size={14} className="shrink-0" /><span className="truncate">{place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}</span></p>
-        {(!!summary.data?.all_count || schedule) && <p className="place-head-meta">
-          {!!summary.data?.all_count && <span>★ {Number(summary.data.all_avg).toFixed(1)} · {summary.data.all_count}</span>}
+        {(!!summary.data?.allCount || schedule) && <p className="place-head-meta">
+          {!!summary.data?.allCount && <span>★ {Number(summary.data.allAvg).toFixed(1)} · {summary.data.allCount}</span>}
           {schedule && <OpenNowLine schedule={schedule} en={en} />}
         </p>}
         <div className="place-head-actions">
