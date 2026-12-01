@@ -1,4 +1,8 @@
 # MEKONG WORLD MVP
+## Country Guide simplification
+- [x] Globally show Community (default), Scenery, Heritage; keep cover, flag, facts and travel action.
+- [x] Restrict guide-only retrieval to retained content and stop guide scheduled enrichment; preserve stored data and other travel consumers.
+- [x] 31 focused tests passed; Chile, Belgium and Vietnam mobile tabs/images/flags and travel action verified; build OK, no publication.
 ## Current Global Knowledge Agent
 - [x] Correct global classification, language scopes and physical image identity while preserving caches.
 - [x] Reuse licensed image/translation tools with bounded free-provider search and no background AI spending.

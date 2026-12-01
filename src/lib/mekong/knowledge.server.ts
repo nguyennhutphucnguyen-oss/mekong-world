@@ -4,7 +4,7 @@ import { canonicalEntities, currentStatement, wikiLanguage, SCENERY_TYPES, physi
 import { resolveLanguage } from "./languages";
 import { licensed } from "./local-landmarks.server";
 import { meters, normName } from "./reference-sync.server";
-import { countryGuideSchema, textBlockSchema, excerpt, referencePlaceSchema, SECTION_SOURCES, splitExtract, type CountryGuide, type ReferencePlace, type TextBlock } from "./knowledge";
+import { countryGuideSchema, textBlockSchema, excerpt, referencePlaceSchema, SECTION_SOURCES, COUNTRY_GUIDE_KINDS, compactGuide, splitExtract, type CountryGuide, type ReferencePlace, type TextBlock } from "./knowledge";
 const UA = "MEKONG-WORLD/1.0 (nguyennhutphucnguyen@gmail.com)";
 const flights = new Map<string, Promise<unknown>>();
 const memo = new Map<string, { at: number; value: unknown }>();
@@ -152,27 +152,34 @@ export async function countryCatalog() {
     return [...out.values()];
   });
 }
-function candidateQuery(country: string) {
+function candidateQuery(country: string, compact = false) {
   const groups = [
     ...SCENERY_TYPES.map(type => `?item wdt:P31 wd:${type} ; wdt:P17 wd:${country} ; wdt:P625 [] ; wdt:P18 [] . BIND("nature" AS ?kind)`),
     `?item wdt:P1435 wd:Q9259 ; wdt:P757 [] ; wdt:P17 wd:${country} . BIND("heritage" AS ?kind)`,
-    ...[["museum","Q33506"],["attraction","Q570116"],["city","Q515"],["festival","Q132241"]].map(([kind,type]) => `?item wdt:P31 wd:${type} ; wdt:P17 wd:${country} . BIND("${kind}" AS ?kind)`),
-    `?item wdt:P31 wd:Q746549 ; wdt:P495 wd:${country} . BIND("dish" AS ?kind)`
+    ...(compact ? [] : [["museum","Q33506"],["attraction","Q570116"],["city","Q515"],["festival","Q132241"]].map(([kind,type]) => `?item wdt:P31 wd:${type} ; wdt:P17 wd:${country} . BIND("${kind}" AS ?kind)`)),
+    ...(compact ? [] : [`?item wdt:P31 wd:Q746549 ; wdt:P495 wd:${country} . BIND("dish" AS ?kind)`])
   ];
   return `SELECT DISTINCT ?item ?kind WHERE { ${groups.map(g => `{ SELECT DISTINCT ?item ?kind WHERE { ${g} } LIMIT ${g.includes('BIND("nature"') ? 3 : 24} }`).join(" UNION ")} }`;
 }
 /** Two SPARQL requests on a cold catalog, one on a warm catalog; bounded entity API batches handle multivalues. */
-export async function countryGuide(code: string, basic = false): Promise<CountryGuide> {
-  return cached(`guide:${KNOWLEDGE_VERSION}:${code}:${basic ? "basic" : "full"}`, 7 * 86400_000, parseGuide, async () => {
+export async function countryGuide(code: string, basic = false, compact = false): Promise<CountryGuide> {
+  return cached(`${compact ? "guide:compact" : "guide"}:${KNOWLEDGE_VERSION}:${code}:${basic ? "basic" : "full"}`, 7 * 86400_000, v => { const g = parseGuide(v); return g && compact ? compactGuide(g) : g; }, async () => {
+    if (compact) {
+      // Reuse existing source-verified data without regenerating removed content or overwriting full caches.
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      const keys = [KNOWLEDGE_VERSION, "v6", "v5", "v4"].map(v => `guide:${v}:${code}:full`);
+      const saved = await db.from("location_lookup_cache").select("cache_key,payload").in("cache_key", keys);
+      for (const key of keys) { const g = parseGuide(saved.data?.find(r => r.cache_key === key)?.payload); if (g) return compactGuide(g); }
+    }
     const unavailable: string[] = [];
     const identity = (await countryCatalog()).find(c => c.code === code); if (!identity) throw new Error("No country identity available");
     const item = identity.id, country = (await entities([item]))[item]; if (!country) throw new Error("Country entity unavailable");
-    const relatedIds = [...ids(country, "P36"), ...ids(country, "P38"), ...ids(country, "P37"), ...ids(country, "P1622"), ...ids(country, "P172")];
+    const relatedIds = [...ids(country, "P36"), ...ids(country, "P38"), ...ids(country, "P37"), ...ids(country, "P1622"), ...(compact ? [] : ids(country, "P172"))];
     const related = await entities(relatedIds).catch(() => { unavailable.push("Wikidata facts labels"); return {} as Record<string, Entity>; });
     const name = (id: string) => related[id]?.labels?.["en"]?.value ?? null;
     const title = (site: string) => country.sitelinks?.[site]?.title ?? null;
     const wpTitle = title("enwiki"), wvTitle = title("enwikivoyage");
-    const texts = basic ? ["", ""] : await Promise.all([wpTitle ? extract("en.wikipedia.org", wpTitle).catch(e => { unavailable.push(`Wikipedia: ${e.message}`); return ""; }) : Promise.resolve(""), wvTitle ? extract("en.wikivoyage.org", wvTitle).catch(e => { unavailable.push(`Wikivoyage: ${e.message}`); return ""; }) : Promise.resolve("")]);
+    const texts = basic || compact ? ["", ""] : await Promise.all([wpTitle ? extract("en.wikipedia.org", wpTitle).catch(e => { unavailable.push(`Wikipedia: ${e.message}`); return ""; }) : Promise.resolve(""), wvTitle ? extract("en.wikivoyage.org", wvTitle).catch(e => { unavailable.push(`Wikivoyage: ${e.message}`); return ""; }) : Promise.resolve("")]);
     const wp = splitExtract(texts[0] ?? ""), wv = splitExtract(texts[1] ?? "");
     const sections: Record<string, TextBlock[]> = {};
     const source = (host: string, t: string | null) => ({ name: host.includes("wikivoyage") ? "Wikivoyage" : "Wikipedia", url: `https://${host}/wiki/${encodeURIComponent(t ?? "")}`, license: "CC BY-SA 4.0" });
@@ -180,13 +187,14 @@ export async function countryGuide(code: string, basic = false): Promise<Country
     if (!sections["overview"]?.length) sections["overview"] = blocks(wp, ["__lead"], source("en.wikipedia.org", wpTitle));
     sections["care"] = blocks(wv, ["Entry requirements", "Visas", "Visa", "Get in", "Get around", "Sleep", "Money", "Talk", "Respect", "Customs", "Connect", "Mobile", "Stay safe", "Stay healthy", "Climate"], source("en.wikivoyage.org", wvTitle));
     // Each step is cached on its own, so an interrupted run resumes from the last completed step.
-    let candidates: { id: string; kind: string }[] = basic ? [] : await cached(`knowledge:candidates:${KNOWLEDGE_VERSION}:${item}`, 7 * 86400_000, v => { const r = z.array(z.object({ id: z.string(), kind: z.string() })).min(1).safeParse(v); return r.success ? r.data : null; }, async () => (await sparql(candidateQuery(item))).map(r => ({ id: qid(String(r.item.value)), kind: String(r.kind.value) }))).catch(e => { unavailable.push(`Wikidata enrichment: ${e.message}`); return []; });
+    let candidates: { id: string; kind: string }[] = basic ? [] : await cached(`knowledge:candidates:${KNOWLEDGE_VERSION}:${item}${compact ? ":compact" : ""}`, 7 * 86400_000, v => { const r = z.array(z.object({ id: z.string(), kind: z.string() })).min(1).safeParse(v); return r.success ? r.data : null; }, async () => (await sparql(candidateQuery(item, compact))).map(r => ({ id: qid(String(r.item.value)), kind: String(r.kind.value) }))).catch(e => { unavailable.push(`Wikidata enrichment: ${e.message}`); return []; });
     if (!basic && !candidates.length && unavailable.length) {
       const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
       const prior = await db.from("location_lookup_cache").select("payload").in("cache_key", [6, 5, 4, 3, 2, 1].flatMap(n => [`guide:v${n}:${code}:full`, `guide:v${n}:${code}`])).limit(3);
       for (const r of prior.data ?? []) { const g = parseGuide(r.payload); if (g) candidates.push(...g.attractions.map(a => ({id:a.id,kind:a.kind})), ...g.heritage.map(h => ({id:h.id,kind:"heritage"})), ...g.cities.map(c => ({id:c.id,kind:"city"})), ...g.festivals.map(f => ({id:f.id,kind:"festival"})), ...g.dishes.map(d => ({id:d.id,kind:"dish"}))); }
       candidates = canonicalEntities(candidates);
     }
+    if (compact) candidates = candidates.filter(c => COUNTRY_GUIDE_KINDS.some(kind => kind === c.kind));
     const priority = ["heritage", "nature", "dish", "festival", "city", "attraction", "museum"];
     candidates = canonicalEntities(candidates.sort((a,b) => priority.indexOf(b.kind) - priority.indexOf(a.kind))).sort((a,b) => priority.indexOf(a.kind) - priority.indexOf(b.kind)).filter((c,i,all) => all.slice(0,i).filter(x => x.kind === c.kind).length < (c.kind === "heritage" ? 30 : 12));
     const details = await entities(candidates.map(c => c.id)).catch(e => { unavailable.push(`Wikidata entity details: ${e.message}`); return {} as Record<string, Entity>; });
@@ -297,11 +305,11 @@ async function sectionOverlay(original: CountryGuide, code: string, target: stri
   });
 }
 /** Base guide plus the selected section in the reader's language, for guests and members alike. */
-export async function localizedGuide(code: string, language: string, section: string, allowAI = true): Promise<CountryGuide> {
-  const original = await countryGuide(code); const target = resolveLanguage(language); if (target === "en") return original;
+export async function localizedGuide(code: string, language: string, section: string, allowAI = true, compact = false): Promise<CountryGuide> {
+  const original = await countryGuide(code, false, compact); const target = resolveLanguage(language); if (target === "en" || (compact && section === "community")) return original;
   const lang = wikiLanguage(target);
   const [overlay, labels] = await Promise.all([
-    sectionOverlay(original, code, target, section, allowAI),
+    compact ? Promise.resolve({ translation_status: "localized" as const, heading_source: null, blocks: [] }) : sectionOverlay(original, code, target, section, allowAI),
     entities([...original.attractions, ...original.heritage, ...original.dishes, ...original.festivals].map(r => r.id), target).catch(() => ({} as Record<string, Entity>)),
   ]);
   const localize = <T extends { id: string; name: string }>(rows: T[]) => rows.map(r => ({ ...r, name: labels[r.id]?.labels?.[lang]?.value ?? r.name }));

@@ -2,6 +2,10 @@ import { z } from "zod";
 /** Shared, client-safe shapes for sourced travel knowledge. Every block carries its source and licence. */
 export const GUIDE_SECTIONS = ["overview", "scenery", "heritage", "people", "culture", "cuisine", "festivals", "travel", "community"] as const;
 export type GuideSection = typeof GUIDE_SECTIONS[number];
+/** Visible Country Guide tabs; the legacy section catalog remains available to other travel tools. */
+export const COUNTRY_GUIDE_TABS = ["community", "scenery", "heritage"] as const;
+export type CountryGuideTab = typeof COUNTRY_GUIDE_TABS[number];
+export const COUNTRY_GUIDE_KINDS = ["nature", "heritage"] as const;
 export const CARE_TOPICS = ["visa", "transport", "weather", "accommodation", "currency", "language", "customs", "internet", "safety", "luggage"] as const;
 export type CareTopic = typeof CARE_TOPICS[number];
 export const sourceSchema = z.object({ name: z.string(), url: z.string(), license: z.string() });
@@ -27,6 +31,16 @@ export const countryGuideSchema = z.object({
 });
 export type CountryGuide = z.infer<typeof countryGuideSchema>;
 export type TextBlock = z.infer<typeof textBlockSchema>;
+
+/** A read-only projection: never overwrite or delete the original full travel cache. */
+export function compactGuide(guide: CountryGuide): CountryGuide {
+  const attractions = guide.attractions.filter(r => r.kind === "nature" && !guide.heritage.some(h => h.id === r.id));
+  const imageIds = new Set([...attractions, ...guide.heritage].map(r => r.id));
+  if (guide.facts.wikidata) imageIds.add(guide.facts.wikidata);
+  return { ...guide, sections: {}, attractions, cities: [], festivals: [], dishes: [],
+    photos: guide.photos.filter(p => (p.entity_id && imageIds.has(p.entity_id)) || p.url === guide.cover?.url),
+    facts: { ...guide.facts, ethnic_groups: [] } };
+}
 
 /** Split a MediaWiki plain-text extract into a lead and `== Heading ==` sections (any depth). */
 export function splitExtract(text: string) {
