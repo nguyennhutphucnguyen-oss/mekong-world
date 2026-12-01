@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/mekong/site-url";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { CountrySelect } from "@/components/mekong/country-select";
 import { getPublicDownload } from "@/lib/mekong/media.functions";
@@ -60,7 +61,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
   const originalDownload=useServerFn(getPublicDownload);
   useEffect(()=>{if(!repost)return;let active=true;void originalDownload({data:{postId:repost,index:0}}).then(async info=>{
     if(!info.url)throw new Error("Repost unavailable");const response=await fetch(info.url);if(!response.ok)throw new Error("Repost unavailable");const blob=await response.blob();if(!active)return;
-    setFile(new File([blob],info.type==="video"?"repost.mp4":"repost.jpg",{type:blob.type}));setSource("external");setCredit(info.author);setLicense(info.license.slice(0,300));setSourceUrl(info.source||`${window.location.origin}/community?moment=${repost}`);setPrompted(true);
+    setFile(new File([blob],info.type==="video"?"repost.mp4":"repost.jpg",{type:blob.type}));setSource("external");setCredit(info.author);setLicense(info.license.slice(0,300));setSourceUrl(info.source||`${siteOrigin()}/community?moment=${repost}`);setPrompted(true);
   }).catch(e=>toast.error(e.message));return()=>{active=false;};},[repost,originalDownload]);
 
   useEffect(() => { if (!file) { setPreview(""); return; } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url); }, [file]);

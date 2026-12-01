@@ -13,14 +13,21 @@ import { useProfileExtras } from "@/components/mekong/use-profile-extras";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { getPublicProfile } from "@/lib/mekong/public-profile.functions";
 import { toggleFollow } from "@/lib/mekong/data.functions";
+import { ShareSheet } from "@/components/mekong/share-sheet";
+import { siteUrl, PUBLISHED_ORIGIN } from "@/lib/mekong/site-url";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
 
+function profileMeta(p: { username: string; handle: string; bio?: string | null; avatarUrl?: string | null }) {
+  const title = `${p.username} (@${p.handle}) · MEKONG WORLD`, description = p.bio?.slice(0, 150) || "MEKONG WORLD explorer profile", url = `${PUBLISHED_ORIGIN}/u/${encodeURIComponent(p.handle)}`;
+  return [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "profile" }, { property: "og:url", content: url },
+    ...(p.avatarUrl ? [{ property: "og:image", content: p.avatarUrl }, { name: "twitter:image", content: p.avatarUrl }] : []), { name: "twitter:card", content: "summary" }];
+}
 const publicProfileQuery = (handle: string) => queryOptions({ queryKey: ["public-profile", handle.toLowerCase()], queryFn: () => getPublicProfile({ data: { handle } }), staleTime: 30_000 });
 
 export const Route = createFileRoute("/u/$handle")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(publicProfileQuery(params.handle)),
   head: ({ loaderData, params }) => ({ meta: loaderData?.state === "ok"
-    ? [{ title: `${loaderData.profile.username} (@${loaderData.profile.handle}) · MEKONG WORLD` }, { name: "description", content: loaderData.profile.bio?.slice(0, 150) || "MEKONG WORLD explorer profile" }]
+    ? profileMeta(loaderData.profile)
     : [{ title: `@${params.handle} · MEKONG WORLD` }, { name: "robots", content: "noindex" }] }),
   component: PublicProfile,
   errorComponent: ({ error, reset }: ErrorComponentProps) => { const router = useRouter(); return <div className="page-width py-16"><p role="alert">{error instanceof Error ? error.message : "Profile unavailable"}</p><Button onClick={() => { void router.invalidate(); reset(); }}>Thử lại</Button></div>; },
@@ -32,7 +39,7 @@ function PublicProfile() {
   const { data } = useSuspenseQuery(publicProfileQuery(handle));
   const { user, language } = useMekong(), en = language === "en", navigate = Route.useNavigate();
   const extras = useProfileExtras(), client = useQueryClient(), follow = useServerFn(toggleFollow);
-  const [tab, setTab] = useState<"posts" | "feedback">("posts"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false);
+  const [tab, setTab] = useState<"posts" | "feedback">("posts"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
   const own = data.state === "ok" && user?.id === data.profile.id;
   useEffect(() => { if (own) void navigate({ to: "/profile", replace: true }); }, [own, navigate]);
   const following = data.state === "ok" && !!extras.data?.following.some(f => f.id === data.profile.id);
@@ -41,10 +48,7 @@ function PublicProfile() {
   if (data.state !== "ok") return <div className="profile-page"><div className="pf-empty"><span><Lock /></span><p>{data.state === "unavailable" ? (en ? "Account unavailable" : "Tài khoản không khả dụng") : (en ? "Profile not found" : "Không tìm thấy hồ sơ")}</p><Button asChild variant="outline"><Link to="/">{en ? "Home" : "Trang chủ"}</Link></Button></div></div>;
   const p = data.profile, code = countryFromProfile(p.country ?? "");
   const list = tab === "posts" ? data.moments : data.reviews;
-  async function share() {
-    const url = `${window.location.origin}/u/${encodeURIComponent(p.handle)}`;
-    try { if (navigator.share) { await navigator.share({ title: p.username, url }); return; } await navigator.clipboard.writeText(url); toast.success(en ? "Link copied" : "Đã sao chép liên kết"); } catch { /* cancelled */ }
-  }
+
   return <div className="profile-page fade-in">
     
     <section className="pf-cover" style={p.coverUrl ? { backgroundImage: `url(${p.coverUrl})` } : undefined} />
@@ -66,7 +70,8 @@ function PublicProfile() {
       <div className="pf-actions">
         {user ? <Button className="flex-1" variant={following ? "secondary" : "default"} disabled={mutate.isPending} onClick={() => mutate.mutate()}>{following ? <UserCheck /> : <UserPlus />}{following ? (en ? "Following" : "Đang theo dõi") : (en ? "Follow" : "Theo dõi")}</Button>
           : <Button asChild className="flex-1"><Link to="/auth">{en ? "Follow" : "Theo dõi"}</Link></Button>}
-        <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={share}><Share2 /></Button>
+        <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
+        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(p.handle)}`)} title={p.username} en={en} />
       </div>
     </div>
     <section className="pf-content">

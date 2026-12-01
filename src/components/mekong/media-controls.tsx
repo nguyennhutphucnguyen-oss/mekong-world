@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/mekong/site-url";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -25,7 +26,7 @@ export function MediaControls({ moment }: { moment: Moment }) {
       if (!info.url) throw new Error("Download unavailable");
       const response = await fetch(info.url); if (!response.ok) throw new Error("Download unavailable");
       const blob = await response.blob();
-      const source = info.source || `${window.location.origin}/community?moment=${moment.id}`;
+      const source = info.source || `${siteOrigin()}/community?moment=${moment.id}`;
       const credit = `${info.author}\nOriginal: ${source}\nLicense / permission: ${info.license}\nMEKONG WORLD original: ${moment.id}\nReposts and duplicates earn no posting Points.`;
       for (const [data, filename] of [[blob, `mekong-${moment.id}-${index + 1}.${info.type === "video" ? "mp4" : blob.type.includes("png") ? "png" : "jpg"}`], [new Blob([credit], { type: "text/plain" }), `mekong-${moment.id}-${index + 1}-credit.txt`]] as const) {
         const url = URL.createObjectURL(data), a = document.createElement("a"); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);

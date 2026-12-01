@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/mekong/site-url";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { trustedMetrics } from "@/lib/mekong/fraud";
 import { MediaControls } from "./media-controls";
@@ -144,7 +145,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     }
     action();
   }
-  function postUrl() { return moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : moment.is_flow ? `${window.location.origin}/flow?post=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`; }
+  function postUrl() { return moment.forum_country ? `${siteOrigin()}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${siteOrigin()}/gallery?photo=${moment.id}` : moment.is_flow ? `${siteOrigin()}/flow?post=${moment.id}` : `${siteOrigin()}/community?moment=${moment.id}`; }
   async function share() {
     const url = postUrl();
     try {

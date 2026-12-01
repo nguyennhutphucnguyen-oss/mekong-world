@@ -1,0 +1,22 @@
+import { useEffect, useState } from "react";
+import { Copy, Download, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+
+/** Copy link, native share and a savable QR code for one public URL. */
+export function ShareSheet({ open, onOpenChange, url, title, en }: { open: boolean; onOpenChange: (o: boolean) => void; url: string; title: string; en: boolean }) {
+  const [qr, setQr] = useState(""), [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function"); }, []);
+  useEffect(() => { if (!open) return; let live = true; void import("qrcode").then(m => m.toDataURL(url, { width: 320, margin: 2, errorCorrectionLevel: "M" })).then(d => { if (live) setQr(d); }).catch(() => undefined); return () => { live = false; }; }, [open, url]);
+  async function copy() { try { await navigator.clipboard.writeText(url); toast.success(en ? "Link copied" : "Đã sao chép liên kết"); } catch { toast.error(en ? "Copy unavailable" : "Không sao chép được"); } }
+  async function native() { try { await navigator.share({ title, url }); } catch { /* cancelled */ } }
+  return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
+    <SheetHeader><SheetTitle>{en ? "Share profile" : "Chia sẻ hồ sơ"}</SheetTitle><SheetDescription className="truncate">{url}</SheetDescription></SheetHeader>
+    <div className="mt-4 grid gap-3">
+      <Button type="button" variant="outline" className="justify-start" onClick={copy}><Copy />{en ? "Copy link" : "Sao chép liên kết"}</Button>
+      {canShare && <Button type="button" variant="outline" className="justify-start" onClick={native}><Share2 />{en ? "Share…" : "Chia sẻ..."}</Button>}
+      {qr && <figure className="grid justify-items-center gap-2"><img src={qr} width={200} height={200} alt={en ? "QR code of the profile link" : "Mã QR liên kết hồ sơ"} /><Button asChild variant="ghost" size="sm"><a href={qr} download="mekong-world-qr.png"><Download />{en ? "Save QR" : "Lưu mã QR"}</a></Button></figure>}
+    </div>
+  </SheetContent></Sheet>;
+}

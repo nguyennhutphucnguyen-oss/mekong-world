@@ -34,6 +34,8 @@ import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
+import { ShareSheet } from "@/components/mekong/share-sheet";
+import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
 export const Route = createFileRoute("/profile")({
   head: () =>
@@ -54,7 +56,7 @@ function Profile() {
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [bioOpen, setBioOpen] = useState(false);
+  const [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("settings") === "1") setSettings("menu"); }, []);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
@@ -157,11 +159,7 @@ function Profile() {
   const published = posts.filter((p) => !p.is_draft);
   const momentsShown = published.filter((p) => !p.is_feedback);
   const reviews = published.filter((p) => p.is_feedback);
-  async function shareProfile() {
-    const url = window.location.origin + "/profile";
-    try { if (navigator.share) { await navigator.share({ title: profile.username, url }); return; } await navigator.clipboard.writeText(url); toast.success(en ? "Link copied" : "Đã sao chép liên kết"); }
-    catch { /* share cancelled */ }
-  }
+
   async function signOut() {
     if (!window.confirm(en ? "Sign out of MEKONG WORLD?" : "Đăng xuất khỏi MEKONG WORLD?")) return;
     try { await endAccountSession({ cancelQueries: () => client.cancelQueries(), clear: () => client.clear(), signOut: scope => supabase.auth.signOut({ scope }), navigate: () => navigate({ to: "/auth", replace: true }) }); }
@@ -199,7 +197,8 @@ function Profile() {
         </div>
         <div className="pf-actions">
           <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? "Edit profile" : "Chỉnh sửa hồ sơ"}</Button>
-          <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={shareProfile}><Share2 /></Button>
+          <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
+          <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(profile.handle)}`)} title={profile.username} en={en} />
           <Button variant="outline" size="icon" aria-label={en ? "Settings" : "Cài đặt"} onClick={() => setSettings("menu")}><Settings /></Button>
         </div>
       </div>
