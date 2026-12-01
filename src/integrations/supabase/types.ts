@@ -198,6 +198,132 @@ export type Database = {
         }
         Relationships: []
       }
+      app_lock_events: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          success: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          success: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          success?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_lock_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_lock_settings: {
+        Row: {
+          auto_lock_minutes: number
+          enabled: boolean
+          failed_count: number
+          locked_until: string | null
+          method: string
+          needs_pi_reauth: boolean
+          pin_hash: string | null
+          pin_length: number | null
+          require_admin: boolean
+          require_business: boolean
+          require_delete: boolean
+          require_payments: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_lock_minutes?: number
+          enabled?: boolean
+          failed_count?: number
+          locked_until?: string | null
+          method?: string
+          needs_pi_reauth?: boolean
+          pin_hash?: string | null
+          pin_length?: number | null
+          require_admin?: boolean
+          require_business?: boolean
+          require_delete?: boolean
+          require_payments?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_lock_minutes?: number
+          enabled?: boolean
+          failed_count?: number
+          locked_until?: string | null
+          method?: string
+          needs_pi_reauth?: boolean
+          pin_hash?: string | null
+          pin_length?: number | null
+          require_admin?: boolean
+          require_business?: boolean
+          require_delete?: boolean
+          require_payments?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_lock_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_lock_unlocks: {
+        Row: {
+          expires_at: string
+          id: string
+          session_id: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          id?: string
+          session_id: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          expires_at?: string
+          id?: string
+          session_id?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_lock_unlocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       beauty_flow_permissions: {
         Row: {
           allow_cover: boolean

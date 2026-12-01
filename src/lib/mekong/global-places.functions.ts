@@ -24,6 +24,7 @@ export const getSavedGlobalExplore=createServerFn({method:"GET"}).middleware([re
  return {places:r.data.map(p=>({...p,cover_url:p.cover_path?photos[p.cover_path]??null:null})),total:r.count??0};
 });
 export const saveConnectPlace=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>connectPlaceSchema.parse(i)).handler(async({data,context})=>{
+ const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "business");
  if(!data.id&&(!data.cover_path||data.gallery_paths.length>9))throw new Error("Register with 1–10 real photos");
  if(!data.id&&data.is_business&&(!data.pin_confirmed||data.latitude===null||data.longitude===null))throw new Error("Confirm the actual business entrance on the map");
  if(data.accepted_cryptocurrencies.length&&!data.crypto_lawful)throw new Error("Confirm that declared cryptocurrency acceptance is lawful locally");

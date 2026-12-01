@@ -3604,3 +3604,30 @@ main:has(.flow-page) { padding-inline: 0; }
 .checkin-hint { border: 1px dashed var(--primary); border-radius: .8rem; }
 .checkin-hint strong { color: var(--primary); }
 .mc-ownerbar button[data-variant="outline"], .mc-ownerbar .border { background: transparent; color: var(--primary-foreground); border-color: color-mix(in oklab, var(--primary-foreground) 70%, transparent); }
+
+/* App lock */
+.pin-pad { display: grid; gap: 20px; justify-items: center; }
+.pin-dots { display: flex; gap: 14px; }
+.pin-dots span { width: 14px; height: 14px; border-radius: 999px; border: 2px solid var(--primary); }
+.pin-dots span.on { background: var(--primary); }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; }
+.pin-keys button { width: 72px; height: 72px; border-radius: 999px; background: var(--secondary); font-size: 24px; font-weight: 600; display: grid; place-items: center; }
+.pin-keys button:active { background: color-mix(in oklab, var(--primary) 18%, transparent); }
+.app-lock-screen { position: fixed; inset: 0; z-index: 100; background: var(--background); display: grid; place-items: center; padding: 24px; overflow-y: auto; }
+.app-lock-card { display: grid; gap: 16px; justify-items: center; width: min(360px, 100%); text-align: center; }
+.app-lock-avatar { width: 72px; height: 72px; border-radius: 999px; object-fit: cover; background: var(--secondary); }
+.lock-rows { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; }
+.lock-rows > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 56px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.lock-rows > *:first-child { border-top: 0; }
+
+/* Opening hours */
+.hours-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.hours-chip.on { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.hours-day { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+.hours-pill { border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); padding: 6px 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.time-wheels { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.time-wheel { height: 200px; width: 64px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.time-wheel button { display: block; height: 40px; width: 100%; scroll-snap-align: center; font-size: 20px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.time-wheel button.on { color: var(--foreground); font-weight: 700; }
+.lang-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.lang-chip.on { background: color-mix(in oklab, var(--primary) 14%, transparent); border-color: var(--primary); color: var(--primary); font-weight: 600; }

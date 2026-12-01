@@ -37,6 +37,7 @@ export const getBusinessPrivate = createServerFn({ method: "GET" }).middleware([
 });
 /** Saves the validated per-category JSON, general extras and private details after the listing itself was saved. */
 export const saveBusinessDetails = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => businessExtrasSchema.parse(i)).handler(async ({ data, context }) => {
+  const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "business");
   const manages = await context.supabase.rpc("manages_business", { _place: data.place_id });
   if (manages.data !== true) throw new Error("Business access required");
   const t = templateById(data.template)!;

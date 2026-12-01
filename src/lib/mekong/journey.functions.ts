@@ -10,7 +10,7 @@ export const getMyJourneys=createServerFn({method:"GET"}).middleware([requireAct
 export const saveMyJourney=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>journeySchema.parse(i)).handler(async({data,context})=>{
   const r=await context.supabase.rpc("save_journey",{_values:data});if(r.error)throw new Error(r.error.message);return r.data;
 });
-export const deleteMyJourney=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({id:z.uuid(),revision:z.number().int().min(1)}).parse(i)).handler(async({data,context})=>{
+export const deleteMyJourney=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({id:z.uuid(),revision:z.number().int().min(1)}).parse(i)).handler(async({data,context})=>{const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "delete");
   const r=await context.supabase.rpc("delete_journey",{_id:data.id,_revision:data.revision});if(r.error)throw new Error(r.error.message);return r.data;
 });
 export const getTravelReferences=createServerFn({method:"GET"}).inputValidator(i=>z.object({country:z.string().regex(/^[A-Z]{2}$/).optional(),kind:z.enum(["culture","hospital","pharmacy","transport"]).optional()}).parse(i)).handler(async({data})=>{

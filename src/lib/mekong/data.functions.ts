@@ -100,6 +100,7 @@ export const deleteMoment = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
   .inputValidator((input) => z.uuid().parse(input))
   .handler(async ({ data, context }) => {
+    const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "delete");
     const post = await context.supabase
       .from("posts")
       .select("media_path,attachments")

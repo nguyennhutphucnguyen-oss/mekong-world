@@ -15,6 +15,7 @@ import { useEffect, type ReactNode } from "react";
 import { MekongProvider } from "@/components/mekong/context";
 import { DiscoveryLocationProvider } from "@/components/mekong/discovery-location";
 import { FirstRunGate } from "@/components/mekong/first-run-gate";
+import { AppLockGate } from "@/components/mekong/app-lock";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -135,7 +136,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <MekongProvider>
         <DiscoveryLocationProvider>
-        <FirstRunGate><main><Outlet /></main></FirstRunGate>
+        <AppLockGate><FirstRunGate><main><Outlet /></main></FirstRunGate></AppLockGate>
         <Toaster />
         </DiscoveryLocationProvider>
       </MekongProvider>

@@ -38,6 +38,11 @@ import { BusinessPayments } from "@/components/mekong/business-payments";
 import { Money } from "@/components/mekong/money";
 import { PayWithPi } from "@/components/mekong/pi-payments";
 import { BusinessDetailsView } from "@/components/mekong/business-details-view";
+import { OpeningHoursSummary } from "@/components/mekong/opening-hours-summary";
+import { ServedLanguagesLine } from "@/components/mekong/served-languages";
+import { weekScheduleSchema, type WeekSchedule } from "@/lib/mekong/opening-hours";
+import { isServedCode } from "@/lib/mekong/served-languages";
+function generalOf(details: unknown): Record<string, unknown> { const g = details && typeof details === "object" ? (details as Record<string, unknown>)["general"] : null; return g && typeof g === "object" ? g as Record<string, unknown> : {}; }
 import { BusinessClaim } from "@/components/mekong/business-claim";
 import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions";
 import { originalPrice } from "@/lib/mekong/place-validation";
@@ -96,6 +101,8 @@ function Place() {
       </div>
     );
   const { place, gallery, items } = detail;
+  const general = generalOf(place.category_details), parsedHours = weekScheduleSchema.safeParse(general["hours_v2"]);
+  const schedule = parsedHours.success ? parsedHours.data as WeekSchedule : null, served = Array.isArray(general["served_languages"]) ? (general["served_languages"] as unknown[]).filter(isServedCode) : [];
   const translations =
     place.translations &&
     typeof place.translations === "object" &&
@@ -302,10 +309,11 @@ function Place() {
               </p>
             )}
           </div>
-          {place.opening_hours && <div>
+          {(schedule || place.opening_hours) && <div>
             <strong className="flex gap-2 items-center"><Clock size={15} />{en ? uiCopy.u_be5eb8d380 : uiCopy.u_be5eb8d380}</strong>
-            <p className="whitespace-pre-wrap">{place.opening_hours}</p>
+            {schedule ? <OpeningHoursSummary schedule={schedule} en={en} /> : <p className="whitespace-pre-wrap">{place.opening_hours}</p>}
           </div>}
+          {!!served.length && <ServedLanguagesLine codes={served} en={en} />}
           {place.contact && <div>
             <strong className="flex gap-2 items-center"><Phone size={15} />{en ? uiCopy.u_603522f107 : uiCopy.u_603522f107}</strong>
             <p className="whitespace-pre-wrap">{place.contact}</p>

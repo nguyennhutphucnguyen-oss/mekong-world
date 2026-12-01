@@ -23,3 +23,6 @@
 - [x] Read and implement professional check-in location picker brief after the current country fix
 - [x] Add distinct self-drive rental category with validated vehicle/requirement fields, passport-retention warning and shared public/checklist requirements
 - [ ] Hackathon: live π price and Pi Testnet payments activate once COINMARKETCAP_API_KEY and PI_NETWORK_API_KEY are added (code ready)
+- [x] App lock: PIN/biometric second factor, unlock screen, server-enforced fresh verification
+- [x] Opening-hours editor redesign: presets, day cards, 24h wheel picker, shifts, overnight, holidays, timezone, public open-now summary
+- [x] Served-languages multi-select (chips + searchable 30 languages, ISO codes, default country language, public chips)

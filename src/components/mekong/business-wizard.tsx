@@ -20,6 +20,11 @@ import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { customerCurrency } from "@/lib/mekong/pricing";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { reorderBusinessPhotos } from "@/lib/mekong/business-registration";
+import { OpeningHoursEditor } from "./opening-hours-editor";
+import { ServedLanguagesPicker } from "./served-languages";
+import { browserTimeZone, fromLegacy, scheduleValid, toLegacy, weekScheduleSchema, type WeekSchedule } from "@/lib/mekong/opening-hours";
+import { countryLanguage, isServedCode } from "@/lib/mekong/served-languages";
+import type { TranslationLanguage } from "@/lib/mekong/languages";
 import { FAMILY_FIELDS, TEMPLATES, TEMPLATE_GROUPS, WEEKDAYS, hoursSummary, inferTemplate, missingDetails, templateById, type DayHours, type FieldSpec } from "@/lib/mekong/business-templates";
 import { WIZARD_COPY } from "@/lib/mekong/merchant-copy";
 import { formatUi } from "@/lib/mekong/ui-copy";
@@ -30,7 +35,7 @@ type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
 type Rec = Record<string, unknown>;
 const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Mountain, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
 const CARD = ["visa", "mastercard", "jcb", "unionpay"];
-type Form = { template: string; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
+type Form = { template: string; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
 
 function initial(place: OwnedPlace | null, categorySlug: string): Form {
@@ -38,7 +43,9 @@ function initial(place: OwnedPlace | null, categorySlug: string): Form {
   return { template: place?.business_template ?? (place ? inferTemplate(categorySlug) : ""), name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", address: place?.address ?? "",
     point: place?.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null, confirmed: place?.latitude != null, phone: place?.contact ?? "",
     email: typeof g["email"] === "string" ? g["email"] : "", website: typeof g["website"] === "string" ? g["website"] : "", languages: typeof g["languages"] === "string" ? g["languages"] : "",
-    hours: isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {}, logo: typeof g["logo_path"] === "string" ? g["logo_path"] : "",
+    hours: isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {},
+    schedule: (() => { const v2 = weekScheduleSchema.safeParse(g["hours_v2"]); return v2.success ? v2.data as WeekSchedule : fromLegacy(isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {}, browserTimeZone()); })(),
+    served: Array.isArray(g["served_languages"]) ? (g["served_languages"] as unknown[]).filter(isServedCode) : [countryLanguage(place?.country_code)], logo: typeof g["logo_path"] === "string" ? g["logo_path"] : "",
     photos: [...(place?.cover_path ? [place.cover_path] : []), ...(place?.gallery_paths ?? [])].filter((p, i, a) => a.indexOf(p) === i),
     details: Object.fromEntries(Object.entries(d).filter(([k]) => k !== "general")), currency: place?.currency_code ?? "VND", methods: place?.payment_methods ?? [], pi: g["pi_payments"] === true, licence: "", licencePath: null, rep: "" };
 }
@@ -94,7 +101,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const stepIssues = (n: number): string[] => {
     const l = (s: string) => s.replace(/\*$/, "");
     if (n === 1) return tpl ? [] : [w.pickType];
-    if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone)].filter((x): x is string => !!x);
+    if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone), !scheduleValid(f.schedule) && l(w.hours), !f.served.length && l(w.languages)].filter((x): x is string => !!x);
     if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
     return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
   };
@@ -107,13 +114,13 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       const listing = await saveListing({ data: connectPlaceSchema.parse({
         id: place?.id ?? null, revision: place?.listing_revision ?? 0, name: f.name.trim(), name_vi: place?.name_vi ?? "", description: f.short.trim(), description_vi: place?.description_vi ?? "", translations: place?.translations ?? {},
         country_code: f.country, province: place?.province ?? "", city: f.city.trim(), locality: place?.locality ?? "", address: f.address.trim(), category_id: category, currency_code: f.currency,
-        contact: f.phone.trim(), opening_hours: hoursSummary(f.hours, !en) || place?.opening_hours || "", is_business: true,
+        contact: f.phone.trim(), opening_hours: hoursSummary(toLegacy(f.schedule), !en) || place?.opening_hours || "", is_business: true,
         latitude: f.point!.latitude, longitude: f.point!.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
         payment_methods: place?.verified && place.owner_id === user?.id ? place.payment_methods : f.methods, accepted_cryptocurrencies: place?.accepted_cryptocurrencies ?? [], crypto_lawful: true,
         vegetarian: place?.vegetarian ?? false, serves_beer: place?.serves_beer ?? false, business_status: place?.business_status ?? "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
         delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
       }) });
-      await saveDetails({ data: { place_id: listing.id, template: f.template, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: f.hours as never, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
+      await saveDetails({ data: { place_id: listing.id, template: f.template, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: toLegacy(f.schedule) as never, hours_v2: f.schedule, served_languages: f.served, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
       await dropDraft({ data: { place_id: placeId } }).catch(() => undefined);
       return listing;
     },
@@ -138,7 +145,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <Field label={w.photos}><small className="bw-help">{w.photosHint}</small><div className="bw-photos">
         {f.photos.map((p, i) => <PhotoTile key={p} src={previews[p]} cover={i === 0} onRemove={() => set("photos", f.photos.filter(x => x !== p))} onLeft={i > 0 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i - 1)) : undefined} onRight={i < f.photos.length - 1 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i + 1)) : undefined} />)}
         {f.photos.length < 10 && <UploadTile label={w.addPhoto} multiple disabled={busy} onFiles={fl => void uploadFiles(fl, p => setF(o => ({ ...o, photos: o.photos.length < 10 ? [...o.photos, p] : o.photos })))} />}</div></Field>
-      <Field label={w.country}><CountrySelect value={f.country} onChange={v => set("country", v)} language={language} detectDefault={!place} required label={w.country} /></Field>
+      <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
       <Field label={w.city}><Input className="bw-input" value={f.city} maxLength={100} onChange={e => set("city", e.target.value)} /></Field>
       <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} onChange={e => set("address", e.target.value)} /></Field>
       <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
@@ -148,11 +155,8 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>
       <Field label={w.email}><Input className="bw-input" type="email" value={f.email} maxLength={200} onChange={e => set("email", e.target.value)} /></Field>
       <Field label={w.website}><Input className="bw-input" type="url" placeholder="https://" value={f.website} maxLength={500} onChange={e => set("website", e.target.value)} /></Field>
-      <Field label={w.hours}><div className="bw-hours">{WEEKDAYS.map(([k, vi, enDay]) => { const d = f.hours[k] ?? { mode: "open" as const }; const put = (v: DayHours) => set("hours", { ...f.hours, [k]: v });
-        return <div key={k} className="bw-day"><strong>{en ? enDay : vi}</strong>
-          <select className="field-select" value={d.mode} aria-label={en ? enDay : vi} onChange={e => put({ ...d, mode: e.target.value as DayHours["mode"] })}><option value="open">{w.openDay}</option><option value="24h">{w.open24}</option><option value="closed">{w.closed}</option></select>
-          {d.mode === "open" && <><Input type="time" aria-label={`${en ? enDay : vi} open`} value={d.open ?? ""} onChange={e => put({ ...d, open: e.target.value })} /><Input type="time" aria-label={`${en ? enDay : vi} close`} value={d.close ?? ""} onChange={e => put({ ...d, close: e.target.value })} /></>}</div>; })}</div></Field>
-      <Field label={w.languages}><Input className="bw-input" value={f.languages} maxLength={200} onChange={e => set("languages", e.target.value)} /></Field>
+      <Field label={w.hours}><OpeningHoursEditor en={en} value={f.schedule} onChange={v => set("schedule", v)} /></Field>
+      <Field label={w.languages}><ServedLanguagesPicker en={en} value={f.served} onChange={v => set("served", v)} /></Field>
     </div>}
 
     {step === 3 && tpl && <div className="bw-form">{fields.map(spec => <SpecField key={spec.key} spec={spec} value={f.details[spec.key]} currency={f.currency} en={en} busy={busy} previews={previews}

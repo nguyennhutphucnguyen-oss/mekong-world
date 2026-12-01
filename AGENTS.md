@@ -75,3 +75,5 @@ use the editor.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
 
+- App lock is a second factor, never a login: PIN hashes (salted PBKDF2) and unlocks per session live in service-only tables; sensitive server functions call `requireAppLockVerification` (fresh <5 min) so the client cannot skip it.
+- Business opening hours are stored as `general.hours_v2` (timezone, shifts, holidays) with the legacy `hours`/`opening_hours` derived for older readers; served languages are ISO codes in `general.served_languages`.

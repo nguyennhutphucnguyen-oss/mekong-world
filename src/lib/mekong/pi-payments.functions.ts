@@ -21,6 +21,7 @@ export const createPiOrder = createServerFn({ method: "POST" }).middleware([requ
   .inputValidator(i => z.discriminatedUnion("kind", [z.object({ kind: z.literal("business"), item_id: z.uuid() }), z.object({ kind: z.literal("tip"), amount: z.number().refine(v => TIP_AMOUNTS.some(t => t === v)) })]).parse(i))
   .handler(async ({ data, context }) => {
     if (!key()) fail("Pi payments are not enabled");
+    const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "payments");
     await payerUid(context.userId);
     const db = await admin();
     let row: { kind: "business" | "tip"; place_id: string | null; item_id: string | null; item_name: string; fiat_amount: number | null; fiat_currency: string | null; pi_usd: number | null; amount_pi: number; memo: string; quote_expires_at: string };
@@ -55,6 +56,7 @@ export const approvePiOrder = createServerFn({ method: "POST" }).middleware([req
   .inputValidator(i => z.object({ order_id: z.uuid(), payment_id: z.string().min(1).max(120) }).parse(i))
   .handler(async ({ data, context }) => {
     const k = key() ?? fail("Pi payments are not enabled");
+    const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "payments");
     const order = await loadOrder(data.order_id, context.userId), uid = await payerUid(context.userId);
     if (order.status === "approved" && order.payment_id === data.payment_id) return { status: "approved" };
     if (order.status !== "created") fail("Order is no longer payable");

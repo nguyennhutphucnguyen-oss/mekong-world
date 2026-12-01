@@ -60,6 +60,7 @@ export const getBusinessReviews = createServerFn({ method: "GET" }).middleware([
 export const reviewBusiness = createServerFn({ method: "POST" }).middleware([requireFounder])
   .inputValidator(i => z.object({ place_id: z.uuid(), approve: z.boolean(), reason: z.string().trim().max(500) }).refine(v => v.approve || v.reason.length >= 5, "A rejection reason is required").parse(i))
   .handler(async ({ data, context }) => {
+    const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "admin");
     const r = await context.supabase.rpc("owner_review_business", { _place: data.place_id, _approve: data.approve, _reason: data.reason });
     if (r.error) throw new Error(r.error.message);
     return { status: r.data as "verified" | "rejected" };
@@ -79,6 +80,7 @@ export const getApprovalQueue = createServerFn({ method: "GET" }).middleware([re
 export const createTestBusiness = createServerFn({ method: "POST" }).middleware([requireFounder])
   .inputValidator(i => z.object({ template: z.string().regex(/^[a-z_]{2,40}$/) }).parse(i))
   .handler(async ({ data, context }) => {
+    const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "admin");
     const { templateById } = await import("./business-templates");
     const t = templateById(data.template); if (!t) throw new Error("Unknown business type");
     const cat = await context.supabase.from("place_categories").select("id").eq("slug", t.category).single();
@@ -88,6 +90,7 @@ export const createTestBusiness = createServerFn({ method: "POST" }).middleware(
     return { id: r.data as string };
   });
 export const deleteTestBusinesses = createServerFn({ method: "POST" }).middleware([requireFounder]).handler(async ({ context }) => {
+  const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "admin");
   const r = await context.supabase.rpc("owner_delete_test_businesses");
   if (r.error) throw new Error(r.error.message);
   return { deleted: r.data as number };

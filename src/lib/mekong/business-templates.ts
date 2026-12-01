@@ -1,3 +1,5 @@
+import { LANGUAGE_CODES } from "./languages";
+import { weekScheduleSchema } from "./opening-hours";
 import { z } from "zod";
 /** Client-safe business registration templates: groups, per-category field specs and server-checked schemas. */
 export type FieldKind = "text" | "textarea" | "number" | "money" | "select" | "multi" | "bool" | "time" | "list";
@@ -128,7 +130,7 @@ export function hoursSummary(h: Partial<Record<string, DayHours>>, vi = true) {
 }
 export const generalSchema = z.object({
   email: z.union([z.literal(""), z.email().max(200)]).optional(), website: z.union([z.literal(""), z.url().max(500).refine(u => u.startsWith("https://"))]).optional(),
-  languages: z.string().max(200).optional(), logo_path: z.string().max(300).optional(), hours: weekHoursSchema.optional(),
+  languages: z.string().max(200).optional(), served_languages: z.array(z.enum(LANGUAGE_CODES)).max(30).optional(), hours_v2: weekScheduleSchema.optional(), logo_path: z.string().max(300).optional(), hours: weekHoursSchema.optional(),
   pi_payments: z.boolean().optional(),
 });
 export const businessExtrasSchema = z.object({
