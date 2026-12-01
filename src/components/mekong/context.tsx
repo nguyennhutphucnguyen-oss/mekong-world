@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { getLanguagePreferences, saveLanguagePreferences } from "@/lib/mekong/translation.functions";
 import { resolveInterfaceLanguage } from "@/lib/mekong/interface-language";
 import { resolveLanguage, navigationWords, type TranslationLanguage } from "@/lib/mekong/languages";
+import { postSelect } from "@/lib/mekong/post-select";
 const Context = createContext<{
   language: Language;
   setLanguage: (l: Language) => void;
@@ -136,7 +137,7 @@ export function usePrivateData() {
         supabase
           .from("posts")
           .select(
-            "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
+            postSelect,
           )
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })

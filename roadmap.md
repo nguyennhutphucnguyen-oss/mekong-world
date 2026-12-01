@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Verify explicit post/author relationships and friendly Vietnamese retry boundaries; owner query verified, profile grid UI blocked by legacy Pi-link gate
+- [x] Fix portrait sign-in artwork layering, responsive image sizes and title; checked four phone sizes and simulated Pi Browser (real Pi Browser unavailable)
 - [x] Latest sign-in brief: remove dots, full-screen artwork/light text/glass warning; preview-only secret-gated owner quick login with audited 5/15-minute lockout and Founder reminder
 - [x] Allow the sole server-role owner to quick-login on enabled preview hosts before Pi linkage; preserve every other safeguard and same-account linking
 - [ ] Activate owner quick login after owner sets DEV_LOGIN_ENABLED/DEV_LOGIN_CODE (Pi linkage is not required for preview)

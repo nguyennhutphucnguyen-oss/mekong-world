@@ -1,7 +1,8 @@
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
-import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { RouteError } from "@/components/route-error";
 import { queryOptions, useQuery, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/u/$handle")({
     ? profileMeta(loaderData.profile)
      : [{ title: `@${params.handle} · MEKONG WORLD` }, { name: "description", content: "MEKONG WORLD member profile." }, {property:"og:title",content:`@${params.handle} · MEKONG WORLD`},{property:"og:description",content:"MEKONG WORLD member profile."},{property:"og:type",content:"profile"},{name:"twitter:card",content:"summary"}, { name: "robots", content: "noindex" }] }),
   component: PublicProfile,
-  errorComponent: ({ error, reset }: ErrorComponentProps) => { const router = useRouter(); return <div className="page-width py-16"><p role="alert">{error instanceof Error ? error.message : UI_COPY.en.u_28cd41288f}</p><Button onClick={() => { void router.invalidate(); reset(); }}>{UI_COPY.vi.u_e353f2f3d3}</Button></div>; },
+  errorComponent: RouteError,
   notFoundComponent: () => <div className="page-width py-16"><p>{UI_COPY.vi.u_35ed9964d1}</p></div>,
 });
 

@@ -30,3 +30,5 @@
 - "Open in Pi Browser" targets VITE_PINET_URL, then VITE_PUBLIC_SITE_URL (pi:// deep link on phones, QR on desktop); never the preview or fallback origin, so unpublished builds say so honestly.
 - Developer quick login uses server-checked preview origins, private atomic attempt reservations and the sole owner-role row, even before Pi linkage; missing secrets fail closed, and only a server-verified owner can defer legacy linking on enabled preview origins.
 - Legacy account access gates use server-read provider identities and Pi links; linking preserves the same user ID behind a fresh-session, one-use origin-bound challenge rather than matching editable names or email.
+- All full post reads reuse the browser-safe FK-qualified post selector; route errors share a Vietnamese retry boundary and log details rather than exposing them.
+- Portrait sign-in layers full-width contained artwork above a blurred fill; landscape retains cover, with fixed image ratios preventing layout shift.

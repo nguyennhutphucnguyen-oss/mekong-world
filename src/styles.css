@@ -3696,19 +3696,21 @@ main:has(.flow-page) { padding-inline: 0; }
   --signin-glass: color-mix(in oklab, var(--signin-surface) 10%, transparent);
   --signin-image-overlay: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--signin-green) 55%, transparent) 40%, color-mix(in oklab, var(--signin-green) 92%, transparent) 70%, var(--signin-green) 100%);
   --signin-text-shadow: 0 2px 8px var(--signin-green);
+  --signin-artwork-fade: linear-gradient(180deg, var(--signin-surface) 0%, var(--signin-surface) 85%, transparent 100%);
 }
 .pi-login-stage { min-height: 100dvh; width: 100vw; margin-inline: calc(50% - 50vw); background: var(--signin-green); }
 main:has(.pi-login-stage) { padding-bottom: 0; }
 .pi-login { position: relative; isolation: isolate; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .pi-login-hero { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
 .pi-login-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 8% top; display: block; }
+.pi-login-hero .pi-login-artwork { display: none; }
 .pi-login-hero::after { content: ""; position: absolute; inset: 0; background: var(--signin-image-overlay); pointer-events: none; }
 .pi-login-back { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: 12px; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; background: var(--signin-surface); color: var(--signin-green); box-shadow: var(--signin-emblem-shadow); }
 .pi-login-card { position: relative; z-index: 1; width: 100%; max-width: 460px; padding: calc(env(safe-area-inset-top) + 120px) 20px calc(env(safe-area-inset-bottom) + 24px); display: grid; gap: 12px; justify-items: center; text-align: center; min-width: 0; }
 .pi-login-emblem { width: 104px; height: 104px; border-radius: 50%; background: var(--signin-surface); display: grid; place-items: center; border: 1px solid var(--signin-gold); box-shadow: var(--signin-emblem-shadow); }
 .pi-login-emblem img { width: 88px; height: 88px; object-fit: contain; }
 .pi-login-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--signin-light-gold); margin: 0; text-shadow: var(--signin-text-shadow); }
-.pi-login-card h1 { font-size: 28px; font-weight: 800; color: var(--signin-surface); line-height: 1.25; margin: 0; text-shadow: var(--signin-text-shadow); }
+.pi-login-card h1 { font-size: 26px; font-weight: 800; color: var(--signin-surface); line-height: 1.25; margin: 0; text-wrap: balance; text-shadow: var(--signin-text-shadow); }
 .pi-login-card h1::after { content: ""; display: block; width: 64px; height: 1px; margin: 12px auto 0; background: var(--signin-light-gold); }
 .pi-login-sub { font-size: 16px; color: color-mix(in oklab, var(--signin-surface) 88%, transparent); line-height: 1.5; margin: 0; max-width: 420px; text-wrap: pretty; text-shadow: var(--signin-text-shadow); }
 .pi-login-tagline { font-size: 15px; font-style: italic; color: var(--signin-light-gold); margin: 0; }
@@ -3725,3 +3727,16 @@ main:has(.pi-login-stage) { padding-bottom: 0; }
 .pi-login .pi-safety svg { color: var(--signin-light-gold); }
 .pi-developer-link { color: var(--signin-light-gold); font-size: 12px; }
 @media (min-width: 640px) { .pi-login-card { padding-top: 160px; } }
+@media (max-aspect-ratio: 999/1000) {
+  .pi-login-back { left: auto; right: 12px; }
+  .pi-login-hero .pi-login-fill { filter: blur(24px) brightness(.8); transform: scale(1.08); }
+  .pi-login-hero .pi-login-artwork { display: block; position: absolute; inset: 0 0 auto; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; object-position: center top; mask-image: var(--signin-artwork-fade); }
+  .pi-login-hero::after { background: linear-gradient(180deg, transparent 0, transparent 40vw, color-mix(in oklab, var(--signin-green) 55%, transparent) 70vw, var(--signin-green) 100%); }
+  .pi-login-card { padding-top: calc(56.25vw + 20px); }
+}
+@media (max-aspect-ratio: 999/1000) and (max-height: 700px) {
+  .pi-login-card { gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+  .pi-login-emblem { width: 88px; height: 88px; }
+  .pi-login-emblem img { width: 76px; height: 76px; }
+  .pi-login-actions { gap: 8px; }
+}

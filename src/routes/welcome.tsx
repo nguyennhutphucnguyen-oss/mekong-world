@@ -58,7 +58,7 @@ function Welcome() {
   const start=()=>{localStorage.setItem("mekong-onboarding-introduced","1");setStep(user?3:2);};
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
   if(ready&&step===2&&!user)return <div className="pi-login-stage"><div className="pi-login">
-    <div className="pi-login-hero"><img src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/></div>
+    <div className="pi-login-hero" aria-hidden="true"><img className="pi-login-fill" src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/><img className="pi-login-artwork" src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/></div>
       <Button variant="ghost" size="icon" className="pi-login-back" aria-label={copy.back} onClick={()=>setStep(1)}><ArrowLeft size={20}/></Button>
     <section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={88} height={88} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
       <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p><PiSafetyCallout/></div>

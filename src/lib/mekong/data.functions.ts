@@ -12,8 +12,8 @@ import {
 } from "./validation";
 import { REACTION_IDS, nextReaction } from "./reactions";
 import {profileCountryPatch} from "./profile-country";
-export const postSelect =
-  "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+import { postSelect } from "./post-select";
+export { postSelect } from "./post-select";
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
