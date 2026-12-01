@@ -3137,3 +3137,16 @@ main:has(.flow-page) { padding-inline: 0; }
 .pf-empty { display: grid; justify-items: center; gap: 10px; padding: 40px 16px; text-align: center; color: #5f6368; }
 .pf-empty > span svg { width: 32px; height: 32px; color: var(--primary); }
 @media (prefers-reduced-motion: reduce) { .pf-tabs button { transition: none; } }
+.checkin-chip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: #2b2b2b; font-size: 14px; text-align: left; }
+.checkin-chip svg:first-child { color: var(--primary); flex-shrink: 0; }
+.checkin-ask { display: grid; gap: 8px; padding: 12px; border-radius: 1rem; background: var(--muted); font-size: 14px; }
+.checkin-levels { display: flex; gap: 8px; }
+.checkin-levels button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.checkin-levels button[aria-checked="true"] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.checkin-search { display: flex; align-items: center; gap: 8px; }
+.checkin-results { display: grid; gap: 2px; max-height: 32vh; overflow-y: auto; }
+.checkin-results button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px; border-radius: .75rem; text-align: left; }
+.checkin-results button:hover { background: var(--muted); }
+.checkin-results span { display: grid; min-width: 0; }
+.checkin-results small, .checkin-note { color: #5f6368; font-size: 12px; }
+.checkin-map .business-entrance-map > div { height: 200px; border-radius: 1rem; }
