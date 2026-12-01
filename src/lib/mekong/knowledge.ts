@@ -35,7 +35,10 @@ export type TextBlock = z.infer<typeof textBlockSchema>;
 
 /** At most two complete introductory sentences, never a cut-off paragraph. */
 export function countrySummaryText(text: string, language = "en"): string | null {
-  const clean = text.replace(/\s+/g, " ").trim();
+  // Pronunciation/official-name parentheticals make native intros (e.g. vi.wikipedia) exceed the limit.
+  let clean = text.replace(/\s+/g, " ");
+  for (let prev = ""; prev !== clean;) { prev = clean; clean = clean.replace(/\s*[(（][^()（）]*[)）]/g, ""); }
+  clean = clean.replace(/\s+([,.;:])/g, "$1").trim();
   const sentences = [...new Intl.Segmenter(language, { granularity: "sentence" }).segment(clean)].slice(0, 2);
   let summary = "";
   for (const sentence of sentences) {

@@ -256,7 +256,7 @@ async function countrySummary(id: string | null, language: string): Promise<stri
     for (const sourceLanguage of [...new Set([lang, "en"])]) {
       const title = entity?.sitelinks?.[`${sourceLanguage}wiki`]?.title;
       if (!title) continue;
-      const summary = await cached(`knowledge:summary:v1:${sourceLanguage}:${id}:${title}`, 30 * 86400_000,
+      const summary = await cached(`knowledge:summary:v2:${sourceLanguage}:${id}:${title}`, 30 * 86400_000,
         v => typeof v === "string" && v.trim() ? v : null,
         async () => {
           const data = await getJson(`https://${sourceLanguage}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&titles=${encodeURIComponent(title)}`);

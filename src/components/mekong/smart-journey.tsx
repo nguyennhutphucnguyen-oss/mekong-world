@@ -73,20 +73,20 @@ export function SmartJourney({ initialCountry, onSaved }: { initialCountry: stri
   useEffect(() => { try { const v = localStorage.getItem(ORIGIN_KEY); if (v && /^[A-Z]{2}$/.test(v)) setOrigin(v); } catch { /* storage unavailable */ } }, []);
   const [start, setStart] = useState(addDays(today, 14)), [end, setEnd] = useState(addDays(today, 19));
   const [travelers, setTravelers] = useState(2), [style, setStyle] = useState<DesignInput["style"]>("comfort"), [interests, setInterests] = useState<DesignInput["interests"]>(["nature", "food"]);
-  const [busy, setBusy] = useState(false), [result, setResult] = useState<StoredAiPlan | null>(null), [limitMsg, setLimitMsg] = useState("");
+  const [busy, setBusy] = useState(false), [result, setResult] = useState<StoredAiPlan | null>(null), [limitMsg, setLimitMsg] = useState(""), [failed, setFailed] = useState(false);
   const design = useServerFn(designJourney); const resultRef = useRef<HTMLDivElement>(null);
   const chooseOrigin = (c: string) => { setOrigin(c); try { localStorage.setItem(ORIGIN_KEY, c); } catch { /* storage unavailable */ } };
   const changeStart = (s: string) => { setStart(s); if (end < s) setEnd(s); else if (tripLength(s, end).days > AI_MAX_DAYS) setEnd(addDays(s, AI_MAX_DAYS - 1)); };
   async function submit() {
     if (!interests.length) { toast.error(tx(l, "Choose at least one experience", "Chọn ít nhất một trải nghiệm")); return; }
     const input: DesignInput = { destination, origin, start_date: start, end_date: end, travelers, style, interests, language: l };
-    setBusy(true); setLimitMsg("");
+    setBusy(true); setLimitMsg(""); setFailed(false);
     try {
       const r = await design({ data: input });
       if (r.plan) { setResult({ plan: r.plan, input }); requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth" })); }
       else if (r.error === "limit") setLimitMsg(tx(l, "You have used all 5 designs today, please come back tomorrow.", "Bạn đã dùng hết 5 lượt thiết kế hôm nay, hãy quay lại ngày mai."));
-      else toast.error(tx(l, "AI could not design this trip right now. Please try again later.", "AI chưa thể thiết kế lúc này. Vui lòng thử lại sau."));
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Error"); } finally { setBusy(false); }
+      else setFailed(true);
+    } catch { setFailed(true); } finally { setBusy(false); }
   }
   if (!destination) return <section className="grid gap-3 rounded-[1.25rem] border p-5"><p className="text-xs font-semibold tracking-[0.2em] text-primary">SMART JOURNEY</p><h1 className="text-2xl font-bold">{tx(l, "Where are you going?", "Bạn muốn đi đâu?")}</h1><CountryPicker l={l} value="" onChange={setDestination} label={tx(l, "Destination", "Điểm đến")} /></section>;
   return <div className="mx-auto grid w-full max-w-xl gap-5">
@@ -103,6 +103,7 @@ export function SmartJourney({ initialCountry, onSaved }: { initialCountry: stri
       <div className="grid gap-2"><span className="font-medium">{tx(l, "Travel style", "Phong cách du lịch")}</span><div className="grid grid-cols-3 gap-2">{STYLES.map(s => <button type="button" key={s.id} aria-pressed={style === s.id} onClick={() => setStyle(s.id)} className={cn("grid min-h-20 place-items-center gap-1 rounded-[0.9rem] border p-2 text-sm font-medium", style === s.id ? "border-primary bg-primary text-primary-foreground" : "bg-muted/50")}><s.icon size={22} />{l === "vi" ? s.vi : s.en}</button>)}</div></div>
       <div className="grid gap-2"><span className="font-medium">{tx(l, "What do you enjoy?", "Bạn thích trải nghiệm gì?")}</span><div className="flex flex-wrap gap-2">{AI_INTERESTS.map(id => { const [Icon, en, vi] = INTERESTS[id]; const on = interests.includes(id); return <button type="button" key={id} aria-pressed={on} onClick={() => setInterests(v => on ? v.filter(x => x !== id) : [...v, id])} className={cn("flex min-h-12 items-center gap-2 rounded-full border px-4 text-sm font-medium", on ? "border-primary bg-primary text-primary-foreground" : "bg-muted/50")}><Icon size={16} />{l === "vi" ? vi : en}</button>; })}</div></div>
       {user ? <Button type="button" disabled={busy || !interests.length} onClick={() => void submit()} className="h-14 w-full rounded-[0.9rem] bg-black text-base text-white hover:bg-black/85"><Sparkles />{busy ? tx(l, "Designing…", "Đang thiết kế…") : tx(l, "AI designs my journey", "AI thiết kế hành trình")}</Button> : <PiSignInButton />}
+      {failed && !busy && <div role="alert" className="grid gap-2 rounded-[0.9rem] border border-destructive/40 bg-destructive/5 p-3 text-center text-sm"><p>{tx(l, "AI could not finish this journey design. Your daily design was not used — please try again.", "AI chưa hoàn thành được hành trình này. Lượt thiết kế hôm nay chưa bị trừ — vui lòng thử lại.")}</p><Button type="button" variant="outline" onClick={() => void submit()}>{tx(l, "Retry", "Thử lại")}</Button></div>}
       {limitMsg && <p role="status" className="rounded-[0.9rem] bg-muted p-3 text-center text-sm">{limitMsg}</p>}
       <p className="text-center text-xs text-muted-foreground">{tx(l, "AI will suggest the itinerary, costs and what to prepare.", "AI sẽ tư vấn lịch trình, chi phí và những điều cần chuẩn bị.")}</p>
     </section>

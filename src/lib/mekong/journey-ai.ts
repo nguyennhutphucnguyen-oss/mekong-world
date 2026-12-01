@@ -45,7 +45,8 @@ export type AiPlan = z.infer<typeof aiPlanSchema>;
 /** What a saved trip keeps so the result screen can be reopened. */
 export const storedAiPlanSchema = z.object({ plan: aiPlanSchema, input: baseInputSchema });
 export type StoredAiPlan = z.infer<typeof storedAiPlanSchema>;
-export function parsePlanText(text: string): AiPlan { return aiPlanSchema.parse(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""))); }
+/** Takes the JSON between the first "{" and the last "}" so fences or stray prose never break parsing. */
+export function parsePlanText(text: string): AiPlan { const a = text.indexOf("{"), b = text.lastIndexOf("}"); if (a < 0 || b <= a) throw new Error("no_json"); return aiPlanSchema.parse(JSON.parse(text.slice(a, b + 1))); }
 const JOURNEY_INTERESTS: Partial<Record<(typeof AI_INTERESTS)[number], Journey["interests"][number]>> = { nature: "nature", heritage: "heritage", food: "food", relax: "relax", explore: "culture" };
 /** Maps an AI plan onto the existing editable trip: one custom activity per suggested item. */
 export function planToJourney(plan: AiPlan, input: DesignInput, uuid: () => string = () => crypto.randomUUID()): Journey {
