@@ -23,8 +23,7 @@ export function FirstRunGate({children}:{children:ReactNode}) {
     if (!ready) return;
     if (user) localStorage.setItem("mekong-member-seen","1");
     if (!user && (path === "/" || path === "/auth")) {
-      const introduced = localStorage.getItem("mekong-onboarding-introduced") === "1", returning = localStorage.getItem("mekong-member-seen") === "1";
-      if (path === "/auth" || !introduced || returning) {void navigate({to:"/welcome",search:{step: path === "/auth" || introduced || returning ? 2 : 1},replace:true}); return;}
+      void navigate({to:"/welcome",search:{step:2},replace:true}); return;
     }
     if (user && legacy.data?.needsLink) { setChecked(true); return; }
     if (user && entry && q.data && legacy.isSuccess) {

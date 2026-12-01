@@ -112,6 +112,8 @@ export function MekongProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, [client, router]);
+  // A choice made on the sign-in screen is copied to the member profile once signed in.
+  useEffect(()=>{if(!user)return;const pending=localStorage.getItem("mekong-signin-language-pending");if(pending!=="vi"&&pending!=="en")return;void supabase.from("profiles").update({language:pending}).eq("id",user.id).then(r=>{if(!r.error)localStorage.removeItem("mekong-signin-language-pending");});},[user?.id]);
   function setLanguage(l: Language) {
     setLang(l);
     localStorage.setItem("mekong-interface-language",l);

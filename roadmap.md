@@ -42,3 +42,4 @@
 - [x] Review form: remove visit date + visited checkbox; optional server-side; check-in badge
 - [x] Place page: remove status/season + trip support sections, hide raw empties; trusted reviews from rank 3+; tappable Gọi phone row
 - [x] SECURITY: payment-method/management controls owner-only on place pages; remove public suggestion write path; move rate cycle select to Founder console; audit other sections
+- [x] Sign-in VI/EN language pill (top-right, device default, saved locally then to profile)
