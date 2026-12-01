@@ -24,7 +24,7 @@ function cityFromAddress(name: string, country: string) {
 }
 /** Arrival welcome from consented, foreground GPS only. No background tracking; memory stays on this device. */
 export function SmartArrival() {
-  const { language, user } = useMekong(), en = language === "en";
+  const { language, user, preferredLanguage } = useMekong(), en = language === "en";
   const gps = useDiscoveryLocation();
   const lookup = useServerFn(lookupGlobalLocation), find = useServerFn(findWeatherLocation);
   const area = useQuery({ queryKey: ["arrival-area", gps.position, language, !!user], queryFn: async () => {
@@ -35,7 +35,7 @@ export function SmartArrival() {
   }, enabled: !!gps.position, staleTime: 604800000, retry: false });
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
-  const refs = useQuery({ ...nearbyReferencesQuery(open ? gps.position : null, language) });
+  const refs = useQuery({ ...nearbyReferencesQuery(open ? gps.position : null, preferredLanguage) });
   useEffect(() => {
     const a = area.data, p = gps.position; if (!a || !p || !a.country) return;
     const area3 = { country: a.country, city: a.city ?? "", locality: a.locality ?? "" };

@@ -79,15 +79,16 @@ const label = (lang: string) => `OPTIONAL { ?item rdfs:label ?l1 FILTER(lang(?l1
 /** Reference places (Wikidata, CC0) within a radius; independent of registered businesses. No ratings exist in this source. */
 export async function nearbyReferences(lat: number, lon: number, radiusKm: number, language: string) {
   if (radiusKm <= 10) { const { ensureReferenceCell } = await import("./reference-sync.server"); await ensureReferenceCell(lat, lon).catch(() => undefined); }
-  const key = `refs:v4:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${language === "vi" ? "vi" : "en"}`;
+  const lang = wikiLanguage(resolveLanguage(language)); // place names follow the reader's language, English fallback
+  const key = `refs:v4:${lat.toFixed(2)}:${lon.toFixed(2)}:${radiusKm}:${lang}`;
   const v = await cached(key, 7 * 86400_000, v => { const r = z.object({ rows: referencePlaceSchema.array(), unavailable: z.array(z.string()) }).safeParse(v); return r.success ? r.data : null; }, async () => {
     const out: ReferencePlace[] = [], unavailable: string[] = [];
     for (const kind of ["attraction", "museum", "nature"] as const) {
-      const q = `SELECT ?item ?label ?loc ?dist ?img WHERE { { SELECT ?item ?loc ?dist ?links WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${radiusKm}" . bd:serviceParam wikibase:distance ?dist . } VALUES ?t { ${KIND_TYPES[kind].map(t => `wd:${t}`).join(" ")} } ?item wdt:P31 ?t ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } FILTER NOT EXISTS { ?item wdt:P5817 wd:Q56556915 } } ORDER BY DESC(?links) ?dist LIMIT 12 } OPTIONAL { ?item wdt:P18 ?img } ${label(language)} }`;
+      const q = `SELECT ?item ?label ?loc ?dist ?img WHERE { { SELECT ?item ?loc ?dist ?links WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${radiusKm}" . bd:serviceParam wikibase:distance ?dist . } VALUES ?t { ${KIND_TYPES[kind].map(t => `wd:${t}`).join(" ")} } ?item wdt:P31 ?t ; wikibase:sitelinks ?links . FILTER NOT EXISTS { ?item wdt:P576 [] } FILTER NOT EXISTS { ?item wdt:P5817 wd:Q56556915 } } ORDER BY DESC(?links) ?dist LIMIT 12 } OPTIONAL { ?item wdt:P18 ?img } ${label(lang)} }`;
       out.push(...toRefs(await sparql(q).catch(() => { unavailable.push(kind); return []; }), kind));
     }
     const { osmNearby } = await import("./reference-sync.server");
-    const osm = await osmNearby(lat, lon, radiusKm * 1000, language).catch((e) => { console.error("OpenStreetMap unavailable", e instanceof Error ? e.message : e); unavailable.push("OpenStreetMap"); return []; });
+    const osm = await osmNearby(lat, lon, radiusKm * 1000, lang).catch((e) => { console.error("OpenStreetMap unavailable", e instanceof Error ? e.message : e); unavailable.push("OpenStreetMap"); return []; });
     if (unavailable.length === 4) throw new Error("Reference sources unavailable");
     // Previously verified, source-linked rows (Wikidata/OSM) survive provider outages.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

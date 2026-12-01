@@ -57,7 +57,7 @@ function Home() {
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
   const alerts = homeSafetyAlerts(safety.rows, gps.position, privateSafety.data?.rows ?? []);
   const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
-  const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, language));
+  const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, preferredLanguage));
   // Country-only destinations have no point: fall back to the sourced country guide's attractions.
   const countryRefs = useQuery({ ...countryGuideQuery(country ?? "VN", preferredLanguage), enabled: isDestination && !activePoint && !!country });
   const refs = activePoint ? nearbyRefs : { data: { rows: countryRefs.data?.guide?.attractions ?? [] }, isError: countryRefs.isError, isFetching: countryRefs.isFetching };
