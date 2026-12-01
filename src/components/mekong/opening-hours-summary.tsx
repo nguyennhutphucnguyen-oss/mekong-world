@@ -14,3 +14,11 @@ export function OpeningHoursSummary({ schedule, en }: { schedule: WeekSchedule; 
       {d.closed ? <span className="text-muted-foreground">{c.rest}</span> : d.all_day ? c.h24 : d.shifts.map(s => `${f(s.open)}–${f(s.close)}${isOvernight(s) ? c.nextDay : ""}`).join(", ")}</td></tr>; })}</tbody></table>
     {!!schedule.holidays.length && <p className="mt-2 text-sm text-muted-foreground">{c.special} {schedule.holidays.join(", ")}</p>}</details>;
 }
+/** Compact open-now label for headers (client-only time to avoid hydration drift). */
+export function OpenNowLine({ schedule, en }: { schedule: WeekSchedule; en: boolean }) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+  if (!now) return null;
+  const st = openStatus(schedule, now), c = HOURS_STATUS[en ? "en" : "vi"];
+  return <span className={st.open ? "font-semibold text-primary" : "font-semibold text-destructive"}>{st.open ? (st.allDay ? c.open24 : `${c.closesAt} ${formatTime(st.closesAt!, en)}`) : c.closed}</span>;
+}

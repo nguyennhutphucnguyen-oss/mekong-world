@@ -39,7 +39,7 @@ import { BusinessPayments } from "@/components/mekong/business-payments";
 import { Money } from "@/components/mekong/money";
 import { PayWithPi } from "@/components/mekong/pi-payments";
 import { BusinessDetailsView } from "@/components/mekong/business-details-view";
-import { OpeningHoursSummary } from "@/components/mekong/opening-hours-summary";
+import { OpeningHoursSummary, OpenNowLine } from "@/components/mekong/opening-hours-summary";
 import { ServedLanguagesLine } from "@/components/mekong/served-languages";
 import { weekScheduleSchema, type WeekSchedule } from "@/lib/mekong/opening-hours";
 import { isServedCode } from "@/lib/mekong/served-languages";
@@ -140,25 +140,19 @@ function Place() {
       : "");
   return (
     <div className="page-width fade-in">
-      <div className="page-heading section-top">
-        <div>
-          <p className="section-eyebrow">
-            {place.is_demo ? t.demo : <BusinessTrust place={place}/>}
-          </p>
-          <h1>{name}</h1>
-          <p className="flex gap-1 items-center">
-            <MapPin size={13} />
-            {place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}
-          </p>
+      <header className="place-head">
+        <span className="place-head-chip">{place.is_demo ? t.demo : <BusinessTrust place={place}/>}</span>
+        <h1 className="place-head-title">{name}</h1>
+        <p className="place-head-address"><MapPin size={14} className="shrink-0" /><span className="truncate">{place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}</span></p>
+        {(!!summary.data?.all_count || schedule) && <p className="place-head-meta">
+          {!!summary.data?.all_count && <span>★ {Number(summary.data.all_avg).toFixed(1)} · {summary.data.all_count}</span>}
+          {schedule && <OpenNowLine schedule={schedule} en={en} />}
+        </p>}
+        <div className="place-head-actions">
+          {detail && !detail.place.is_demo && <Button asChild variant="outline"><Link to="/journey" search={{place:id}}>{en?uiCopy.u_9b336ad64e:uiCopy.u_9b336ad64e}</Link></Button>}
+          <Button asChild><Link to="/create" search={{ place: place.id, name }}><Camera />{t.review}</Link></Button>
         </div>
-        <div className="flex flex-wrap gap-2">{detail && !detail.place.is_demo && <Button asChild variant="outline" size="sm"><Link to="/journey" search={{place:id}}>{en?uiCopy.u_9b336ad64e:uiCopy.u_9b336ad64e}</Link></Button>}
-        <Button asChild size="sm">
-          <Link to="/create" search={{ place: place.id, name }}>
-            <Camera />
-            {t.review}
-          </Link>
-        </Button></div>
-      </div>
+      </header>
       {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? uiCopy.u_5956ffdb71 : uiCopy.u_5956ffdb71}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
