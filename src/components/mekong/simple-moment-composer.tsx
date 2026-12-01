@@ -1,3 +1,5 @@
+import { CountryFlag } from "@/components/mekong/country-flag";
+import { CountrySelect } from "@/components/mekong/country-select";
 import { getPublicDownload } from "@/lib/mekong/media.functions";
 import { getMyReusePreferences } from "@/lib/mekong/reuse.functions";
 import { getMyBeautyFlow } from "@/lib/mekong/flow.functions";
@@ -13,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { COUNTRY_CODES, countryName, countryFlag } from "@/lib/mekong/countries";
+import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { getEditableSimpleMoment, saveSimpleMoment, detectMomentLocation } from "@/lib/mekong/simple-moment.functions";
 import { locationPromptNeeded, simpleMomentSchema, type SimpleMomentInput } from "@/lib/mekong/simple-moment";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
@@ -86,7 +88,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
       <div className="flex flex-wrap gap-2">{!post && <MomentCamera onCapture={(f, coords, time) => { void choose(f); if (coords) void useLocation(coords, "capture_gps", time); }}/>}<Button type="button" variant="ghost" onClick={() => input.current?.click()}><ImagePlus/>{en ? "Choose media" : "Chọn ảnh/video"}</Button></div>
       <Textarea aria-label="Moment caption" rows={2} maxLength={300} placeholder={en ? "A little caption… (optional)" : "Một chút chú thích… (không bắt buộc)"} value={body} onChange={e => setBody(e.target.value)}/>
       {metadata && visibility === "public" && !location && <Button type="button" variant="outline" disabled={locating} onClick={() => void useLocation(metadata, "photo_metadata")}><MapPin/>{en ? "Use this photo’s location" : "Dùng vị trí trong ảnh này"}</Button>}
-      {country && visibility === "public" && <Button type="button" variant="ghost" className="justify-start" onClick={() => setPromptOpen(true)}><MapPin/>{countryFlag(country)} {[locality, countryName(country, language)].filter(Boolean).join(", ")}</Button>}
+      {country && visibility === "public" && <Button type="button" variant="ghost" className="justify-start" onClick={() => setPromptOpen(true)}><MapPin/><CountryFlag code={country} language={language}/> {[locality, countryName(country, language)].filter(Boolean).join(", ")}</Button>}
       <label className="evidence-row"><input type="checkbox" checked={isDraft} onChange={e=>{setDraft(e.target.checked);if(e.target.checked){setVisibility("hidden");setLocation(null);}else if(visibility==="hidden"){setVisibility("public");}}}/>{en?"Keep this moment private":"Giữ khoảnh khắc riêng tư"}</label>
       {isDraft&&<p className="text-sm text-muted-foreground">{en?"Only I can view this. No public feeds, reuse or rewards.":"Chỉ mình tôi có thể xem. Không xuất hiện công khai, sử dụng lại hay nhận thưởng."}</p>}
       <details className="simple-options"><summary>{en?"Optional details":"Thông tin thêm"}</summary><div className="grid gap-4 pt-4">
@@ -102,6 +104,6 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
       <Button type="submit" className="simple-publish" disabled={(!file&&!path)||locating||!preferences.isSuccess||(!!post?.is_gallery&&!permission.isSuccess)}><Send/>{save.isPending?(en?"Checking safety…":"Đang kiểm tra…"):isDraft?(en?"Save privately":"Lưu riêng tư"):(en?"Publish":"Đăng")}</Button>
       {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
     </fieldset></form><CommunityLinks/>
-    <Dialog open={promptOpen} onOpenChange={setPromptOpen}><DialogContent className="simple-location-dialog"><DialogHeader><DialogTitle>{en ? "Where was this moment?" : "Khoảnh khắc này ở đâu?"}</DialogTitle><DialogDescription>{en ? "Choose once, or skip. Current GPS is never assigned to an older upload." : "Chọn một lần hoặc bỏ qua. Không gán GPS hiện tại cho ảnh cũ."}</DialogDescription></DialogHeader><label className="field">{en ? "Country / territory" : "Quốc gia / lãnh thổ"}<select aria-label="Moment country" className="field-select" value={country} onChange={e => setCountry(e.target.value)}><option value="">{en ? "Unknown" : "Chưa biết"}</option>{COUNTRY_CODES.map(c => <option key={c} value={c}>{countryFlag(c)} {countryName(c, language)}</option>)}</select></label><label className="field">{en ? "Locality (optional)" : "Địa phương (tùy chọn)"}<Input aria-label="Moment locality" maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label><Button disabled={!country || save.isPending} onClick={() => { setVisibility("public"); save.mutate("public"); }}>{en ? "Continue & publish" : "Tiếp tục & đăng"}</Button><Button variant="ghost" disabled={save.isPending} onClick={() => { setVisibility("hidden"); save.mutate("hidden"); }}>{en ? "Skip" : "Bỏ qua"}</Button></DialogContent></Dialog>
+    <Dialog open={promptOpen} onOpenChange={setPromptOpen}><DialogContent className="simple-location-dialog"><DialogHeader><DialogTitle>{en ? "Where was this moment?" : "Khoảnh khắc này ở đâu?"}</DialogTitle><DialogDescription>{en ? "Choose once, or skip. Current GPS is never assigned to an older upload." : "Chọn một lần hoặc bỏ qua. Không gán GPS hiện tại cho ảnh cũ."}</DialogDescription></DialogHeader><label className="field">{en ? "Country / territory" : "Quốc gia / lãnh thổ"}<CountrySelect value={country} onChange={setCountry} language={language} label="Moment country" placeholder={en?"Unknown":"Chưa biết"}/></label><label className="field">{en ? "Locality (optional)" : "Địa phương (tùy chọn)"}<Input aria-label="Moment locality" maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label><Button disabled={!country || save.isPending} onClick={() => { setVisibility("public"); save.mutate("public"); }}>{en ? "Continue & publish" : "Tiếp tục & đăng"}</Button><Button variant="ghost" disabled={save.isPending} onClick={() => { setVisibility("hidden"); save.mutate("hidden"); }}>{en ? "Skip" : "Bỏ qua"}</Button></DialogContent></Dialog>
   </div>;
 }

@@ -1,5 +1,6 @@
 import {describe, it, expect} from "vitest";
-import {canonicalEntities, currentStatement, eligibleKnowledgeImage, wikiLanguage} from "@/lib/mekong/knowledge-quality";
+import {canonicalEntities, currentStatement, eligibleKnowledgeImage, wikiLanguage, physicalEntity, languageScope, sceneryRecords, languageHeading, photographicFile} from "@/lib/mekong/knowledge-quality";
+import {SECTION_SOURCES} from "@/lib/mekong/knowledge";
 import {COUNTRY_CODES} from "@/lib/mekong/countries";
 import {LANGUAGE_CODES} from "@/lib/mekong/languages";
 describe("Global Knowledge evidence rules", () => {
@@ -9,4 +10,11 @@ describe("Global Knowledge evidence rules", () => {
  it("deduplicates UNESCO and reference records by canonical entity ID",()=>{expect(canonicalEntities([{id:"wd:Q9395907",name:"first"},{id:"Q9395907",name:"second"}])).toEqual([{id:"Q9395907",name:"second"}]);});
  it("excludes ended and deprecated currency statements",()=>{expect(currentStatement({qualifiers:{P582:[{datavalue:{value:{time:"+1995-01-01T00:00:00Z"}}}]}},"2026-11-30T00:00:00Z")).toBe(false); expect(currentStatement({rank:"deprecated"},"2026-11-30T00:00:00Z")).toBe(false); expect(currentStatement({rank:"normal"},"2026-11-30T00:00:00Z")).toBe(true);});
  it("covers all 249 territories and all 30 authored language identifiers",()=>{expect(new Set(COUNTRY_CODES).size).toBe(249);expect(new Set(LANGUAGE_CODES).size).toBe(30);expect(wikiLanguage("fil")).toBe("tl");expect(wikiLanguage("zh-Hant")).toBe("zh");});
+ it("separates scenery from heritage and museums",()=>{expect(sceneryRecords([{id:"Q1",kind:"nature"},{id:"Q2",kind:"heritage"},{id:"Q3",kind:"museum"},{id:"Q4",kind:"nature"}],[{id:"Q4"}])).toEqual([{id:"Q1",kind:"nature"}]);});
+ it("maps People to society rather than language instruction",()=>{expect(SECTION_SOURCES.people.voyage).not.toContain("Talk");expect(SECTION_SOURCES.people.wiki).not.toContain("Languages");expect(SECTION_SOURCES.people.wiki).toContain("Demographics");expect(SECTION_SOURCES.travel.voyage).toContain("Talk");});
+ it("keeps regionally qualified language claims separate",()=>{expect(languageScope({})).toBe("official");expect(languageScope({qualifiers:{P518:[{}]}})).toBe("regional");expect(languageScope({qualifiers:{P1001:[{}]}})).toBe("regional");});
+ it("rejects historical states and people for physical landmark images",()=>{expect(physicalEntity(["Q3024240"])).toBe(false);expect(physicalEntity(["Q5"])).toBe(false);expect(physicalEntity(["Q8502"])).toBe(true);expect(physicalEntity(["Q41176","Q3024240"])).toBe(false);});
+ it("matches native demographic headings without misclassifying language sections",()=>{expect(languageHeading("people","Démographie")).toBe(true);expect(languageHeading("people","Languages")).toBe(false);expect(languageHeading("scenery","Geografía")).toBe(true);expect(languageHeading("cuisine","Ẩm thực")).toBe(true);});
+ it("excludes obvious maps, satellite imagery and drawings from photography selection",()=>{expect(photographicFile("Satellite image of Japan.jpg")).toBe(false);expect(photographicFile("Belgium locator map.png")).toBe(false);expect(photographicFile("Mount Fuji sunset.jpg")).toBe(true);});
+ it("recognizes Japanese nationality and population content rather than Talk",()=>{expect(languageHeading("people","国籍・人口")).toBe(true);expect(languageHeading("people","言語")).toBe(false);});
 });

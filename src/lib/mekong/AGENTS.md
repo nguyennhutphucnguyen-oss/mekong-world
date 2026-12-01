@@ -27,7 +27,7 @@
 - Download/repost authorization rechecks current author opt-outs and carries credit/license; reposts remain external-source and ledger triggers reject duplicated media rewards.
 - Keep previous policy prose as a versioned archive; updated prose and acknowledgements never rewrite earlier acceptance.
 ## Global Knowledge (Phase 1)
-- Country guides and reference places come only from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA) and licence-checked Commons via `knowledge.server.ts`, cached in the service-only location cache (7 days, 1 hour when partial); never fabricate ratings, prices or hours for reference places.
+- Country guides and reference places come only from Wikidata (CC0), Wikipedia/Wikivoyage (CC BY-SA) and licence-checked Commons with exact-file-verified Openverse fallback via `knowledge.server.ts`, cached in the service-only location cache (7 days, 1 hour when partial); never fabricate ratings, prices or hours for reference places.
 - Wikidata guide candidates use a bounded UNION batch with shared durable provider admission and one backoff retry; entity details use batches of at most 50, preventing cross-request rate bursts.
 - Nearby references merge live Wikidata, saved `reference_places` and OSM Overpass (`osmNearby`, mail.ru mirror first) non-commercial attractions/heritage/nature only — restaurants, cafes, hotels and other commercial venues come only from approved registered partners, never external imports; OSM ids are `osm:<type><id>`, labelled ODbL; itineraries still accept only Wikidata ids.
 - `reference-sync.server.ts` persists Wikidata+OSM Overpass reference places once per ~5 km cell (10 km radius, 30-day expiry, 1 h on partial) behind database cell/provider leases; Overpass failures are tolerated, dedupe links Wikidata id or same-name ≤75 m via canonical_ref, existing rows are never overwritten.
@@ -41,3 +41,8 @@
 
 - Global Knowledge caches use country/language/section/source-version fingerprints and entity-matched documentary licensing; localized-source and AI/original statuses remain distinct to prevent false translation claims.
 - Hourly authenticated country enrichment resumes missing ISO entries without bulk translation, and refresh receipts retain coverage/errors so scheduled execution can be verified independently.
+
+- Knowledge Agent tools reuse the service-only cache and translation engine: physical-type classification, qualifier-aware languages, exact entity/file image verification, and SVG selectors; free Openverse search is capped at one request per ten minutes and unverified search/social images never render.
+- Country refresh acquires an atomic service-only lease in the existing cache, skips completed unexpired country work, and never invokes AI; source failures preserve previous content and retry on later scheduled runs.
+
+- New guide AI translation runs only from an explicit signed-in section action, with shared five-minute admission and a fingerprinted public-source cache; native data and cache reads remain available to guests without background inference.

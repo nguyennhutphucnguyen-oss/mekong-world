@@ -1,10 +1,11 @@
+import { CountryFlag } from "@/components/mekong/country-flag";
 import { useState } from "react";
 import { MapPin, Search, Navigation, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { COUNTRY_CODES, countryName, countryFlag, searchCountries } from "@/lib/mekong/countries";
+import { COUNTRY_CODES, countryName, searchCountries } from "@/lib/mekong/countries";
 import type { HomeSelection } from "@/lib/mekong/home-discovery";
 import { globalExploreQuery } from "@/lib/mekong/global-places.queries";
 import { useMekong } from "./context";
@@ -29,7 +30,7 @@ export function HomeDestinationPicker({ selection, locations, onSelect, onNearby
     {hasGPS && <Button variant="ghost" size="sm" className="justify-start text-muted-foreground" onClick={onForget}><X/>{en ? "Forget my current location" : "Quên vị trí hiện tại"}</Button>}
     <form className="grid gap-4" onSubmit={e => { e.preventDefault(); if (draft.country) { onSelect({ ...draft, mode: "destination" }); setOpen(false); } }}>
       <label className="field">{en ? "Find a country" : "Tìm quốc gia"}<div className="relative"><Search className="absolute left-3 top-3 text-muted-foreground" size={16}/><Input className="pl-9" aria-label="Find a country" placeholder={en ? "Country or territory" : "Quốc gia hoặc lãnh thổ"} value={query} onChange={e => setQuery(e.target.value)} maxLength={120}/></div></label>
-      <div className="max-h-48 overflow-y-auto border border-border rounded-md" role="listbox" aria-label="Home destination country">{countries.map(c=><Button key={c} type="button" role="option" aria-selected={draft.country===c} variant={draft.country===c?"secondary":"ghost"} className="w-full justify-start" onClick={()=>setDraft({country:c,mode:"destination"})}>{countryFlag(c)} {countryName(c,language)}</Button>)}</div>
+      <div className="max-h-48 overflow-y-auto border border-border rounded-md" role="listbox" aria-label="Home destination country">{countries.map(c=><Button key={c} type="button" role="option" aria-selected={draft.country===c} variant={draft.country===c?"secondary":"ghost"} className="w-full justify-start" onClick={()=>setDraft({country:c,mode:"destination"})}><CountryFlag code={c} language={language}/> {countryName(c,language)}</Button>)}</div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><label className="field">{en ? "City (optional)" : "Thành phố (tùy chọn)"}<Input aria-label="Home destination city" list="home-city-options" maxLength={100} disabled={!draft.country} value={draft.city ?? ""} onChange={e => setDraft({ ...draft, city: e.target.value, locality: "", region: "" })}/><datalist id="home-city-options">{cities.map(c => <option key={c} value={c}/>)}</datalist></label><label className="field">{en ? "Locality (optional)" : "Địa phương (tùy chọn)"}<Input aria-label="Home destination locality" list="home-locality-options" maxLength={100} disabled={!draft.city} value={draft.locality ?? ""} onChange={e => setDraft({ ...draft, locality: e.target.value })}/><datalist id="home-locality-options">{localities.map(c => <option key={c} value={c}/>)}</datalist></label></div>
       <Button type="submit" disabled={!draft.country}>{en ? "Explore destination" : "Khám phá điểm đến"}</Button>
     </form>

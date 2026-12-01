@@ -1,3 +1,4 @@
+import { CountrySelect } from "@/components/mekong/country-select";
 import { useSecureUpload } from "./use-secure-upload";
 import { customerCurrency } from "@/lib/mekong/pricing";
 import { lazy, Suspense, useState } from "react";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyConnectPlaces, saveConnectPlace, lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
-import { COUNTRY_CODES, countryName, countryFlag } from "@/lib/mekong/countries";
+import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { PAYMENT_METHODS } from "@/lib/mekong/feedback-validation";
 import { discoveryQuery } from "@/lib/mekong/queries";
@@ -88,7 +89,7 @@ export function ConnectPlaceEditor({ place, onDone }: { place: OwnedPlace | null
  {approved && view === 'catalog' ? <AdminPlaceCatalog placeId={place.id}/> : approved && view === 'payments' ? <BusinessPayments place={place}/> :
  <form className="connect-form" onSubmit={e => { e.preventDefault(); m.mutate(new FormData(e.currentTarget)); }}>
  <section className="connect-section"><h2>{en ? "Business photos" : "Ảnh cơ sở"}</h2><div className="connect-photo-grid">{paths.map((path, i) => <figure key={path}>{previews[path] ? <img src={previews[path]} alt={en ? "Business photo" : "Ảnh cơ sở"}/> : place?.cover_path === path && 'cover_url' in place ? <img src={String(place.cover_url)} alt={place.name}/> : <Image className="text-muted-foreground m-5"/>}<figcaption><Button size="sm" type="button" variant={i === 0 ? "secondary" : "ghost"} onClick={() => setPaths(a => reorderBusinessPhotos(a, i, 0))}>{i === 0 ? (en ? 'Cover' : 'Ảnh bìa') : (en ? 'Set cover' : 'Chọn bìa')}</Button><div className="flex gap-1"><Button type="button" variant="ghost" size="icon" disabled={i===0} aria-label={`Move photo ${i+1} earlier`} onClick={() => setPaths(a => reorderBusinessPhotos(a,i,i-1))}><ArrowLeft/></Button><Button type="button" variant="ghost" size="icon" disabled={i===paths.length-1} aria-label={`Move photo ${i+1} later`} onClick={() => setPaths(a => reorderBusinessPhotos(a,i,i+1))}><ArrowRight/></Button><Button type="button" variant="ghost" size="icon" aria-label={`Remove photo ${i+1}`} onClick={() => setPaths(a => a.filter(p => p !== path))}><X/></Button></div></figcaption></figure>)}</div><label className="place-upload-label"><Camera/>{en ? (place ? "Add photos" : "Upload 1–10 photos") : (place ? "Thêm ảnh" : "Tải 1–10 ảnh")}<input aria-label={en ? "Business photos" : "Ảnh doanh nghiệp"} type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { void upload(e.target.files); e.target.value=''; }}/></label></section>
- <label className="field">{en ? 'Country / territory' : 'Quốc gia / vùng lãnh thổ'}<select className="field-select" aria-label={en?'Listing country':'Quốc gia địa điểm'} value={country} onChange={e => { setCountry(e.target.value); setConfirmed(false); if (!place) setCurrency(customerCurrency(e.target.value,[]) ?? 'USD'); }}>{COUNTRY_CODES.map(c => <option key={c} value={c}>{countryFlag(c)} {countryName(c,language)}</option>)}</select></label>
+ <label className="field">{en ? 'Country / territory' : 'Quốc gia / vùng lãnh thổ'}<CountrySelect value={country} onChange={value=>{setCountry(value);setConfirmed(false);if(!place)setCurrency(customerCurrency(value,[])??"USD");}} language={language} label={en?"Listing country":"Quốc gia địa điểm"}/></label>
  <label className="field">{en?'Business name':'Tên cơ sở'}<Input name="name" defaultValue={place?.name ?? ''} required maxLength={120}/></label>
  <label className="field">{en?'Short description · optional':'Mô tả ngắn · tùy chọn'}<Textarea name="description" rows={2} defaultValue={place?.description ?? ''} maxLength={5000}/></label>
  <label className="field">{en?'Business category':'Danh mục cơ sở'}<select name="category_id" className="field-select" required value={categoryId} onChange={e => setCategoryId(e.target.value)}><option value="">{en?'Select category':'Chọn danh mục'}</option>{discovery?.categories.map(c=><option key={c.id} value={c.id}>{en?c.name:c.name_vi}</option>)}</select></label>

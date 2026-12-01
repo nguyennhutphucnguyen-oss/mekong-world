@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/components/mekong/country-flag";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +20,7 @@ import { publicSafetyQuery } from "@/lib/mekong/safety.queries";
 import { findWeatherLocation, getMySafety } from "@/lib/mekong/safety.functions";
 import { lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
 import { homeSearchSchema, homeExploreFilters, genuineRecommendations, homeSafetyAlerts, destinationQuery, forecastPointMatches, type HomeSelection } from "@/lib/mekong/home-discovery";
-import { countryFromProfile, countryName, searchCountries, countryFlag } from "@/lib/mekong/countries";
+import { countryFromProfile, countryName, searchCountries } from "@/lib/mekong/countries";
 import { pageHead } from "@/lib/mekong/content";
 
 export const Route = createFileRoute("/")({
@@ -77,7 +78,7 @@ function Home() {
       <form className="home-search" onSubmit={e => { e.preventDefault(); submitSearch(); }}>
         <Search className="text-primary" size={20}/><input aria-label={en ? "Search countries, cities or places" : "Tìm quốc gia, thành phố hoặc địa điểm"} placeholder={en ? "Find a country, city or a place to chill…" : "Tìm quốc gia bạn muốn chill …."} value={search} maxLength={120} onChange={e => setSearch(e.target.value)}/><Button size="icon" type="submit" aria-label={en ? "Search" : "Tìm kiếm"}><ArrowRight/></Button>
       </form>
-      {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}>{countryFlag(c)} {countryName(c, language)}</Button>)}</div>}
+      {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}><CountryFlag code={c} language={language}/> {countryName(c, language)}</Button>)}</div>}
       <section className="home-recommendations" aria-label={en ? "Local recommendations" : "Gợi ý địa phương"}>
         <div className="home-section-heading"><div><p className="section-eyebrow">{isDestination ? (en ? "YOUR NEXT STOP" : "ĐIỂM ĐẾN TIẾP THEO") : (en ? "A LITTLE CLOSER" : "GẦN BẠN HƠN")}</p><h2>{isDestination ? (en ? "Around your destination" : "Quanh điểm đến của bạn") : (en ? "Good places, close by" : "Chốn hay, ngay gần bạn")}</h2></div><Button asChild variant="ghost" size="icon"><Link to="/explore" search={exploreArea} aria-label={en ? "Explore all categories" : "Khám phá mọi danh mục"}><ArrowRight/></Link></Button></div>
         {filters === null && !activePoint && !(isDestination && country) ? <p className="home-empty-message">{en?"Choose a destination or allow location.":"Chọn điểm đến hoặc cho phép vị trí."} <Button variant="ghost" size="icon" aria-label={en?"Use location once":"Dùng vị trí một lần"} title={en?"Use location once":"Dùng vị trí một lần"} disabled={gps.locating} onClick={nearMe}><MapPin/></Button></p> : results.isError && refs.isError ? <p className="home-empty-message" role="status">{en ? "Places are unavailable right now. Please try again." : "Chưa tải được địa điểm. Vui lòng thử lại."}</p> : <SmartShowcase places={recommendations} slugOf={slugOf} refs={refs.data?.rows ?? []} point={activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null} loading={results.isFetching || refs.isFetching}/>}

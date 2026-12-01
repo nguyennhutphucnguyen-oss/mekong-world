@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/components/mekong/country-flag";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { useMekong } from "@/components/mekong/context";
 import { forumQuery } from "@/lib/mekong/forum-queries";
-import { COUNTRY_CODES, countryName, countryFlag } from "@/lib/mekong/countries";
+import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { pageHead } from "@/lib/mekong/content";
 import { GUIDE_SECTIONS } from "@/lib/mekong/knowledge";
 import { CountryGuidePanel } from "@/components/mekong/country-guide";
@@ -22,7 +23,7 @@ function CountryForum() {
   const { language } = useMekong(), en = language === "en", page = search.page ?? 0;
   const { data } = useSuspenseQuery(forumQuery(code, page, search.post));
   const section = search.post ? "community" : search.section ?? "overview";
-  return <div className="page-width forum-page fade-in"><Link to="/world" className="section-link"><ArrowLeft size={14}/>{en ? "All countries" : "Tất cả quốc gia"}</Link><header className="gallery-heading"><div><p className="section-eyebrow">MEKONG ❤️ WORLD</p><h1 className="forum-country-title"><span>{countryFlag(code)}</span>{countryName(code, language)}</h1><p>{en ? "Culture, people and stories from everyday life." : "Văn hóa, con người và câu chuyện đời thường."}</p></div><Button asChild><Link to="/world/compose" search={{ country: code }}><Camera/>{en ? "Share a story" : "Chia sẻ câu chuyện"}</Link></Button></header>
+  return <div className="page-width forum-page fade-in"><Link to="/world" className="section-link"><ArrowLeft size={14}/>{en ? "All countries" : "Tất cả quốc gia"}</Link><header className="gallery-heading"><div><p className="section-eyebrow">MEKONG ❤️ WORLD</p><h1 className="forum-country-title"><span><CountryFlag code={code} language={language}/></span>{countryName(code, language)}</h1><p>{en ? "Culture, people and stories from everyday life." : "Văn hóa, con người và câu chuyện đời thường."}</p></div><Button asChild><Link to="/world/compose" search={{ country: code }}><Camera/>{en ? "Share a story" : "Chia sẻ câu chuyện"}</Link></Button></header>
     <CountryGuidePanel country={code} section={section} onSection={next => navigate({ search: { section: next } })}/>
     {section === "community" && <>{search.post && <Button asChild variant="link" className="mb-5"><Link to="/world/$country" params={{ country: code }} search={{}}>{en ? "All stories" : "Tất cả câu chuyện"}</Link></Button>}
     {data.posts.length ? <section className="gallery-masonry forum-stories" aria-label={en ? "Country stories" : "Câu chuyện quốc gia"}>{data.posts.map(p => <MomentCard key={p.id} moment={p} avatars={data.avatars}/>)}</section> : <section className="gallery-empty"><Globe2 size={40}/><h2>{en ? "A world of stories starts with you." : "Thế giới câu chuyện bắt đầu từ bạn."}</h2><p>{search.post ? (en ? "This story is not available publicly." : "Câu chuyện này chưa công khai.") : (en ? "No published stories yet." : "Chưa có câu chuyện được đăng.")}</p></section>}

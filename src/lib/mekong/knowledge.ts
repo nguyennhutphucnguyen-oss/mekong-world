@@ -14,7 +14,7 @@ export const referencePlaceSchema = z.object({
 export type ReferencePlace = z.infer<typeof referencePlaceSchema>;
 export const countryGuideSchema = z.object({
   country: z.string(), checked_at: z.string(), version: z.string().default("legacy"), language: z.string().default("en"), translation_status: z.enum(["original", "localized", "ai", "unavailable"]).default("original"),
-  facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
+  facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), regional_languages: z.array(z.string()).default([]), language_scope_verified: z.boolean().default(false), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
   sections: z.record(z.string(), z.array(textBlockSchema)),
   heritage: z.array(z.object({ id: z.string(), name: z.string(), url: z.string(), unesco_url: z.string().optional() })),
   attractions: z.array(referencePlaceSchema), photos: z.array(photoSchema), unavailable: z.array(z.string()),
@@ -44,11 +44,11 @@ export const SECTION_SOURCES: Record<Exclude<GuideSection, "community">, { voyag
   overview: { voyage: ["__lead", "Understand"], wiki: [] },
   scenery: { voyage: ["Regions", "Other destinations", "Terrain"], wiki: ["Geography"] },
   heritage: { voyage: ["History"], wiki: ["History"] },
-  people: { voyage: ["Talk"], wiki: ["Demographics", "Languages", "Religion"] },
+  people: { voyage: ["People", "Society"], wiki: ["Demographics", "Ethnic groups", "People", "Society", "Population"] },
   culture: { voyage: ["Respect"], wiki: ["Culture", "Art and architecture", "Arts"] },
   cuisine: { voyage: ["Eat", "Drink"], wiki: ["Cuisine"] },
   festivals: { voyage: ["Holidays", "Events", "Festivals"], wiki: ["Holidays", "Festivals", "Public holidays"] },
-  travel: { voyage: ["Get in", "Get around", "Sleep", "Stay safe", "Stay healthy"], wiki: [] },
+  travel: { voyage: ["Get in", "Get around", "Sleep", "Stay safe", "Stay healthy", "Talk"], wiki: ["Languages"] },
 };
 export const CARE_SOURCES: Record<Exclude<CareTopic, "weather" | "luggage">, string[]> = {
   visa: ["Entry requirements", "Visas", "Visa", "Get in"], transport: ["Get around", "By plane"], accommodation: ["Sleep"],

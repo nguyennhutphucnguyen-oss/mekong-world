@@ -3200,6 +3200,10 @@ export type Database = {
         Returns: boolean
       }
       claim_culture_guide: { Args: { _id: string }; Returns: boolean }
+      claim_knowledge_work: {
+        Args: { _key: string; _seconds?: number; _token: string }
+        Returns: boolean
+      }
       claim_location_lookup: { Args: never; Returns: boolean }
       claim_rate_refresh: { Args: never; Returns: boolean }
       claim_reference_cell: { Args: { _cell: string }; Returns: boolean }

@@ -1,3 +1,4 @@
+import { CountryFlag } from "@/components/mekong/country-flag";
 import { trustedMetrics } from "@/lib/mekong/fraud";
 import { MediaControls } from "./media-controls";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +27,7 @@ import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
-import { countryFlag, countryName } from "@/lib/mekong/countries";
+import { countryName } from "@/lib/mekong/countries";
 import { LocationLink } from "./location-link";
 import { PostTrust } from "./trust-indicators";
 import { usePassportIdentities } from "./use-passport";
@@ -214,7 +215,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         </div>
       </header>
       <div className="moment-content">
-        {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}>{countryFlag(moment.forum_country)} {countryName(moment.forum_country, language)}</Link>}
+        {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}><CountryFlag code={moment.forum_country} language={language}/> {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
         {moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}
         <PostTrust post={moment}/>

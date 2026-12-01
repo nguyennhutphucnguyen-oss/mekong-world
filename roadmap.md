@@ -1,4 +1,11 @@
 # MEKONG WORLD MVP
+## Current Global Knowledge Agent
+- [x] Correct global classification, language scopes and physical image identity while preserving caches.
+- [x] Reuse licensed image/translation tools with bounded free-provider search and no background AI spending.
+- [x] Replace emoji-dependent flags throughout existing rendering.
+- [x] Verify representative data/browser results and report actual costs, coverage and refresh limitations.
+- [ ] Automatic new-code delivery and full fresh 249-country enrichment: blocked by unpublished status, unverified callback continuation/throughput.
+- [ ] Independent 99% accuracy and exhaustive 30-language quality: require independent review and additional source coverage.
 ## Phase 1 — Global Knowledge, World Guide, Smart Journey, Showcase, Arrival
 - [x] Sourced country guides (Wikidata/Wikipedia/Wikivoyage/UNESCO/Commons) with caching and attribution.
 - [x] World A–Z list of 249 territories without secondary search; nine-section guides with Visit action.
