@@ -32,3 +32,4 @@
 - Legacy account access gates use server-read provider identities and Pi links; linking preserves the same user ID behind a fresh-session, one-use origin-bound challenge rather than matching editable names or email.
 - All full post reads reuse the browser-safe FK-qualified post selector; route errors share a Vietnamese retry boundary and log details rather than exposing them.
 - Portrait sign-in layers full-width contained artwork above a blurred fill; landscape retains cover, with fixed image ratios preventing layout shift.
+- TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.

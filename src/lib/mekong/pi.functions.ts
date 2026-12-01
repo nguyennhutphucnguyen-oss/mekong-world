@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
 import { legacyPiLinkRequired } from "./pi-auth-policy";
-import { developerLoginAllowed } from "./developer-login";
+import { developerLoginAllowed, tempOwnerGoogleAllowed } from "./developer-login";
 
 export const getLegacyPiAccess = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
   setResponseHeader("Cache-Control", "no-store");
@@ -17,7 +17,7 @@ export const getLegacyPiAccess = createServerFn({ method: "GET" }).middleware([r
   ]);
   if (identity.error || !identity.data.user || link.error || profile.error || owner.error) throw new Error("Account verification unavailable");
   const requestUrl = getRequestUrl().toString();
-  const previewAccess = developerLoginAllowed({ enabled: process.env["DEV_LOGIN_ENABLED"], configured: !!process.env["DEV_LOGIN_CODE"], requestUrl, origin: new URL(requestUrl).origin, publicUrl: process.env["VITE_PUBLIC_SITE_URL"], piBrowser: /PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent") ?? "") });
+  const previewAccess = developerLoginAllowed({ enabled: process.env["DEV_LOGIN_ENABLED"], configured: !!process.env["DEV_LOGIN_CODE"], requestUrl, origin: new URL(requestUrl).origin, publicUrl: process.env["VITE_PUBLIC_SITE_URL"], piBrowser: /PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent") ?? "") }) || tempOwnerGoogleAllowed({ flag: process.env["TEMP_OWNER_GOOGLE_LOGIN"], requestUrl, publicUrl: process.env["VITE_PUBLIC_SITE_URL"], piBrowser: /PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent") ?? "") });
   return { needsLink: legacyPiLinkRequired(identity.data.user.identities?.some(i => i.provider === "google") === true, !!link.data, owner.data === true, previewAccess), business: profile.data.account_type === "business" };
 });
 

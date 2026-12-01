@@ -14,6 +14,7 @@ import {LanguagePicker} from "@/components/mekong/language-picker";
 import {PiSignInButton} from "@/components/mekong/pi-signin";
 import {PiSafetyLine} from "@/components/mekong/pi-browser-open";
 import {DeveloperQuickLogin} from "@/components/mekong/developer-quick-login";
+import {TempOwnerGoogleLink,useTempOwnerGoogleGuard} from "@/components/mekong/temp-owner-google";
 import bgPortrait from "@/assets/onboarding/signin-bg-portrait.webp";
 import bgPortrait2x from "@/assets/onboarding/signin-bg-portrait@2x.webp";
 import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
@@ -36,6 +37,7 @@ function Welcome() {
   const {user,ready,language,setLanguage} = useMekong(), copy=onboardingWords[language], en=language==="en", search=Route.useSearch(), navigate=Route.useNavigate(), client=useQueryClient();
   const [step,setStep]=useState(Math.max(2,search.step ?? 2)), [name,setName]=useState(""), [country,setCountry]=useState("");
   const [success,setSuccess]=useState<{name:string;country:string}|null>(null);
+  useTempOwnerGoogleGuard();
   const get=useServerFn(getOnboardingState), save=useServerFn(completeOnboarding);
   const q=useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user,retry:false});
   useEffect(()=>{
@@ -62,7 +64,7 @@ function Welcome() {
       <PopoverContent align="end" className="w-44 p-1">{(["vi","en"] as const).map(l=><button key={l} type="button" className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={()=>{setLanguage(l);localStorage.setItem("mekong-signin-language-pending",l);}}>{l==="vi"?"Tiếng Việt":"English"}{language===l&&<Check size={16} aria-hidden="true"/>}</button>)}</PopoverContent></Popover>
     <span className="pi-login-band" aria-hidden="true"/><section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={112} height={112} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
       <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p></div></section>
-    <div className="pi-login-admin"><DeveloperQuickLogin/></div>
+    <div className="pi-login-admin"><DeveloperQuickLogin/><TempOwnerGoogleLink/></div>
     <div className="pi-login-foot"><PiSafetyLine/></div></div></div>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
     <header className="onboarding-header">{<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>

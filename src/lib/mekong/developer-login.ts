@@ -23,4 +23,8 @@ export function developerLoginAllowed(input: { enabled: string | undefined; conf
       && developerHostAllowed(input.requestUrl, input.publicUrl)
       && developerHostAllowed(input.origin, input.publicUrl);
   } catch { return false; }
+}/** TEMPORARY owner-only Google sign-in on development hosts; flag defaults on until removed before contest submission. */
+export function tempOwnerGoogleAllowed(input: { flag: string | undefined; requestUrl: string; publicUrl?: string | undefined; piBrowser: boolean }) {
+  if ((input.flag ?? "true").trim().toLowerCase() === "false" || input.piBrowser) return false;
+  return developerHostAllowed(input.requestUrl, input.publicUrl);
 }
