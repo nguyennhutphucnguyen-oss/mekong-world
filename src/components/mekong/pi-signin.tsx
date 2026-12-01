@@ -4,11 +4,12 @@ import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { signInWithPi, reportIncompletePiPayment } from "@/lib/mekong/pi.functions";
 import { authenticateOfficialPi, isPiEnvironment, loadPiSDK } from "@/lib/mekong/pi-sdk";
-import { siteOrigin } from "@/lib/mekong/site-url";
+import { OpenInPiBrowser } from "./pi-browser-open";
 import { useMekong } from "./context";
 
 export function PiMark() {
@@ -69,6 +70,6 @@ export function PiSignInButton({ automatic = false, label }: { automatic?: boole
     if (ready && !user && !pending && /^(Signed in as|Đã đăng nhập với)/.test(state.message)) updateState({ message: "" });
   }, [ready, user?.id]);
   if (user) return user.user_metadata?.["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? uiCopy.u_f5d58e1e1b : uiCopy.u_f5d58e1e1b} @{String(user.user_metadata?.["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
-  if(piEnvironment===false)return <div className="grid gap-3"><p className="text-sm font-semibold">{en?uiCopy.u_812731eb61:uiCopy.u_812731eb61}</p><Button asChild className="w-full"><a href={`pi://${new URL(siteOrigin()).host}`}><PiMark/>{en?uiCopy.u_1285e0e0d6:uiCopy.u_1285e0e0d6}</a></Button></div>;
-  return <div className="grid gap-3"><Button className="w-full" disabled={busy || !ready} onClick={() => void run()}><PiMark/>{busy ? (en ? uiCopy.u_cc82258d6f : uiCopy.u_cc82258d6f) : failed ? onboardingWords[language].retry : label ?? uiCopy.u_3042acbc4f}</Button>{message && <p role={failed?"alert":"status"} className="text-sm text-muted-foreground">{message}</p>}</div>;
+  if(piEnvironment===false)return <div className="grid gap-3"><OpenInPiBrowser className="w-full pi-primary" icon={<PiMark/>}/></div>;
+  return <div className="grid gap-3"><Button className="w-full pi-primary" disabled={busy || !ready} onClick={() => void run()}>{busy ? <Loader2 className="animate-spin"/> : <PiMark/>}{busy ? (en ? uiCopy.u_cc82258d6f : uiCopy.u_cc82258d6f) : failed ? onboardingWords[language].retry : label ?? uiCopy.u_3042acbc4f}</Button>{message && <p role={failed?"alert":"status"} className="text-sm text-muted-foreground">{message}</p>}</div>;
 }

@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Coins, HeartHandshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { PiSafetyCallout } from "./pi-browser-open";
 import { PI_COPY, MERCHANT_COPY } from "@/lib/mekong/merchant-copy";
 import { TIP_AMOUNTS } from "@/lib/mekong/pi-payments";
 import { isPiEnvironment, startPiPayment } from "@/lib/mekong/pi-sdk";
@@ -43,11 +45,17 @@ function usePiReady() {
   return { enabled: q.data?.enabled === true, inPi };
 }
 export function PayWithPi({ input, label }: { input: OrderInput; label?: string }) {
-  const { language, user } = useMekong(), pc = PI_COPY[language], { enabled, inPi } = usePiReady(), pay = usePiPay();
+  const { language, user } = useMekong(), pc = PI_COPY[language], { enabled, inPi } = usePiReady(), pay = usePiPay(), [confirm, setConfirm] = useState(false);
   if (!user) return null;
   if (!enabled) return <small className="text-muted-foreground">{pc.disabled}</small>;
   if (!inPi) return <small className="text-muted-foreground">{pc.openPi}</small>;
-  return <Button type="button" size="sm" className="h-10" disabled={pay.isPending} onClick={() => pay.mutate(input)}><Coins />{pay.isPending ? pc.paying : label ?? pc.pay}</Button>;
+  return <>
+    <Button type="button" size="sm" className="h-10" disabled={pay.isPending} onClick={() => setConfirm(true)}><Coins />{pay.isPending ? pc.paying : label ?? pc.pay}</Button>
+    <Sheet open={confirm} onOpenChange={setConfirm}><SheetContent side="bottom" className="grid gap-4">
+      <SheetHeader><SheetTitle>{label ?? pc.pay}</SheetTitle><SheetDescription>{pc.testnet}</SheetDescription></SheetHeader>
+      <PiSafetyCallout />
+      <Button type="button" className="h-12" disabled={pay.isPending} onClick={() => { setConfirm(false); pay.mutate(input); }}><Coins />{pc.pay}</Button>
+    </SheetContent></Sheet></>;
 }
 /** Small MEKONG WORLD tip on Pi Testnet. */
 export function TipPi() {

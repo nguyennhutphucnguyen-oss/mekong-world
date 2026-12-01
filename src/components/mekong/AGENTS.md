@@ -26,3 +26,5 @@
 - Passport sheet renders existing Point balances/verified-visit stamps and the shared eight-rank Explorer progress without converting Points to rank check-ins. Trip collections live under /journey?view=quotes|saved|favorites; currency selection lives beside Country in profile editing.
 
 - Founder Console UI is loaded lazily only after server owner-role verification; customer and business menus never import it. Owner Testnet/music tools live inside that workspace, while account Pi security remains available to members.
+
+- "Open in Pi Browser" targets VITE_PINET_URL, then VITE_PUBLIC_SITE_URL (pi:// deep link on phones, QR on desktop); never the preview or fallback origin, so unpublished builds say so honestly.
