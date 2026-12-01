@@ -75,4 +75,3 @@ use the editor.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
 
-- Social notifications: only DB triggers/RPCs via `push_notification` create them; clients read/mark-read own rows only.

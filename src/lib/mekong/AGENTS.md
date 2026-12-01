@@ -62,4 +62,4 @@
 - Every shared/copied/QR link uses `siteUrl()` from `src/lib/mekong/site-url.ts` (VITE_PUBLIC_SITE_URL, else current origin, never a preview host); keeps shared links on the public domain.
 
 ## Notifications
-- `push_notification` skips self, suspended and muted types and groups by group_key within 24h; `/business` only links existing owner screens.
+- Notifications are created only by DB triggers/RPCs; `push_notification` skips self, suspended and muted types and groups by group_key within 24h; `/business` only links existing owner screens.
