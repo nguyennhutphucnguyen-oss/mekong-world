@@ -20,7 +20,7 @@ function Integration() {
   const { language } = useMekong(), en = language === "en";
   const { section } = Route.useSearch(), navigate = Route.useNavigate();
   const titles: Record<SecuritySection, string> = { overview: en ? "Pi & account security" : "Pi & bảo mật tài khoản", pi: en ? "Pi identity" : "Danh tính Pi", device: en ? "Device verification" : "Xác minh thiết bị", activity: en ? "Security activity" : "Hoạt động bảo mật", sessions: en ? "Sessions" : "Phiên đăng nhập" };
-  const current = section ?? "overview";
+  const current: SecuritySection = (section as SecuritySection | undefined) ?? "overview";
   return (
     <article className="page-width settings-page">
       <div className="settings-header">
