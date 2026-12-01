@@ -27,7 +27,7 @@ export const MERCHANT_COPY = {
 } as const;
 export const WIZARD_COPY = {
   vi: {
-    register: "Đăng ký doanh nghiệp", edit: "Chỉnh sửa doanh nghiệp", step: "Bước {0}/4", back: "Quay lại", next: "Tiếp tục", saved: "Đã lưu nháp", saving: "Đang lưu nháp…",
+    register: "Đăng ký doanh nghiệp", edit: "Chỉnh sửa doanh nghiệp", previous: "Nội dung cũ", hoursUnit: "giờ", step: "Bước {0}/4", back: "Quay lại", next: "Tiếp tục", saved: "Đã lưu nháp", saving: "Đang lưu nháp…",
     s1: "Loại hình", s2: "Thông tin chung", s3: "Thông tin theo ngành", s4: "Thanh toán & xác minh",
     name: "Tên cơ sở*", short: "Mô tả ngắn (≤160 ký tự)*", logo: "Logo", photos: "Ảnh bìa + ít nhất 3 ảnh*", photosHint: "Ảnh đầu tiên là ảnh bìa. Dùng mũi tên để sắp xếp.", addPhoto: "Thêm ảnh",
     country: "Quốc gia*", city: "Thành phố*", address: "Địa chỉ*", pin: "Ghim trên bản đồ*", pinConfirm: "Ghim đúng lối vào cơ sở", consent: "Cho phép dùng vị trí thiết bị một lần", useLocation: "Dùng vị trí hiện tại",
@@ -39,7 +39,7 @@ export const WIZARD_COPY = {
     cash: "Tiền mặt", card: "Thẻ", transfer: "Chuyển khoản", customerView: "Khách sẽ thấy như sau", pickType: "Chọn loại hình doanh nghiệp",
   },
   en: {
-    register: "Register a business", edit: "Edit business", step: "Step {0}/4", back: "Back", next: "Continue", saved: "Draft saved", saving: "Saving draft…",
+    register: "Register a business", edit: "Edit business", previous: "Previous text", hoursUnit: "h", step: "Step {0}/4", back: "Back", next: "Continue", saved: "Draft saved", saving: "Saving draft…",
     s1: "Business type", s2: "General information", s3: "Industry details", s4: "Payments & verification",
     name: "Business name*", short: "Short description (≤160 characters)*", logo: "Logo", photos: "Cover + at least 3 photos*", photosHint: "The first photo is the cover. Use the arrows to reorder.", addPhoto: "Add photos",
     country: "Country*", city: "City*", address: "Address*", pin: "Map pin*", pinConfirm: "The pin marks the entrance", consent: "Allow one-time device location", useLocation: "Use current location",

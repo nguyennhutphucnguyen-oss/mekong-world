@@ -3,6 +3,7 @@ import { WIZARD_COPY } from "@/lib/mekong/merchant-copy";
 import { formatPi } from "@/lib/mekong/money";
 import { Money } from "./money";
 import { useMekong } from "./context";
+import { isServedCode, nativeName } from "@/lib/mekong/served-languages";
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
@@ -17,6 +18,14 @@ export function BusinessDetailsView({ template, details, currency }: { template:
     if (f.key === "deposit_pi" && typeof v === "number") return formatPi(v, en ? "en-US" : "vi-VN");
     if (f.kind === "bool") return v === true ? w.yes : w.no;
     if (f.kind === "multi" && Array.isArray(v)) return v.map(k => f.options?.find(o => o[0] === k)).filter(Boolean).map(o => en ? o![2] : o![1]).join(" · ");
+    if (typeof v === "string" && f.legacy && !(f.options ?? []).some(o => o[0] === v)) return v;
+    const opt = (k: string) => k.startsWith("other:") ? k.slice(6) : (() => { const o = f.options?.find(x => x[0] === k); return o ? (en ? o[2] : o[1]) : null; })();
+    if (f.kind === "tags" && Array.isArray(v)) return v.map(k => opt(String(k))).filter(Boolean).join(" · ");
+    if (f.kind === "band" && isRec(v)) { const b = typeof v["band"] === "string" ? opt(v["band"]) : null, from = typeof v["from"] === "number" ? v["from"] : null, to = typeof v["to"] === "number" ? v["to"] : null;
+      return [b, from !== null || to !== null ? `${from ?? "…"}–${to ?? "…"} π` : null].filter(Boolean).join(" · ") || null; }
+    if (f.kind === "stars") return `${"★".repeat(Number(v) || 0)}`;
+    if (f.kind === "langs" && Array.isArray(v)) return v.filter(isServedCode).map(nativeName).join(" · ");
+    if (f.kind === "hours" && typeof v === "number") return `${v} ${w.hoursUnit}`;
     if (f.kind === "select") { const o = f.options?.find(x => x[0] === String(v)); return o ? (en ? o[2] : o[1]) : String(v); }
     return String(v);
   };

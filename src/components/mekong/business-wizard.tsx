@@ -21,6 +21,7 @@ import { customerCurrency } from "@/lib/mekong/pricing";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { reorderBusinessPhotos } from "@/lib/mekong/business-registration";
 import { OpeningHoursEditor } from "./opening-hours-editor";
+import { BandPicker, PolicyPicker, StarPicker, Stepper, TagPicker, TimeSelect } from "./wizard-inputs";
 import { ServedLanguagesPicker } from "./served-languages";
 import { browserTimeZone, fromLegacy, scheduleValid, toLegacy, weekScheduleSchema, type WeekSchedule } from "@/lib/mekong/opening-hours";
 import { countryLanguage, isServedCode } from "@/lib/mekong/served-languages";
@@ -196,15 +197,25 @@ function PhotoTile({ src, cover, onRemove, onLeft, onRight }: { src?: string | u
 }
 function SpecField({ spec, value, onChange, currency, en, busy, previews, onUpload }: { spec: FieldSpec; value: unknown; onChange: (v: unknown) => void; currency: string; en: boolean; busy: boolean; previews: Record<string, string>; onUpload: (f: FileList | null, cb: (p: string) => void) => void }) {
   const w = WIZARD_COPY[en ? "en" : "vi"], label = `${en ? spec.en : spec.vi}${spec.required ? "*" : ""}`, num = (s: string) => s === "" ? undefined : Number(s);
+  const ph = spec.placeholder ? (en ? spec.placeholder[1] : spec.placeholder[0]) : undefined;
+  const legacyText = typeof value === "string" && value && spec.legacy ? <small className="bw-help">{w.previous}: {value}</small> : null;
   const note = spec.note ? <small className="biz-detail-note">{en ? spec.note[1] : spec.note[0]}</small> : null;
   switch (spec.kind) {
-    case "text": case "time": return <Field label={label}><Input className="bw-input" type={spec.kind === "time" ? "time" : "text"} value={typeof value === "string" ? value : ""} maxLength={500} onChange={e => onChange(e.target.value)} />{note}</Field>;
-    case "textarea": return <Field label={label}><Textarea rows={3} value={typeof value === "string" ? value : ""} maxLength={2000} onChange={e => onChange(e.target.value)} /></Field>;
-    case "number": case "money": return <Field label={label}><Input className="bw-input" type="number" inputMode="decimal" min={0} value={typeof value === "number" ? value : ""} onChange={e => onChange(num(e.target.value))} />{spec.kind === "money" && typeof value === "number" && value > 0 && <small className="bw-help"><Money amount={value} currency={currency} /></small>}</Field>;
+    case "text": return <Field label={label}><Input className="bw-input" value={typeof value === "string" ? value : ""} placeholder={ph} maxLength={500} onChange={e => onChange(e.target.value)} />{note}</Field>;
+    case "time": return <Field label={label}><TimeSelect label={label} value={typeof value === "string" ? value : ""} onChange={onChange} />{note}</Field>;
+    case "textarea": return <Field label={label}><Textarea rows={3} value={typeof value === "string" ? value : ""} placeholder={ph} maxLength={2000} onChange={e => onChange(e.target.value)} /></Field>;
+    case "number": return <Field label={label}><Stepper label={label} value={typeof value === "number" ? value : undefined} onChange={onChange} {...(spec.key === "year" ? { min: 1980, max: new Date().getFullYear() + 1 } : {})} step={spec.key === "deposit_pi" ? 1 : spec.key === "km_limit" ? 50 : 1} decimal={spec.key === "deposit_pi"} />{spec.key === "deposit_pi" && <small className="bw-help">π</small>}{note}</Field>;
+    case "hours": return <Field label={label}><Stepper label={label} value={typeof value === "number" ? value : undefined} onChange={onChange} step={0.5} min={0.5} max={720} decimal />{legacyText}</Field>;
+    case "stars": return <Field label={label}><StarPicker label={label} value={typeof value === "string" ? value : ""} onChange={onChange} /></Field>;
+    case "tags": return <Field label={label}><TagPicker spec={spec} en={en} value={Array.isArray(value) ? value as string[] : []} onChange={onChange} />{legacyText}</Field>;
+    case "band": return <Field label={label}><BandPicker spec={spec} en={en} value={value && typeof value === "object" && !Array.isArray(value) ? value as { band?: string } : {}} onChange={onChange} />{legacyText}</Field>;
+    case "policy": return <Field label={label}><PolicyPicker spec={spec} en={en} value={typeof value === "string" ? value : ""} onChange={onChange} /></Field>;
+    case "langs": return <Field label={label}><ServedLanguagesPicker en={en} value={Array.isArray(value) ? (value as unknown[]).filter(isServedCode) : []} onChange={onChange} />{legacyText}</Field>;
+    case "money": return <Field label={label}><Input className="bw-input" inputMode="decimal" min={0} value={typeof value === "number" ? value : ""} onChange={e => onChange(num(e.target.value))} />{spec.kind === "money" && typeof value === "number" && value > 0 && <small className="bw-help"><Money amount={value} currency={currency} /></small>}</Field>;
     case "bool": return <label className="evidence-row"><input type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />{label}</label>;
-    case "select": return <Field label={label}><select className="field-select bw-input" value={typeof value === "string" ? value : ""} onChange={e => onChange(e.target.value)}><option value="">—</option>{spec.options?.map(o => <option key={o[0]} value={o[0]}>{en ? o[2] : o[1]}</option>)}</select></Field>;
+    case "select": return <Field label={label}>{legacyText}<select className="field-select bw-input" value={typeof value === "string" ? value : ""} onChange={e => onChange(e.target.value)}><option value="">—</option>{spec.options?.map(o => <option key={o[0]} value={o[0]}>{en ? o[2] : o[1]}</option>)}</select></Field>;
     case "multi": { const arr = Array.isArray(value) ? value as string[] : [];
-      return <Field label={label}><div className="bw-chips">{spec.options?.map(o => { const on = arr.includes(o[0]); return <button key={o[0]} type="button" aria-pressed={on} className={`bw-chip${on ? " active" : ""}`} onClick={() => onChange(on ? arr.filter(x => x !== o[0]) : [...arr, o[0]])}>{en ? o[2] : o[1]}</button>; })}</div>{note}</Field>; }
+      return <Field label={label}>{legacyText}<div className="bw-chips">{spec.options?.map(o => { const on = arr.includes(o[0]); return <button key={o[0]} type="button" aria-pressed={on} className={`bw-chip${on ? " active" : ""}`} onClick={() => onChange(on ? arr.filter(x => x !== o[0]) : [...arr, o[0]])}>{en ? o[2] : o[1]}</button>; })}</div>{note}</Field>; }
     case "list": { const rows = Array.isArray(value) ? (value as Rec[]) : [], put = (i: number, k: string, v: unknown) => onChange(rows.map((r, n) => n === i ? { ...r, [k]: v } : r));
       return <Field label={`${label}${spec.min ? ` (≥${spec.min})` : ""}`}><div className="grid gap-3">{rows.map((row, i) => <div key={i} className="bw-item">
         {spec.fields?.map(s => <SpecField key={s.key} spec={s} value={row[s.key]} currency={currency} en={en} busy={busy} previews={previews} onUpload={onUpload} onChange={v => put(i, s.key, v)} />)}
