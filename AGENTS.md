@@ -74,3 +74,7 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Business/Founder earnings are blocked by earning RPCs, a ledger trigger and server reward checks, without changing metrics.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
+
+## Notifications
+- Social notifications are created only by SECURITY DEFINER triggers/RPCs through `push_notification` (no self, suspended or muted types; 24h grouping by group_key); clients may only read and set `read_at` on their own rows, keeping notices unforgeable.
+- `/business` is a read-only hub that links to existing owner screens (`/connect?edit=&view=`, `/insights/$id`, agent inbox); it adds no business logic.

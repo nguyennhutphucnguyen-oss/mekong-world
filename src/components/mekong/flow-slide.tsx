@@ -1,4 +1,5 @@
 import { UserIdentityInline } from "./identity-badge";
+import { useRecordShare } from "./use-record-share";
 import { siteOrigin } from "@/lib/mekong/site-url";
 import { useEffect,useRef,useState } from "react";
 import { AuthorLink } from "./author-link";
@@ -49,7 +50,8 @@ export function FlowSlide({post,data,active,dataSaver}:{post:FlowData["posts"][n
  useEffect(()=>{const hide=()=>{if(document.hidden)ref.current?.pause();};document.addEventListener("visibilitychange",hide);return ()=>document.removeEventListener("visibilitychange",hide);},[]);
  useEffect(()=>{if(!dataSaver)setPlaying(true);else if(!active)setPlaying(false);},[active,dataSaver]);
  function requireMember(fn:()=>void){if(user)fn();else toast("Sign in to interact with this post.");}
- async function share(){const url=`${siteOrigin()}${beautyPhoto?`/gallery?photo=${post.id}`:`/flow?post=${post.id}`}`;try{if(navigator.share)await navigator.share({title:"MEKONG WORLD",url});else{await navigator.clipboard.writeText(url);toast.success("Original post link copied · copying alone earns no Points.");}}catch{}}
+ const recordShare=useRecordShare();
+ async function share(){const url=`${siteOrigin()}${beautyPhoto?`/gallery?photo=${post.id}`:`/flow?post=${post.id}`}`;try{if(navigator.share)await navigator.share({title:"MEKONG WORLD",url});else{await navigator.clipboard.writeText(url);toast.success("Original post link copied · copying alone earns no Points.");}recordShare({post_id:post.id});}catch{}}
  return <article className="flow-slide" aria-label={`Flow post by ${post.profiles?.username??"member"}`}>
  {active&&media.data&&!failed?(post.media_type==="video"?<video ref={ref} className="flow-visual" src={`${media.data}#t=0.001`} playsInline loop preload={dataSaver?"metadata":"auto"} controls={dataSaver} onClick={()=>setPlaying(!playing)} onError={()=>setFailed(true)}/>:<img className="flow-visual" src={media.data} alt={post.body||provenance?.province||"Community photo"} loading="lazy" onError={()=>setFailed(true)}/>):<div className="flow-loading">{failed||media.isError?"Media unavailable":active?"Loading…":""}</div>}
  {active&&!playing&&post.media_type==="video"&&media.data&&!failed&&<button type="button" className="flow-sound-hint" onClick={()=>setPlaying(true)}><Play size={16}/> Play</button>}

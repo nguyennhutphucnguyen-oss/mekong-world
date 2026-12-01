@@ -11,14 +11,15 @@ export async function moderateSubmission(db: SupabaseClient<Database>, userId: s
   let contradictedExperience = false;
   try {
     // Read back the immutable, owner-scoped row: never classify client-supplied substitutes.
-    const row = await db.from(kind === "post" ? "posts" : "comments").select("*").eq("id", id).eq("user_id", userId).single();
+    type PostRow = Database["public"]["Tables"]["posts"]["Row"]; type CommentRow = Database["public"]["Tables"]["comments"]["Row"];
+    const row = (kind === "post" ? await db.from("posts").select("*").eq("id", id).eq("user_id", userId).single() : await db.from("comments").select("*").eq("id", id).eq("user_id", userId).single()) as { data: PostRow | CommentRow; error: null } | { data: null; error: { message: string } };
     if (row.error) throw new Error("Submission unavailable");
     const recent = await db.from(kind === "post" ? "posts" : "comments").select("body").eq("user_id", userId).neq("id", id).order("created_at", { ascending: false }).limit(10);
     if (recent.error) throw new Error("Context unavailable");
     let context = JSON.stringify({ recentSubmissions: recent.data.map((r) => r.body) });
     let submitted = row.data.body;
     let mediaBlocked = false;
-    if ("post_id" in row.data) {
+    if (!("is_draft" in row.data)) {
       const post = await db.from("posts").select("body,business_name,status").eq("id", row.data.post_id).eq("status", "published").single();
       const thread = await db.from("comments").select("body").eq("post_id", row.data.post_id).eq("status", "published").order("created_at", { ascending: false }).limit(10);
       if (post.error || thread.error) throw new Error("Conversation unavailable");

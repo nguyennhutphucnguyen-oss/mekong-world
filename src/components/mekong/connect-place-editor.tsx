@@ -25,11 +25,11 @@ import { BusinessPayments } from "./business-payments";
 import { useMekong } from "./context";
 const PinMap = lazy(() => import("./business-pin-map"));
 type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
-export function ConnectPlaceEditor({ place, onDone, initialCategory }: { place: OwnedPlace | null; onDone: () => void; initialCategory?: string }) {
+export function ConnectPlaceEditor({ place, onDone, initialCategory, initialView }: { place: OwnedPlace | null; onDone: () => void; initialCategory?: string; initialView?: string }) {
  const uploadFile = useSecureUpload(), { user, language } = useMekong(), en = language === "en", client = useQueryClient();
  const { data: discovery } = useQuery(discoveryQuery);
  const approved = !!place?.verified && place.owner_id === user?.id;
- const [view, setView] = useState("details"), [country, setCountry] = useState(place?.country_code ?? "VN");
+ const [view, setView] = useState(initialView ?? "details"), [country, setCountry] = useState(place?.country_code ?? "VN");
  const [city, setCity] = useState(place?.city ?? ""), [address, setAddress] = useState(place?.address ?? ""), [region, setRegion] = useState(place?.province ?? ""), [locality, setLocality] = useState(place?.locality ?? "");
  const [point, setPoint] = useState<Point | null>(place?.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null);
  const [confirmed, setConfirmed] = useState(!!point), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false);

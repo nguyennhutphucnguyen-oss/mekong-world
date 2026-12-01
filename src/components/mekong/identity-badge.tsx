@@ -52,18 +52,20 @@ export function IdentityInline({ identity }: { identity: Identity | null }) {
   </span>;
 }
 /** Profile chip under the name, progress on own profile and a rank sheet. */
-export function IdentityChip({ identity, own = false }: { identity: Identity | null; own?: boolean }) {
+export function IdentityChip({ identity, own = false, part = "all" }: { identity: Identity | null; own?: boolean; part?: "all" | "chip" | "extras" }) {
   const { language } = useMekong(), en = language === "en", [open, setOpen] = useState(false);
   if (!identity) return null;
-  if (identity.kind === "founder") return <span className="identity-chip founder"><Crown size={14}/>{en ? "Founder" : "Nhà sáng lập"}</span>;
-  if (identity.kind === "business") return <div className="grid gap-1">
-    <span className="identity-chip business"><Building2 size={14}/>{en ? "Verified business" : "Doanh nghiệp đã xác minh"}<Check size={13}/></span>
-    <p className="identity-business-row"><strong>{en ? "Business" : "Doanh nghiệp"}:</strong> {identity.businesses.map((b, i) => <span key={b.id}>{i > 0 && ", "}<Link to="/places/$id" params={{ id: b.id }}>{en ? b.name : (b.name_vi || b.name)}</Link></span>)}</p>
+  const chip = part !== "extras", extras = part !== "chip";
+  if (identity.kind === "founder") return chip ? <span className="identity-chip founder"><Crown size={14}/>{en ? "Founder" : "Nhà sáng lập"}</span> : null;
+  if (identity.kind === "business") return chip && !extras ? <span className="identity-chip business"><Building2 size={14}/>{en ? "Verified business" : "Doanh nghiệp đã xác minh"}<Check size={13}/></span> : <div className="grid gap-1">
+    {chip && <span className="identity-chip business"><Building2 size={14}/>{en ? "Verified business" : "Doanh nghiệp đã xác minh"}<Check size={13}/></span>}
+    {extras && <p className="identity-business-row"><strong>{en ? "Business" : "Doanh nghiệp"}:</strong> {identity.businesses.map((b, i) => <span key={b.id}>{i > 0 && ", "}<Link to="/places/$id" params={{ id: b.id }}>{en ? b.name : (b.name_vi || b.name)}</Link></span>)}</p>}
   </div>;
   const { rank, next, remaining, percent } = identity.rank;
-  return <div className="grid gap-1">
-    <button type="button" className="identity-chip" onClick={() => setOpen(true)}><RankEmblem index={identity.level} size={20} en={en}/>{en ? rank.en : rank.vi}</button>
-    {own && next && <div className="identity-progress"><div className="identity-bar"><span style={{ width: `${Math.max(3, percent)}%` }}/></div><small>{en ? `${remaining} more check-ins to reach ${next.en}` : `Còn ${remaining} check-in nữa để lên ${next.vi}`}</small></div>}
+  if (part === "extras") return own && next ? <div className="identity-progress"><div className="identity-bar"><span style={{ width: `${Math.max(3, percent)}%` }}/></div><small>{en ? `${remaining} more check-ins to reach ${next.en}` : `Còn ${remaining} check-in nữa để lên ${next.vi}`}</small></div> : null;
+  return <div className={part === "chip" ? "contents" : "grid gap-1"}>
+    <button type="button" className="identity-chip" onClick={() => setOpen(true)}><RankEmblem index={identity.level} size={18} en={en}/>{en ? rank.en : rank.vi}</button>
+    {part === "all" && own && next && <div className="identity-progress"><div className="identity-bar"><span style={{ width: `${Math.max(3, percent)}%` }}/></div><small>{en ? `${remaining} more check-ins to reach ${next.en}` : `Còn ${remaining} check-in nữa để lên ${next.vi}`}</small></div>}
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
       <SheetHeader><SheetTitle>{en ? "Explorer ranks" : "Cấp bậc thám hiểm"}</SheetTitle><SheetDescription>{en ? "Each verified check-in at a different place counts once. Check in on site from the arrival prompt or a place page." : "Mỗi lần check-in đã xác minh tại một địa điểm khác nhau được tính một lần. Check-in tại chỗ từ thông báo khi đến nơi hoặc trang địa điểm."}</SheetDescription></SheetHeader>
       <ol className="identity-ranks">{explorerRanks.map((r, i) => <li key={r.min} aria-current={i === identity.level || undefined}><RankEmblem index={i} size={32} en={en}/><span><strong>{en ? r.en : r.vi}</strong><small>{r.min} check-in</small></span></li>)}</ol>

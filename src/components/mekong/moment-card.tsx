@@ -34,6 +34,7 @@ import { reactionOf, type ReactionId } from "@/lib/mekong/reactions";
 import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
+import { useRecordShare } from "./use-record-share";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { countryName } from "@/lib/mekong/countries";
 import { LocationLink } from "./location-link";
@@ -146,6 +147,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     }
     action();
   }
+  const recordShare = useRecordShare();
   function postUrl() { return moment.forum_country ? `${siteOrigin()}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${siteOrigin()}/gallery?photo=${moment.id}` : moment.is_flow ? `${siteOrigin()}/flow?post=${moment.id}` : `${siteOrigin()}/community?moment=${moment.id}`; }
   async function share() {
     const url = postUrl();
@@ -156,6 +158,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         await navigator.clipboard.writeText(url);
         toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết");
       }
+      recordShare({ post_id: moment.id });
       if (user && user.id !== moment.user_id)
         toast(language === "en" ? "Shared links earn Points only after evidence review." : "Chia sẻ chỉ nhận điểm sau xét duyệt minh chứng.", {
           action: { label: language === "en" ? "Verify share" : "Xác minh", onClick: () => setShareEvidenceOpen(true) },
@@ -205,7 +208,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? "Delete this moment and its uploaded media?" : "Xóa khoảnh khắc và ảnh hoặc video đã tải lên?")) remove.mutate(); }}><Trash2 />{language === "en" ? "Delete" : "Xóa"}</DropdownMenuItem>
               </> : <>
                 <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>
               </>}
             </DropdownMenuContent></DropdownMenu>}
         </div>

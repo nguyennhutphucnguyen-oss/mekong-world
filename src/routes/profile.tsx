@@ -30,11 +30,12 @@ import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 import { LanguagePicker } from "@/components/mekong/language-picker";
 import { ProfileSettingsList } from "@/components/mekong/profile-settings-list";
+import { NotificationSettings } from "@/components/mekong/notification-settings";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
-import { useIdentity, IdentityInline, IdentityChip } from "@/components/mekong/identity-badge";
+import { useIdentity, IdentityChip } from "@/components/mekong/identity-badge";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
@@ -183,9 +184,9 @@ function Profile() {
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         <div className="pf-identity">
-          <h1>{profile.username}<IdentityInline identity={myIdentity} />{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
+          <h1 className="pf-name-line"><span>{profile.username}</span><IdentityChip identity={myIdentity} own part="chip" />{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
           <p className="pf-handle">@{piName ?? profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
-          <IdentityChip identity={myIdentity} own />
+          <IdentityChip identity={myIdentity} own part="extras" />
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
           {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
           <div className="pf-chips">
@@ -202,7 +203,7 @@ function Profile() {
         <div className="pf-actions">
           <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? "Edit profile" : "Chỉnh sửa hồ sơ"}</Button>
           <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
-          <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(profile.handle)}`)} title={profile.username} en={en} />
+          <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(profile.handle)}`)} title={profile.username} en={en} profileId={profile.id} />
           <Button variant="outline" size="icon" aria-label={en ? "Settings" : "Cài đặt"} onClick={() => setSettings("menu")}><Settings /></Button>
         </div>
       </div>
@@ -221,25 +222,11 @@ function Profile() {
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
             {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "drafts" ? (en ? "Drafts" : "Bản nháp") : settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+            <SheetTitle>{settings === "drafts" ? (en ? "Drafts" : "Bản nháp") : settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Content privacy" : "Quyền riêng tư nội dung") : settings === "notifications" ? (en ? "Notifications" : "Thông báo") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
-          {settings === "menu" && <ul className="settings-menu">
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("edit")}><UserRound size={18} className="text-primary"/><span><strong>{t.edit}</strong><small className="truncate">@{profile.handle} · {profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}</small></span><ChevronRight size={16}/></Button></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("sharing")}><ImagePlus size={18} className="text-primary"/><span><strong>{en ? "Photo sharing" : "Chia sẻ ảnh"}</strong><small>{en ? "Beauty, Flow and cover permissions" : "Quyền Beauty, Flow và ảnh bìa"}</small></span><ChevronRight size={16}/></Button></li>
-            <li><Link to="/integration"><ShieldCheck size={18} className="text-primary"/><span><strong>{en ? "Pi & account security" : "Pi & bảo mật tài khoản"}</strong><small>{en ? "Pi identity, devices, sessions" : "Danh tính Pi, thiết bị, phiên"}</small></span><ChevronRight size={16}/></Link></li>
-            <li><Link to="/policies"><FileText size={18} className="text-primary"/><span><strong>{en ? "Policies & transparency" : "Chính sách & minh bạch"}</strong><small>{en ? "Community, privacy and business rules" : "Cộng đồng, quyền riêng tư, doanh nghiệp"}</small></span><ChevronRight size={16}/></Link></li>
-
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("passport")}><BookOpen/><span>{en ? "Passport & stamps" : "Hộ chiếu & dấu"}</span><ChevronRight/></Button></li>
-            {showRewards && <><li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("history")}><BookOpen/><span>{en ? "Points history" : "Lịch sử Điểm"}</span><ChevronRight/></Button></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("rewards")}><BookOpen/><span>{en ? "Rewards" : "Phần thưởng"}</span><ChevronRight/></Button></li></>}
-            <li><Link to="/journey"><BookOpen/><span>{en ? "My Trip" : "Chuyến đi của tôi"}</span><ChevronRight/></Link></li>
-            <li><Link to="/connect"><UserRound/><span>{en ? "My Business" : "Doanh nghiệp của tôi"}</span><ChevronRight/></Link></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("favorites")}><BookOpen/><span>{t.favorites}</span><ChevronRight/></Button></li>
-            <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("saved")}><BookOpen/><span>{en ? "Saved" : "Đã lưu"}</span><ChevronRight/></Button></li>
-            {isAdmin && <li><Link to="/admin"><ShieldCheck/><span>{t.admin}</span><ChevronRight/></Link></li>}
-          </ul>}
-          {settings === "menu" && <><ProfileSettingsList/><Button variant="ghost" className="mt-6 w-full text-destructive" onClick={signOut}><LogOut />{t.signout}</Button></>}
+          {settings === "menu" && <ProfileSettingsList profile={profile} onOpen={setSettings} onSignOut={signOut} showRewards={showRewards} />}
+          {settings === "notifications" && <NotificationSettings />}
           {settings === "drafts" && (drafts.length ? drafts.map((p) => <MomentCard key={p.id} moment={p} />) : <p className="muted-note py-8">{en ? "No drafts." : "Không có bản nháp."}</p>)}
           {settings === "sharing" && <ReuseSettings/>}
           {settings === "passport" && <>      <section className="passport-summary">

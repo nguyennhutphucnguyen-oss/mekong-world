@@ -58,9 +58,9 @@ function PublicProfile() {
     <div className="pf-body">
       <div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined} badge={<IdentityCorner identity={identity} />} /></div>
       <div className="pf-identity">
-        <h1>{p.username}{p.piVerified && <span className="pf-pi-badge">Pi ✓</span>}</h1>
+        <h1 className="pf-name-line"><span>{p.username}</span><IdentityChip identity={identity} part="chip" />{p.piVerified && <span className="pf-pi-badge">Pi ✓</span>}</h1>
         <p className="pf-handle">@{p.handle}</p>
-        <IdentityChip identity={identity} />
+        <IdentityChip identity={identity} part="extras" />
         {p.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{p.bio}</p>}
         {p.bio && p.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
         {p.country && <div className="pf-chips"><span className="pf-chip">{code && <CountryFlag code={code} language={language} />}{code ? countryName(code, language) : p.country}</span></div>}
@@ -75,7 +75,7 @@ function PublicProfile() {
         {user ? <Button className="flex-1" variant={following ? "secondary" : "default"} disabled={mutate.isPending} onClick={() => mutate.mutate()}>{following ? <UserCheck /> : <UserPlus />}{following ? (en ? "Following" : "Đang theo dõi") : (en ? "Follow" : "Theo dõi")}</Button>
           : <Button asChild className="flex-1"><Link to="/auth">{en ? "Follow" : "Theo dõi"}</Link></Button>}
         <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
-        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(p.handle)}`)} title={p.username} en={en} />
+        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(p.handle)}`)} title={p.username} en={en} profileId={p.id} />
       </div>
     </div>
     <section className="pf-content">

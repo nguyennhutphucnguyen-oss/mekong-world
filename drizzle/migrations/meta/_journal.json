@@ -617,6 +617,13 @@
       "when": 1796112583768,
       "tag": "0087_public_identity_badges",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796113994715,
+      "tag": "0088_social_notifications",
+      "breakpoints": true
     }
   ]
 }
