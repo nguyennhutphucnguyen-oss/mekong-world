@@ -124,7 +124,7 @@ export function usePrivateData() {
         supabase
           .from("posts")
           .select(
-            "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
+            "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
           )
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })

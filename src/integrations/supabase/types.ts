@@ -1221,18 +1221,21 @@ export type Database = {
           created_at: string
           metric_eligible: boolean
           post_id: string
+          reaction: string
           user_id: string
         }
         Insert: {
           created_at?: string
           metric_eligible?: boolean
           post_id: string
+          reaction?: string
           user_id: string
         }
         Update: {
           created_at?: string
           metric_eligible?: boolean
           post_id?: string
+          reaction?: string
           user_id?: string
         }
         Relationships: [
@@ -1498,6 +1501,7 @@ export type Database = {
           allow_cover: boolean
           allow_download: boolean
           allow_flow: boolean
+          allow_music: boolean
           updated_at: string
           user_id: string
         }
@@ -1505,6 +1509,7 @@ export type Database = {
           allow_cover?: boolean
           allow_download?: boolean
           allow_flow?: boolean
+          allow_music?: boolean
           updated_at?: string
           user_id: string
         }
@@ -1512,6 +1517,7 @@ export type Database = {
           allow_cover?: boolean
           allow_download?: boolean
           allow_flow?: boolean
+          allow_music?: boolean
           updated_at?: string
           user_id?: string
         }

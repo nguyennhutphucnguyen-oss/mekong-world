@@ -8,7 +8,7 @@ import { Money } from "./money";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Heart, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck } from "lucide-react";
+import { MoreHorizontal, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +20,15 @@ import {
   deleteMoment,
   toggleFollow,
   toggleSavedPost,
+  setReaction,
 } from "@/lib/mekong/data.functions";
 import { discoveryQuery, type Moment } from "@/lib/mekong/queries";
 import { Avatar } from "./avatar";
 import { AuthorLink } from "./author-link";
+import { ReactionButton, ReactionSummary, MediaFrame, CheckinChip } from "./post-parts";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { canManagePost, authorStatusPill, relativeTime } from "@/lib/mekong/post-menu";
+import { reactionOf, type ReactionId } from "@/lib/mekong/reactions";
 import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
@@ -95,6 +100,14 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     onError: (e) => toast.error(e.message),
   });
   const liked = moment.likes.some((l) => l.user_id === user?.id);
+  const myRow = moment.likes.find((l) => l.user_id === user?.id);
+  const myReaction = myRow ? reactionOf(myRow.reaction) : null;
+  const [captionOpen, setCaptionOpen] = useState(false);
+  const publishedComments = moment.comments.filter((c) => c.status === "published");
+  const authorPill = authorStatusPill(moment);
+  const reactFn = useServerFn(setReaction);
+  const react = useMutation({ mutationFn: (r: ReactionId) => reactFn({ data: { post_id: moment.id, current: myReaction, reaction: r } }), onSuccess: () => refresh(), onError: (e) => toast.error(e.message) });
+  function quickLove() { if (!myReaction && !react.isPending) react.mutate("love"); }
   function refresh() {
     refreshMomentQueries(client);
   }
@@ -131,8 +144,9 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     }
     action();
   }
+  function postUrl() { return moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : moment.is_flow ? `${window.location.origin}/flow?post=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`; }
   async function share() {
-    const url = moment.forum_country ? `${window.location.origin}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${window.location.origin}/gallery?photo=${moment.id}` : moment.is_flow ? `${window.location.origin}/flow?post=${moment.id}` : `${window.location.origin}/community?moment=${moment.id}`;
+    const url = postUrl();
     try {
       if (navigator.share)
         await navigator.share({ title: "MEKONG WORLD", text: moment.body.slice(0, 120), url });
@@ -159,12 +173,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
           <div className="min-w-0">
             <strong>{moment.profiles?.username ?? "Explorer"}</strong>
             {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
-            <small>
-              {new Date(moment.created_at).toLocaleDateString(
-                language === "vi" ? "vi-VN" : "en-US",
-              )}{" "}
-              · {moment.language.toUpperCase()}
-            </small>
+            <small><time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
           </div>
         </AuthorLink>
         <div className="flex items-center gap-2">
@@ -184,45 +193,28 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
               </span>
             </Button>
           )}
-          {user?.id === moment.user_id && <span className={`status-pill ${photoTile ? "hidden" : ""}`}>
-            {moment.media_visibility === "private" ? (language === "en" ? "Private" : "Riêng tư") : moment.media_visibility === "withdrawn" ? (language === "en" ? "Withdrawn" : "Đã rút") : moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
-              ? t.pending
-              : moment.status === "hidden"
-                ? t.hidden
-                : t.published}
-          </span>}
-          {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
-          {!photoTile && user?.id === moment.user_id && (
-            <Button
-              variant="ghost"
-              size="icon"
-              title={language === "en" ? "Delete moment" : "Xóa khoảnh khắc"}
-              aria-label={language === "en" ? "Delete moment" : "Xóa khoảnh khắc"}
-              disabled={remove.isPending}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    language === "en"
-                      ? "Delete this moment and its uploaded media?"
-                      : "Xóa khoảnh khắc và ảnh hoặc video đã tải lên?",
-                  )
-                )
-                  remove.mutate();
-              }}
-            >
-              <Trash2 />
-            </Button>
-          )}
+          {!photoTile && canManagePost(user?.id, moment.user_id) && authorPill && <span className="status-pill">{authorPill === "draft" ? (language === "en" ? "Draft" : "Bản nháp") : authorPill === "pending" ? t.pending : (language === "en" ? "Rejected" : "Bị từ chối")}</span>}
+          {!photoTile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? "More options" : "Tùy chọn khác"}><MoreHorizontal /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {canManagePost(user?.id, moment.user_id) ? <>
+                <DropdownMenuItem asChild>{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? "Delete this moment and its uploaded media?" : "Xóa khoảnh khắc và ảnh hoặc video đã tải lên?")) remove.mutate(); }}><Trash2 />{language === "en" ? "Delete" : "Xóa"}</DropdownMenuItem>
+              </> : <>
+                <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>
+              </>}
+            </DropdownMenuContent></DropdownMenu>}
         </div>
       </header>
+      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? "View photo fullscreen" : "Xem ảnh toàn màn hình"} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || "Mekong Delta"}/></Button> : <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
       <div className="moment-content">
         {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}><CountryFlag code={moment.forum_country} language={language}/> {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
-        {moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}
-        <PostTrust post={moment}/>
-        {!photoTile&&beautyPhoto&&user?.id===moment.user_id&&<BeautyFlowSettings postId={moment.id}/>}
+        <div className={`moment-caption ${captionOpen ? "" : "line-clamp-2"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>{!photoTile && moment.body.length > 90 && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? "less" : "thu gọn") : (language === "en" ? "more" : "xem thêm")}</button>}
+        {!photoTile && <CheckinChip moment={moment} locality={provenance?.locality} />}
+        {canManagePost(user?.id, moment.user_id) && <PostTrust post={moment}/>}
         
-        {provenance && <div className="gallery-credit"><LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
+        {provenance && <div className="gallery-credit">{photoTile && <LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>}{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><Money amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: </strong><Money amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><Money amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
@@ -246,21 +238,12 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
           {moment.suggested_place&&<span>{language==="en"?"Suggested place":"Đề xuất địa điểm"}: {moment.suggested_place}</span>}
         </div>
       </div>
-      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? "View photo fullscreen" : "Xem ảnh toàn màn hình"} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || "Mekong Delta"}/></Button> : attachments.length ? <div className="feedback-gallery">{attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>)}</div> : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}
 
       {user?.id === moment.user_id && !moment.is_draft && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
         <>
           <div className="moment-actions">
-            <Button
-              variant="ghost"
-              aria-label={language === "en" ? "Like moment" : "Thích khoảnh khắc"}
-              onClick={() => requireUser(() => like.mutate())}
-              disabled={like.isPending}
-            >
-              <Heart className={liked ? "text-lotus" : ""} fill={liked ? "currentColor" : "none"} />
-              {trustedMetrics(moment.likes).length}
-            </Button>
+            <ReactionButton current={myReaction} pending={react.isPending} onReact={r => requireUser(() => react.mutate(r))} />
             <Button variant="ghost" aria-label={language === "en" ? "Comments" : "Bình luận"} onClick={() => setCommentsOpen(!commentsOpen)}>
               <MessageCircle />
               {trustedMetrics(moment.comments).filter((c) => c.status === "published").length}
@@ -278,13 +261,12 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             )}
             <Button variant="ghost" aria-label={t.shareAction} onClick={share}>
               <Share2 />
-              {!photoTile && t.shareAction}
             </Button>
-            <Button variant="ghost" aria-label={t.report} onClick={() => requireUser(() => { setReportedComment(null); setReporting(!reporting); })}>
-              <Flag />
-              {!photoTile && t.report}
-            </Button>
+
           </div>
+          {!photoTile && <ReactionSummary likes={moment.likes} />}
+          {!photoTile && !commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold">{c.profiles?.username}</AuthorLink> {c.body}</p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? `View all ${publishedComments.length} comments` : `Xem tất cả ${publishedComments.length} bình luận`}</button>}</div>}
+          {!photoTile && !commentsOpen && user && <form className="comment-form" onSubmit={e => { e.preventDefault(); submitComment.mutate(); }}><Input aria-label={t.comment} maxLength={1000} placeholder={language === "en" ? "Add a comment…" : "Thêm bình luận…"} value={comment} onChange={e => setComment(e.target.value)} required /><Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}><Send /></Button></form>}
           {commentsOpen && (
             <>
               <div className="comment-list">

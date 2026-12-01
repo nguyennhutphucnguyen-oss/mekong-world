@@ -10,8 +10,9 @@ import {
   profilePhotoSchema,
   ownsProfilePath,
 } from "./validation";
+import { REACTION_IDS, nextReaction } from "./reactions";
 export const postSelect =
-  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -159,6 +160,25 @@ export const toggleLike = createServerFn({ method: "POST" })
     });
     if (result.error) throw new Error(result.error.message);
     return true;
+  });
+export const setReaction = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input) => z.object({ post_id: z.uuid(), current: z.enum(REACTION_IDS).nullable(), reaction: z.enum(REACTION_IDS) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const step = nextReaction(data.current, data.reaction);
+    if (step.action === "change") {
+      const r = await context.supabase.from("likes").update({ reaction: data.reaction }).eq("user_id", context.userId).eq("post_id", data.post_id);
+      if (r.error) throw new Error(r.error.message);
+      return step;
+    }
+    // Add/remove go through the existing reward-aware like RPC, so counts and rewards are unchanged.
+    const result = await context.supabase.rpc("set_reward_like", { _post: data.post_id, _liked: step.action === "add" });
+    if (result.error) throw new Error(result.error.message);
+    if (step.action === "add" && data.reaction !== "love") {
+      const r = await context.supabase.from("likes").update({ reaction: data.reaction }).eq("user_id", context.userId).eq("post_id", data.post_id);
+      if (r.error) throw new Error(r.error.message);
+    }
+    return step;
   });
 export const toggleFavorite = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])

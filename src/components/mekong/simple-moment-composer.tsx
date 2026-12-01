@@ -2,7 +2,7 @@ import { CountryFlag } from "@/components/mekong/country-flag";
 import { CountrySelect } from "@/components/mekong/country-select";
 import { getPublicDownload } from "@/lib/mekong/media.functions";
 import { getMyReusePreferences } from "@/lib/mekong/reuse.functions";
-import { getMyBeautyFlow } from "@/lib/mekong/flow.functions";
+import { getMyBeautyFlow, saveBeautyFlow } from "@/lib/mekong/flow.functions";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -46,7 +46,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
   const [visibility, setVisibility] = useState<SimpleMomentInput["visibility"]>(post?.location_visibility === "hidden" ? "hidden" : "public");
   const [isDraft] = useState(post?.is_draft ?? false);
   const [checkin, setCheckin] = useState<Checkin>(() => post ? (post.location_visibility === "hidden" || !(initial?.location?.country_code ?? post.gallery_country) ? NO_CHECKIN : { level: (initial?.location?.locality ?? p?.locality) ? "local" : "country", name: initial?.location?.locality ?? p?.locality ?? "", city: "", country: initial?.location?.country_code ?? post.gallery_country ?? "", placeId: null }) : NO_CHECKIN);
-  const preferencesFn=useServerFn(getMyReusePreferences),permissionFn=useServerFn(getMyBeautyFlow);
+  const flowSave=useServerFn(saveBeautyFlow),preferencesFn=useServerFn(getMyReusePreferences),permissionFn=useServerFn(getMyBeautyFlow);
   const preferences=useQuery({queryKey:["private","reuse-preferences"],queryFn:()=>preferencesFn(),retry:false});
   const permission=useQuery({queryKey:["private","beauty-flow",post?.id],queryFn:()=>permissionFn({data:post?.id??""}),enabled:!!post?.is_gallery,retry:false});
   const [source, setSource] = useState<"original" | "external">(p?.source ?? "original"), [credit, setCredit] = useState(p?.credit ?? ""), [sourceUrl, setSourceUrl] = useState(p?.source_url ?? ""), [license, setLicense] = useState(p?.license ?? "");
@@ -82,7 +82,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
     if (chosenFile) { next = `${user.id}/${crypto.randomUUID()}.${video ? "mp4" : chosenFile.type === "image/png" ? "png" : "jpg"}`; const uploaded = await secureUpload("community-media", next, chosenFile, { contentType: chosenFile.type, locationConsent: choice !== "hidden" && !isDraft && location?.source === "photo_metadata" }); if (uploaded.error) throw new Error(uploaded.error.message); setPath(next); }
     const hidden = choice === "hidden", ci = checkinFields(checkin);
     return submit({ data: simpleMomentSchema.parse({ id: post?.id ?? null, repost_of: repost ?? null, revision: post?.revision ?? 0, path: next, type: video ? "video" : "image", body, language, country: hidden ? null : ci.country, locality: hidden ? "" : ci.locality, visibility: choice, is_draft: isDraft, sensitive: COMPOSER_DEFAULTS.sensitive, location: hidden || checkin.level !== "local" ? null : location, place_id: hidden ? null : ci.place_id, allow_flow: post ? !!permission.data?.enabled : preferences.data?.allow_flow===true, allow_cover: post ? !!permission.data?.allow_cover : preferences.data?.allow_cover===true, provenance: { source, rights_confirmed: true, credit, source_url: sourceUrl, license, province: "", locality: "" } }) });
-  }, onSuccess: result => { setOutcome(result); setPromptOpen(false); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
+  }, onSuccess: result => { setOutcome(result); setPromptOpen(false); refreshMomentQueries(client); if (!post && result.destination === "beauty" && preferences.data?.allow_flow && preferences.data.allow_music) void flowSave({ data: { post_id: result.id, enabled: true, allow_music: true, allow_cover: preferences.data.allow_cover, mood: "chill" } }).catch(() => undefined); }, onError: e => toast.error(e.message) });
   function publish() { save.mutate(isDraft ? "hidden" : checkinFields(checkin).visibility); }
   if (outcome) return <div className="page-width simple-create-page"><Check className="text-primary" size={32}/><h1>{outcome.is_draft ? (en ? "Saved privately" : "Đã lưu riêng tư") : outcome.status === "published" ? t.published : (en ? "Kept unpublished" : "Chưa công khai")}</h1><p className="my-5 text-sm" role="status">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/profile">{en ? "My moments" : "Khoảnh khắc của tôi"}</Link></Button>{outcome.status === "published" && <Button asChild variant="outline">{outcome.destination === "beauty" ? <Link to="/gallery" search={{ photo: outcome.id }}>Mekong Beauty</Link> : <Link to="/flow" search={{ post: outcome.id }}>Flow</Link>}</Button>}</div>{checkin.placeId && checkin.level === "local" && !outcome.is_draft && <QuickRating placeId={checkin.placeId} ownerId={null}/>}<CommunityLinks/></div>;
   return <div className="page-width simple-create-page"><header><p className="section-eyebrow">MEKONG WORLD</p><h1>{post ? (en ? "Edit your moment" : "Sửa khoảnh khắc") : (en ? "Share a moment" : "Chia sẻ khoảnh khắc")}</h1></header>
