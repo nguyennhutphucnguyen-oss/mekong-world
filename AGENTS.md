@@ -74,4 +74,3 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Business/Founder earnings are blocked by earning RPCs, a ledger trigger and server reward checks, without changing metrics.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
-- Every shared/copied/QR link uses `siteUrl()` from `src/lib/mekong/site-url.ts` (VITE_PUBLIC_SITE_URL, else current origin, never a preview host); keeps shared links on the public domain.

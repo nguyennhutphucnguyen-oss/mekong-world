@@ -57,3 +57,6 @@
 - Prices render only via `Money`/`moneyText` (`money.ts`); π hides after 15 min without a fresh shared quote.
 - Flight quotes: reads via RLS, writes only through `request_/reply_/respond_flight_quote` RPCs; Pi payment hook is `PI_PAYMENTS_ENABLED` in `flight-agents-ui.tsx`.
 - Home nearby list: `rankNearby`/`shouldRefreshNearby` (nearby-businesses.ts); live point via watchPosition only while Home is open, coordinates sent per query, never stored.
+
+## Share links
+- Every shared/copied/QR link uses `siteUrl()` from `src/lib/mekong/site-url.ts` (VITE_PUBLIC_SITE_URL, else current origin, never a preview host); keeps shared links on the public domain.
