@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { countrySchema, distanceKm, seasonalAvailable } from "./global-places";
 import { FIAT_CODES } from "./currency-codes";
+import { storedAiPlanSchema } from "./journey-ai";
 
 const text = (max: number) => z.string().trim().max(max);
 export const officialUrl = z.string().max(1500).refine(value => {
@@ -28,6 +29,7 @@ export const journeySchema = z.object({
   interests: z.array(z.enum(["heritage","nature","culture","food","relax"])).max(5).default([]),
   nationality: z.string().regex(/^[A-Z]{2}$/).nullable().default(null), destination_country: z.string().regex(/^[A-Z]{2}$/).nullable().default(null),
   activities: z.array(activitySchema).max(150).default([]),
+  ai_plan: z.lazy(() => storedAiPlanSchema).nullable().catch(null).default(null),
 }).superRefine((j,ctx) => {
   if(j.end_date < j.start_date) ctx.addIssue({code:"custom",message:"End date must not precede start date"});
   if(new Set(j.stops.map(s=>s.place_id)).size !== j.stops.length) ctx.addIssue({code:"custom",message:"A selected destination cannot be duplicated"});

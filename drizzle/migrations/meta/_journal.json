@@ -589,6 +589,13 @@
       "when": 1796090626498,
       "tag": "0083_knowledge_shared_work_leases",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796106162644,
+      "tag": "0084_smart_journey_ai",
+      "breakpoints": true
     }
   ]
 }

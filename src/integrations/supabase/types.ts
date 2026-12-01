@@ -973,6 +973,45 @@ export type Database = {
           },
         ]
       }
+      journey_ai_cache: {
+        Row: {
+          created_at: string
+          expires_at: string
+          input_hash: string
+          plan: Json
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          input_hash: string
+          plan: Json
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          input_hash?: string
+          plan?: Json
+        }
+        Relationships: []
+      }
+      journey_ai_usage: {
+        Row: {
+          day: string
+          designs: number
+          user_id: string
+        }
+        Insert: {
+          day: string
+          designs?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          designs?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       journey_guide_seen: {
         Row: {
           guide_id: string
@@ -1009,6 +1048,7 @@ export type Database = {
       journeys: {
         Row: {
           activities: Json
+          ai_plan: Json | null
           budget: number | null
           created_at: string
           currency_code: string
@@ -1027,6 +1067,7 @@ export type Database = {
         }
         Insert: {
           activities?: Json
+          ai_plan?: Json | null
           budget?: number | null
           created_at?: string
           currency_code: string
@@ -1045,6 +1086,7 @@ export type Database = {
         }
         Update: {
           activities?: Json
+          ai_plan?: Json | null
           budget?: number | null
           created_at?: string
           currency_code?: string
@@ -3729,6 +3771,7 @@ export type Database = {
       }
       reference_canonical_id: { Args: { _ref: string }; Returns: string }
       refresh_place_rating: { Args: { _place: string }; Returns: undefined }
+      release_journey_ai_design: { Args: { _user: string }; Returns: undefined }
       remerge_checkin_identities: {
         Args: { _ids: string[] }
         Returns: undefined
@@ -3736,6 +3779,10 @@ export type Database = {
       request_redemption: { Args: { _points: number }; Returns: string }
       reserve_content_translation: {
         Args: { _key: string; _model: string; _target: string }
+        Returns: boolean
+      }
+      reserve_journey_ai_design: {
+        Args: { _limit: number; _user: string }
         Returns: boolean
       }
       reserve_media_upload: {
