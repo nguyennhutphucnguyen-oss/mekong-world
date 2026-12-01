@@ -659,6 +659,48 @@
       "when": 1796119855614,
       "tag": "0093_trusted_google_business_profile_completion",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796120778032,
+      "tag": "0094_audience_only_feed_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796121302589,
+      "tag": "0095_add_single_owner_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796121377583,
+      "tag": "0096_enforce_single_owner_console",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796121449739,
+      "tag": "0097_normalize_profile_country_safely",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796121649717,
+      "tag": "0098_explicit_owner_guards_and_country_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796123211275,
+      "tag": "0099_first_run_profile_onboarding",
+      "breakpoints": true
     }
   ]
 }

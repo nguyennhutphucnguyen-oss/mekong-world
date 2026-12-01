@@ -11,8 +11,8 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     const h = data.handle.replace(/^@/, "");
     const link = await db.from("pi_identity_links").select("user_id, pi_username").ilike("pi_username", h).maybeSingle();
     const prof = link.data
-      ? await db.from("profiles").select("id, username, handle, bio, country, avatar_path, cover_path, is_private").eq("id", link.data.user_id).maybeSingle()
-      : await db.from("profiles").select("id, username, handle, bio, country, avatar_path, cover_path, is_private").ilike("handle", h).maybeSingle();
+      ? await db.from("profiles").select("id, username, handle, bio, country, country_code, avatar_path, cover_path, is_private").eq("id", link.data.user_id).maybeSingle()
+      : await db.from("profiles").select("id, username, handle, bio, country, country_code, avatar_path, cover_path, is_private").ilike("handle", h).maybeSingle();
     if (!prof.data) return { state: "missing" as const };
     const p = prof.data;
     const control = await db.from("account_controls").select("suspended").eq("user_id", p.id).maybeSingle();
@@ -30,7 +30,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     const urls = await signProfileMedia([{ ownerId: p.id, path: p.avatar_path }, { ownerId: p.id, path: p.cover_path }]).catch(() => ({} as Record<string, string>));
     return {
       state: "ok" as const,
-      profile: { id: p.id, username: p.username, handle: publicHandle(pi?.pi_username, p.handle), bio: p.bio, country: p.country, piVerified: !!pi,
+      profile: { id: p.id, username: p.username, handle: publicHandle(pi?.pi_username, p.handle), bio: p.bio, country: p.country_code, piVerified: !!pi,
         avatarUrl: p.avatar_path ? urls[p.avatar_path] ?? null : null, coverUrl: p.cover_path ? urls[p.cover_path] ?? null : null },
       stats: { followers: followers.count ?? 0, following: following.count ?? 0, explorer: new Set((checkins.data ?? []).map(c => c.canonical_key ?? c.place_id)).size },
       moments: visible.filter(x => !x.is_feedback),

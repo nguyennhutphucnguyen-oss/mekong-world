@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,6 +18,8 @@ import { readProvenance, postingRewardAllowed } from "@/lib/mekong/gallery-valid
 import { recheckPostMedia } from "@/lib/mekong/media-trust.functions";
 import { MediaEvidenceActions } from "./admin-media-trust";
 export function AdminModeration({ module, galleryOnly = false, forumOnly = false }: { module: "posts" | "media" | "reports" | "places"; galleryOnly?: boolean; forumOnly?: boolean }) {
+ const uiCopy = useUiCopy();
+
   const { t, user, language } = useMekong();
   const tab = module === "media" ? "posts" : module;
   const [page, setPage] = useState(0);
@@ -41,7 +45,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
       moderate({ data: { id, status } }),
     onSuccess: () => {
       client.invalidateQueries();
-      toast.success(language === "en" ? "Moderation updated" : "Đã cập nhật kiểm duyệt");
+      toast.success(language === "en" ? uiCopy.u_0eb6091b1e : uiCopy.u_0eb6091b1e);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -76,7 +80,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
         <div className="founder-filters">
           <select
             className="field-select"
-            aria-label={language === "en" ? "Moderation status" : "Trạng thái kiểm duyệt"}
+            aria-label={language === "en" ? uiCopy.u_d4f977214a : uiCopy.u_d4f977214a}
             value={filter}
             onChange={(e) => {
               const value = e.target.value;
@@ -93,12 +97,12 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               }
             }}
           >
-            <option value="all">{language === "en" ? "All records" : "Tất cả"}</option>
+            <option value="all">{language === "en" ? uiCopy.u_f7a578dcbd : uiCopy.u_f7a578dcbd}</option>
             {module === "reports" ? (
               <>
-                <option value="open">{language === "en" ? "Open reports" : "Báo cáo mở"}</option>
+                <option value="open">{language === "en" ? uiCopy.u_c107a02466 : uiCopy.u_c107a02466}</option>
                 <option value="resolved">
-                  {language === "en" ? "Resolved reports" : "Đã xử lý"}
+                  {language === "en" ? uiCopy.u_500a2314e8 : uiCopy.u_500a2314e8}
                 </option>
               </>
             ) : (
@@ -115,7 +119,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
         <div role="alert">
           <p>{query.error.message}</p>
           <Button variant="outline" onClick={() => query.refetch()}>
-            {language === "en" ? "Retry" : "Thử lại"}
+            {language === "en" ? uiCopy.u_e353f2f3d3 : uiCopy.u_e353f2f3d3}
           </Button>
         </div>
       )}
@@ -129,7 +133,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               </small>
               <p className="mt-2">{post.body}</p>
               <p className="muted-note">{post.moderation_decision} · {post.moderation_reason}</p>
-              {(post.media_path || post.attachments !== null) && <small>{language === "en" ? "Media checks" : "Kiểm tra media"}: {post.media_review_state}</small>}
+              {(post.media_path || post.attachments !== null) && <small>{language === "en" ? uiCopy.u_09e750dc28 : uiCopy.u_09e750dc28}: {post.media_review_state}</small>}
               {post.is_gallery || post.forum_country ? <small>{post.forum_country} · {readProvenance(post.photo_provenance)?.province} · {readProvenance(post.photo_provenance)?.credit} · {readProvenance(post.photo_provenance)?.license}</small> : <small>{post.business_name} · {post.rating ?? "—"}/5</small>}
               <div className="admin-media">
                 <MomentMedia
@@ -141,7 +145,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               </div>
             </div>
             <div className="admin-row-actions">
-              {post.status === "published" && <label className="evidence-row"><input type="checkbox" checked={post.reward_eligible} disabled={reward.isPending || !postingRewardAllowed(post)} onChange={(e) => reward.mutate({ id: post.id, eligible: e.target.checked })} />{postingRewardAllowed(post) ? (language === "en" ? "Reward eligible" : "Đủ điều kiện điểm") : (language === "en" ? "Sourced photo · no posting Points" : "Ảnh nguồn ngoài · không có Điểm đăng ảnh")}</label>}
+              {post.status === "published" && <label className="evidence-row"><input type="checkbox" checked={post.reward_eligible} disabled={reward.isPending || !postingRewardAllowed(post)} onChange={(e) => reward.mutate({ id: post.id, eligible: e.target.checked })} />{postingRewardAllowed(post) ? (language === "en" ? uiCopy.u_94e9d57ff6 : uiCopy.u_94e9d57ff6) : (language === "en" ? uiCopy.u_7de92d554f : uiCopy.u_7de92d554f)}</label>}
               <Button
                 size="sm"
                 disabled={mutation.isPending || post.status === "published" || (!!post.media_path && post.media_review_state !== "approved") || (!!post.forum_country && !!post.media_path && !post.forum_media_checked)}
@@ -149,7 +153,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               >
                 {t.approve}
               </Button>
-              {post.status === "pending" && <Button size="sm" variant="outline" disabled={recheck.isPending} onClick={()=>{if(window.confirm(language === "en" ? "Run media checks? This may use existing Lovable AI credits." : "Chạy kiểm tra media? Có thể dùng tín dụng Lovable AI hiện có."))recheck.mutate(post.id);}}>{language === "en" ? "Check media" : "Kiểm tra media"}</Button>}
+              {post.status === "pending" && <Button size="sm" variant="outline" disabled={recheck.isPending} onClick={()=>{if(window.confirm(language === "en" ? uiCopy.u_d04a621f70 : uiCopy.u_d04a621f70))recheck.mutate(post.id);}}>{language === "en" ? uiCopy.u_09e750dc28 : uiCopy.u_09e750dc28}</Button>}
               {post.media_path && <MediaEvidenceActions id={post.id}/>}
               <Button
                 size="sm"
@@ -170,16 +174,16 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
           <div className="admin-row" key={report.id}>
             <div>
               <p>{report.reason}</p>
-              {report.comment_id && <><small>{language === "en" ? "Reported comment" : "Bình luận bị báo cáo"}</small><p>{report.comments?.body}</p></>}
+              {report.comment_id && <><small>{language === "en" ? uiCopy.u_acea7a8319 : uiCopy.u_acea7a8319}</small><p>{report.comments?.body}</p></>}
               <small>
                 {report.resolved
                   ? language === "en"
-                    ? "Resolved"
-                    : "Đã xử lý"
+                    ? uiCopy.u_500a2314e8
+                    : uiCopy.u_500a2314e8
                   : language === "en"
-                    ? "Open"
-                    : "Chưa xử lý"}{" "}
-                · {new Date(report.created_at).toLocaleDateString()}
+                    ? uiCopy.u_e154cdaaea
+                    : uiCopy.u_e154cdaaea}{" "}
+                · {new Date(report.created_at).toLocaleDateString(uiCopy.locale)}
               </small>
               <p className="mt-3">{report.posts?.business_name}</p>
               <p>{report.posts?.body}</p>
@@ -196,7 +200,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
         ))}
       {tab === "reports" && query.data?.reports.length === 0 && (
         <p className="muted-note py-12">
-          {language === "en" ? "No open reports." : "Không có báo cáo chưa xử lý."}
+          {language === "en" ? uiCopy.u_e0c80dc7d6 : uiCopy.u_e0c80dc7d6}
         </p>
       )}
       {tab === "places" &&
@@ -217,11 +221,11 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
                         {language === "en"
                           ? key.replaceAll("_", " ")
                           : {
-                              name: "Tên tiếng Anh",
-                              name_vi: "Tên tiếng Việt",
-                              address: "Địa chỉ",
-                              opening_hours: "Giờ mở cửa",
-                              contact: "Liên hệ",
+                              name: uiCopy.u_cc08b1cc73,
+                              name_vi: uiCopy.u_8e6d8b4631,
+                              address: uiCopy.u_7267927b61,
+                              opening_hours: uiCopy.u_be5eb8d380,
+                              contact: uiCopy.u_603522f107,
                             }[key]}
                       </label>
                       <Input
@@ -234,15 +238,15 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
                   ),
                 )}
                 <div className="field">
-                  <label>{language === "en" ? "Description" : "Mô tả"}</label>
+                  <label>{language === "en" ? uiCopy.u_7ee34367c0 : uiCopy.u_7ee34367c0}</label>
                   <Textarea name="description" defaultValue={place.description} maxLength={3000} />
                 </div>
                 <label className="evidence-row">
                   <input type="checkbox" name="featured" defaultChecked={place.featured} />
-                  {language === "en" ? "Featured" : "Nổi bật"}
+                  {language === "en" ? uiCopy.u_a1ac80082f : uiCopy.u_a1ac80082f}
                 </label>
                 <Button disabled={placeMutation.isPending}>
-                  {language === "en" ? "Save changes" : "Lưu thay đổi"}
+                  {language === "en" ? uiCopy.u_c05f72bd8c : uiCopy.u_c05f72bd8c}
                 </Button>
               </form>
             ) : (
@@ -258,7 +262,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
               size="sm"
               onClick={() => setEditing(editing === place.id ? null : place.id)}
             >
-              {language === "en" ? "Edit" : "Sửa"}
+              {language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}
             </Button>
           </div>
         ))}

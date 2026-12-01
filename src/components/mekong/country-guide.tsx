@@ -1,3 +1,5 @@
+import { UI_COPY, translateUiValue } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plane } from "lucide-react";
@@ -8,7 +10,7 @@ import { countryName } from "@/lib/mekong/countries";
 import { useMekong } from "./context";
 import { sceneryRecords } from "@/lib/mekong/knowledge-quality";
 
-const LABELS: Record<CountryGuideTab, [string, string]> = { community: ["Community", "Cộng đồng"], scenery: ["Scenery", "Cảnh quan"], heritage: ["Heritage", "Di sản"] };
+const LABELS: Record<CountryGuideTab, [string, string]> = { community: [UI_COPY.en.u_a0164a17bc, UI_COPY.vi.u_a0164a17bc], scenery: [UI_COPY.en.u_24c3fb90e4, UI_COPY.vi.u_24c3fb90e4], heritage: [UI_COPY.en.u_e7b22b5eab, UI_COPY.vi.u_e7b22b5eab] };
 type Photo = CountryGuide["photos"][number];
 
 /** Prefer a real landscape photo (first scenery place with a photo), then the stored cover. */
@@ -28,6 +30,8 @@ function shortCredit(author: string) {
 
 /** Country page body: intro, share, cover, 2×2 facts, visit button, tabs. */
 export function CountryGuidePanel({ country, section, onSection }: { country: string; section: CountryGuideTab; onSection: (s: CountryGuideTab) => void }) {
+ const uiCopy = useUiCopy();
+
   const { preferredLanguage: language } = useMekong(), en = language !== "vi";
   const q = useQuery(countryGuideQuery(country, language, section, false, true));
   const g = q.data?.guide;
@@ -36,7 +40,7 @@ export function CountryGuidePanel({ country, section, onSection }: { country: st
   const cover = landmark ?? (g ? pickCountryCover(g) : null);
   const nf = new Intl.NumberFormat(en ? "en-US" : "vi-VN");
   const name = countryName(country, language);
-  return <section className="country-guide" aria-label={en ? "Country guide" : "Cẩm nang quốc gia"}>
+  return <section className="country-guide" aria-label={en ? uiCopy.u_33f9ad78d7 : uiCopy.u_33f9ad78d7}>
     {cover && <figure className="country-guide-cover">
       <div className="country-cover-frame">
         <img src={cover.url} alt={cover.label} width={cover.width} height={cover.height} loading="eager" fetchPriority="high" />
@@ -45,25 +49,27 @@ export function CountryGuidePanel({ country, section, onSection }: { country: st
       <figcaption>{cover.label} – {name} <a href={cover.licenseUrl} target="_blank" rel="noopener noreferrer" className="country-cover-license">{cover.license}</a></figcaption>
     </figure>}
     {g && <dl className="country-facts">
-      {g.facts.capital && <div><dt>{en ? "Capital" : "Thủ đô"}</dt><dd>{g.facts.capital}</dd></div>}
-      {g.facts.population !== null && <div><dt>{en ? "Population" : "Dân số"}</dt><dd>{nf.format(g.facts.population)}</dd></div>}
-      {g.facts.area_km2 !== null && <div><dt>{en ? "Area" : "Diện tích"}</dt><dd>{nf.format(Math.round(g.facts.area_km2))} km²</dd></div>}
-      {g.facts.currencies.length > 0 && <div><dt>{en ? "Currency" : "Tiền tệ"}</dt><dd>{g.facts.currencies.join(", ")}</dd></div>}
+      {g.facts.capital && <div><dt>{en ? uiCopy.u_252065a8da : uiCopy.u_252065a8da}</dt><dd>{g.facts.capital}</dd></div>}
+      {g.facts.population !== null && <div><dt>{en ? uiCopy.u_0cd2b57a4f : uiCopy.u_0cd2b57a4f}</dt><dd>{nf.format(g.facts.population)}</dd></div>}
+      {g.facts.area_km2 !== null && <div><dt>{en ? uiCopy.u_143224db62 : uiCopy.u_143224db62}</dt><dd>{nf.format(Math.round(g.facts.area_km2))}{uiCopy.u_c69eca6ec1}</dd></div>}
+      {g.facts.currencies.length > 0 && <div><dt>{en ? uiCopy.u_42d00a8fe2 : uiCopy.u_42d00a8fe2}</dt><dd>{g.facts.currencies.join(", ")}</dd></div>}
     </dl>}
-    <Button asChild size="lg" className="country-visit"><Link to="/journey" search={{ country }}><Plane />{en ? "Visit this country" : "Đến quốc gia này"}</Link></Button>
-    <nav className="country-guide-tabs" aria-label={en ? "Guide sections" : "Mục cẩm nang"}>{COUNTRY_GUIDE_TABS.map(s => <Button key={s} variant="ghost" aria-pressed={section === s} onClick={() => onSection(s)}>{LABELS[s][en ? 0 : 1]}</Button>)}</nav>
-    {section !== "community" && (q.isPending ? <p aria-busy="true" className="muted-note">{en ? "Loading…" : "Đang tải…"}</p> : !g ? <p role="status">{en ? "Sources are unavailable right now." : "Chưa tải được nguồn."}</p> : <div className="country-guide-body">
-      {records.length > 0 ? <div className="country-entity-grid">{records.map(r => <GuideEntity key={r.id} record={r} guide={g} />)}</div> : <p className="muted-note">{en ? "No sourced places available yet." : "Chưa có địa điểm có nguồn."}</p>}
+    <Button asChild size="lg" className="country-visit"><Link to="/journey" search={{ country }}><Plane />{en ? uiCopy.u_59f9ff74b5 : uiCopy.u_59f9ff74b5}</Link></Button>
+    <nav className="country-guide-tabs" aria-label={en ? uiCopy.u_88f15ceb5b : uiCopy.u_88f15ceb5b}>{COUNTRY_GUIDE_TABS.map(s => <Button key={s} variant="ghost" aria-pressed={section === s} onClick={() => onSection(s)}>{translateUiValue(LABELS[s][en ? 0 : 1], uiCopy.locale)}</Button>)}</nav>
+    {section !== "community" && (q.isPending ? <p aria-busy="true" className="muted-note">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p> : !g ? <p role="status">{en ? uiCopy.u_033ae6f733 : uiCopy.u_033ae6f733}</p> : <div className="country-guide-body">
+      {records.length > 0 ? <div className="country-entity-grid">{records.map(r => <GuideEntity key={r.id} record={r} guide={g} />)}</div> : <p className="muted-note">{en ? uiCopy.u_d80384647f : uiCopy.u_d80384647f}</p>}
     </div>)}
   </section>;
 }
 
 /** Intro under the country title: Wikipedia summary in the reader's language, else a generic line. */
 export function CountryIntro({ country }: { country: string }) {
+ const uiCopy = useUiCopy();
+
   const { preferredLanguage: language } = useMekong(), en = language !== "vi";
   const q = useQuery(countryGuideQuery(country, language, "community", false, true));
   const summary = q.data?.guide?.summary;
-  return <p className="country-intro">{summary || (en ? "Culture, people and stories from everyday life." : "Văn hóa, con người và câu chuyện đời thường.")}</p>;
+  return <p className="country-intro">{summary || (en ? uiCopy.u_88bf5abd2f : uiCopy.u_88bf5abd2f)}</p>;
 }
 
 function GuideEntity({ record, guide }: { record: { id: string; name: string; url: string }; guide: CountryGuide }) {

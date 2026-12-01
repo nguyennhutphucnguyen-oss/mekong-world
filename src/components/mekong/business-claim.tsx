@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { submitBusinessClaim, getMyPlaceClaims } from "@/lib/mekong/places.functions";
 import { useMekong } from "./context";
 export function BusinessClaim({ placeId, owned }: { placeId: string; owned: boolean }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong();
   const en = language === "en";
   const [open, setOpen] = useState(false);
@@ -38,21 +42,21 @@ export function BusinessClaim({ placeId, owned }: { placeId: string; owned: bool
   const pending = query.data?.some((claim) => claim.status === "pending");
   return (
     <section className="business-claim-section">
-      <h3>{en ? "Business ownership" : "Sở hữu doanh nghiệp"}</h3>
+      <h3>{en ? uiCopy.u_9947d9f67c : uiCopy.u_9947d9f67c}</h3>
       {query.data?.map((claim) => (
         <div className="business-claim-status" key={claim.id}>
           <span className="status-pill">
             {claim.status === "pending"
               ? en
-                ? "Claim awaiting approval"
-                : "Chờ duyệt sở hữu"
+                ? uiCopy.u_3d01aca52b
+                : uiCopy.u_3d01aca52b
               : claim.status === "approved"
                 ? en
-                  ? "Your ownership is approved"
-                  : "Đã duyệt sở hữu"
+                  ? uiCopy.u_686a75cd05
+                  : uiCopy.u_686a75cd05
                 : en
-                  ? "Claim rejected"
-                  : "Đã từ chối"}
+                  ? uiCopy.u_b148008cb7
+                  : uiCopy.u_b148008cb7}
           </span>
           {claim.review_note && <p>{claim.review_note}</p>}
         </div>
@@ -60,18 +64,18 @@ export function BusinessClaim({ placeId, owned }: { placeId: string; owned: bool
       {owned ? (
         <p>
           {en
-            ? "Ownership has been approved by administration."
-            : "Quyền sở hữu đã được quản trị duyệt."}
+            ? uiCopy.u_87659a9c67
+            : uiCopy.u_87659a9c67}
         </p>
       ) : !user ? (
         <Button asChild variant="outline" size="sm">
           <Link to="/auth">
-            {en ? "Sign in to claim this business" : "Đăng nhập để yêu cầu sở hữu"}
+            {en ? uiCopy.u_fa5714d934 : uiCopy.u_fa5714d934}
           </Link>
         </Button>
       ) : !pending && !open ? (
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          {en ? "Claim this business" : "Yêu cầu sở hữu"}
+          {en ? uiCopy.u_71f3d64734 : uiCopy.u_71f3d64734}
         </Button>
       ) : null}
       {open && !owned && (
@@ -84,13 +88,13 @@ export function BusinessClaim({ placeId, owned }: { placeId: string; owned: bool
         >
           <div className="field">
             <label htmlFor="claim-contact">
-              {en ? "Business contact" : "Liên hệ doanh nghiệp"}
+              {en ? uiCopy.u_49bb6a7216 : uiCopy.u_49bb6a7216}
             </label>
             <Input id="claim-contact" name="contact" required minLength={3} maxLength={300} />
           </div>
           <div className="field">
             <label htmlFor="claim-evidence">
-              {en ? "Ownership evidence" : "Bằng chứng sở hữu"}
+              {en ? uiCopy.u_b648099e89 : uiCopy.u_b648099e89}
             </label>
             <Textarea
               id="claim-evidence"
@@ -102,8 +106,8 @@ export function BusinessClaim({ placeId, owned }: { placeId: string; owned: bool
           </div>
           <p className="muted-note mb-3">
             {en
-              ? "Claims are private and require administrator approval. Do not submit passwords or wallet secrets."
-              : "Yêu cầu riêng tư và cần duyệt. Không gửi mật khẩu hoặc bí mật ví."}
+              ? uiCopy.u_83e1b3c83d
+              : uiCopy.u_83e1b3c83d}
           </p>
           {error && (
             <p className="form-errors" role="alert">
@@ -111,10 +115,10 @@ export function BusinessClaim({ placeId, owned }: { placeId: string; owned: bool
             </p>
           )}
           <Button size="sm" disabled={mutation.isPending}>
-            {en ? "Submit claim" : "Gửi yêu cầu"}
+            {en ? uiCopy.u_4bfb3901fb : uiCopy.u_4bfb3901fb}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            {en ? "Cancel" : "Hủy"}
+            {en ? uiCopy.u_34ca764caf : uiCopy.u_34ca764caf}
           </Button>
         </form>
       )}

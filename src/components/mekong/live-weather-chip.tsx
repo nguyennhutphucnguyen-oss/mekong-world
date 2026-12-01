@@ -1,3 +1,5 @@
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,6 +24,8 @@ export function useLiveWeather(point: Pt | null, origin: "gps" | "destination") 
 }
 
 export function LiveWeatherChip({ live, area, en }: { live: ReturnType<typeof useLiveWeather>; area: string; en: boolean }) {
+ const uiCopy = useUiCopy();
+
   const [locale, setLocale] = useState("vi-VN");
   useEffect(() => setLocale(navigator.language || "vi-VN"), []);
   const view = live.view, data = live.data;
@@ -30,7 +34,7 @@ export function LiveWeatherChip({ live, area, en }: { live: ReturnType<typeof us
   useEffect(() => {
     if (!severe || !view) return;
     const id = `weather:${view.current.time}:${area}`;
-    try { localStorage.setItem(SEVERE_WEATHER_KEY, JSON.stringify({ id, title: en ? `${label} near ${area}` : `${label} tại ${area}`, detail: `${Math.round(view.current.temperature)}°C · MET Norway`, at: Date.now() })); window.dispatchEvent(new Event(SEVERE_WEATHER_KEY)); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(SEVERE_WEATHER_KEY, JSON.stringify({ id, title: en ? formatUi(uiCopy.u_21bf3f2c49, [label, area]) : formatUi(uiCopy.u_21bf3f2c49, [label, area]), detail: `${Math.round(view.current.temperature)}°C · MET Norway`, at: Date.now() })); window.dispatchEvent(new Event(SEVERE_WEATHER_KEY)); } catch { /* storage unavailable */ }
   }, [severe, view?.current.time, area]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!view || !data) return null;
   const Icon = ICONS[condition];
@@ -38,11 +42,11 @@ export function LiveWeatherChip({ live, area, en }: { live: ReturnType<typeof us
   const rain = next.reduce((s, h) => s + (h.precipitation_mm ?? 0), 0), hasRain = next.some(h => h.precipitation_mm !== null);
   const updated = data.checked_at ? new Intl.DateTimeFormat(en ? "en-GB" : "vi-VN", { hour: "2-digit", minute: "2-digit" }).format(new Date(data.checked_at)) : "";
   return <Popover><PopoverTrigger asChild>
-    <button type="button" className={`hero-chip live-weather-chip ${severe ? "severe" : ""}`} aria-label={`${formatTemp(view.current.temperature, locale)} · ${label}`}><Icon size={16} aria-hidden="true"/><span>{formatTemp(view.current.temperature, locale)} · {label}</span></button>
+    <button type="button" className={`hero-chip live-weather-chip ${severe ? uiCopy.u_910a4dd6f3 : ""}`} aria-label={`${formatTemp(view.current.temperature, locale)} · ${label}`}><Icon size={16} aria-hidden="true"/><span>{formatTemp(view.current.temperature, locale)} · {label}</span></button>
   </PopoverTrigger><PopoverContent className="w-64 text-sm" align="start">
     <p className="font-semibold flex items-center gap-2"><Icon size={18}/>{label} · {formatTemp(view.current.temperature, locale)}</p>
-    {hasRain && <p className="mt-2">{en ? "Rain next 3 hours" : "Mưa 3 giờ tới"}: {rain.toFixed(1)} mm</p>}
-    <p className="mt-2">{en ? "Wind" : "Gió"}: {Math.round(view.current.wind_kmh)} km/h</p>
-    <p className="mt-2 text-xs text-muted-foreground">{en ? `Updated at ${updated}` : `Cập nhật lúc ${updated}`} · MET Norway</p>
+    {hasRain && <p className="mt-2">{en ? uiCopy.u_a26d3b3509 : uiCopy.u_a26d3b3509}: {rain.toFixed(1)}{uiCopy.u_b8d09b4d85}</p>}
+    <p className="mt-2">{en ? uiCopy.u_9b255896a9 : uiCopy.u_9b255896a9}: {Math.round(view.current.wind_kmh)}{uiCopy.u_010f863354}</p>
+    <p className="mt-2 text-xs text-muted-foreground">{en ? formatUi(uiCopy.u_bda0af3e9d, [updated]) : formatUi(uiCopy.u_bda0af3e9d, [updated])}{uiCopy.u_b3039d74c1}</p>
   </PopoverContent></Popover>;
 }

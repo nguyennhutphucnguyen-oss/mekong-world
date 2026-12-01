@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { countryName } from "@/lib/mekong/countries";
 import { Link } from "@tanstack/react-router";
 import {
@@ -65,6 +67,8 @@ export function Categories() {
   );
 }
 export function PlaceCard({ place }: { place: Place }) {
+ const uiCopy = useUiCopy();
+
   const { t, language, user } = useMekong();
   const privateData = usePrivateData();
   const saved = privateData.data?.favorites.some((f) => f.place_id === place.id) ?? false;
@@ -82,7 +86,7 @@ export function PlaceCard({ place }: { place: Place }) {
     <article className="place-card">
       <div className="place-image">
         <Link to="/places/$id" params={{ id: place.id }}>
-          {!place.is_demo && !place.cover_url ? <div className="flex items-center justify-center h-full bg-muted text-muted-foreground text-xs">{language === "en" ? "Place photo not available" : "Chưa có ảnh địa điểm"}</div> : <img
+          {!place.is_demo && !place.cover_url ? <div className="flex items-center justify-center h-full bg-muted text-muted-foreground text-xs">{language === "en" ? uiCopy.u_5956ffdb71 : uiCopy.u_5956ffdb71}</div> : <img
             src={place.cover_url ?? (place.is_demo ? images[place.image_key] ?? images["flowers"] : undefined)}
             alt={language === "vi" ? place.name_vi : place.name}
             loading="lazy"
@@ -118,8 +122,8 @@ export function PlaceCard({ place }: { place: Place }) {
           <MapPin size={11} />
           {place.city}, {countryName(place.country_code,language)}
         </div>
-        <div className="place-meta">{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count} ${language==="en"?"evidence-backed ratings":"đánh giá có bằng chứng"}`:(language==="en"?"No evidence-backed rating yet":"Chưa có đánh giá có bằng chứng")}</div>
-        {place.latest_experience&&<small className="muted-note">{language==="en"?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}
+        <div className="place-meta">{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count} ${language==="en"?uiCopy.u_62588cd0fd:uiCopy.u_62588cd0fd}`:(language==="en"?uiCopy.u_9e96fd7f12:uiCopy.u_9e96fd7f12)}</div>
+        {place.latest_experience&&<small className="muted-note">{language==="en"?uiCopy.u_18f36e31c9:uiCopy.u_18f36e31c9}: {place.latest_experience}</small>}
         {place.business_status!=="unknown"&&<small className="muted-note block">{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</small>}
         <div className="place-bottom">
           <span>
@@ -155,11 +159,13 @@ export function EmptyMoments() {
   );
 }
 export function PassportBand() {
+ const uiCopy = useUiCopy();
+
   const { t } = useMekong();
   return (
     <aside className="passport-band">
       <span className="section-eyebrow">
-        {t.home === "Home" ? "COLLECT MEMORIES, NOT MILES" : "LƯU KỶ NIỆM, KHÔNG ĐẾM DẶM ĐƯỜNG"}
+        {t.home === uiCopy.u_738a4cd148 ? uiCopy.u_2ead03262e : uiCopy.u_2ead03262e}
       </span>
       <h3>{t.passport}</h3>
       <p>{t.passportCopy}</p>

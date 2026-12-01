@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -29,10 +31,12 @@ type CarouselContextProps = {
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
 
 function useCarousel() {
+ const uiCopy = useUiCopy();
+
   const context = React.useContext(CarouselContext);
 
   if (!context) {
-    throw new Error("useCarousel must be used within a <Carousel />");
+    throw new Error(uiCopy.u_c7e7507763);
   }
 
   return context;
@@ -42,6 +46,8 @@ const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
 >(({ orientation = "horizontal", opts, setApi, plugins, className, children, ...props }, ref) => {
+ const uiCopy = useUiCopy();
+
   const [carouselRef, api] = useEmblaCarousel(
     {
       ...opts,
@@ -121,7 +127,7 @@ const Carousel = React.forwardRef<
         ref={ref}
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
-        role="region"
+        role={uiCopy.u_4b122d5c92}
         aria-roledescription="carousel"
         {...props}
       >
@@ -176,6 +182,8 @@ CarouselItem.displayName = "CarouselItem";
 
 const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
   ({ className, variant = "outline", size = "icon", ...props }, ref) => {
+ const uiCopy = useUiCopy();
+
     const { orientation, scrollPrev, canScrollPrev } = useCarousel();
 
     return (
@@ -195,7 +203,7 @@ const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProp
         {...props}
       >
         <ArrowLeft className="h-4 w-4" />
-        <span className="sr-only">Previous slide</span>
+        <span className="sr-only">{uiCopy.u_d676ae2541}</span>
       </Button>
     );
   },
@@ -204,6 +212,8 @@ CarouselPrevious.displayName = "CarouselPrevious";
 
 const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
   ({ className, variant = "outline", size = "icon", ...props }, ref) => {
+ const uiCopy = useUiCopy();
+
     const { orientation, scrollNext, canScrollNext } = useCarousel();
 
     return (
@@ -223,7 +233,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<ty
         {...props}
       >
         <ArrowRight className="h-4 w-4" />
-        <span className="sr-only">Next slide</span>
+        <span className="sr-only">{uiCopy.u_48201dec5b}</span>
       </Button>
     );
   },

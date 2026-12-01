@@ -1,3 +1,6 @@
+import { MomentTile } from "./moment-tile";
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, IdentityInline, UserIdentityInline, UserIdentityCorner } from "./identity-badge";
 import { capabilityAllows } from "@/lib/mekong/content-privacy";
 import { setMemberBlocked } from "@/lib/mekong/content-privacy.functions";
@@ -9,7 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
 import { originalPrice } from "@/lib/mekong/place-validation";
 import { Money } from "./money";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { MoreHorizontal, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck } from "lucide-react";
@@ -47,7 +50,9 @@ import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings } from "./beauty-flow-settings";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
-export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string> }) {
+export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusComment, profileTile=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean }) {
+ const uiCopy = useUiCopy();
+
   const { t, user, language } = useMekong();
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
@@ -55,6 +60,13 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   const beautyPhoto = beautyPhotoIdentity(moment);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
+  useEffect(()=>{
+    if(!focusComment)return;
+    if(!commentsOpen){setCommentsOpen(true);return;}
+    const frame=requestAnimationFrame(()=>document.getElementById(`comment-${focusComment}`)?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
+    return()=>cancelAnimationFrame(frame);
+  },[focusComment,commentsOpen,moment.id,moment.comments.length]);
+
   const [comment, setComment] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -69,7 +81,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     mutationFn: () => deleteFn({ data: moment.id }),
     onSuccess: () => {
       refresh();
-      toast.success(language === "en" ? "Moment deleted" : "Đã xóa khoảnh khắc");
+      toast.success(language === "en" ? uiCopy.u_6a9ab7b588 : uiCopy.u_6a9ab7b588);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -101,8 +113,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
       refresh();
       toast.success(
         saved
-          ? language === "en" ? "Removed from saved" : "Đã bỏ lưu"
-          : language === "en" ? "Saved to your profile" : "Đã lưu vào hồ sơ",
+          ? language === "en" ? uiCopy.u_9f5e4ae248 : uiCopy.u_9f5e4ae248
+          : language === "en" ? uiCopy.u_ce02fcc97b : uiCopy.u_ce02fcc97b,
       );
     },
     onError: (e) => toast.error(e.message),
@@ -137,7 +149,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   const report = useMutation({
     mutationFn: () => reportFn({ data: { post_id: moment.id, reason, ...(reportedComment ? { comment_id: reportedComment } : {}) } }),
     onSuccess: () => {
-      toast.success(language === "en" ? "Report submitted for review." : "Đã gửi báo cáo.");
+      toast.success(language === "en" ? uiCopy.u_5adf0ddb90 : uiCopy.u_5adf0ddb90);
       setReporting(false);
       setReportedComment(null);
       setReason("");
@@ -159,19 +171,20 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     const url = postUrl();
     try {
       if (navigator.share)
-        await navigator.share({ title: "MEKONG WORLD", text: moment.body.slice(0, 120), url });
+        await navigator.share({ title: uiCopy.u_ad6016449d, text: moment.body.slice(0, 120), url });
       else {
         await navigator.clipboard.writeText(url);
-        toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết");
+        toast.success(language === "en" ? uiCopy.u_4ddf6f1d3e : uiCopy.u_4ddf6f1d3e);
       }
       recordShare({ post_id: moment.id });
       if (user && user.id !== moment.user_id)
-        toast(language === "en" ? "Shared links earn Points only after evidence review." : "Chia sẻ chỉ nhận điểm sau xét duyệt minh chứng.", {
-          action: { label: language === "en" ? "Verify share" : "Xác minh", onClick: () => setShareEvidenceOpen(true) },
+        toast(language === "en" ? uiCopy.u_b0ba1cb2f4 : uiCopy.u_b0ba1cb2f4, {
+          action: { label: language === "en" ? uiCopy.u_cc88345709 : uiCopy.u_cc88345709, onClick: () => setShareEvidenceOpen(true) },
         });
     } catch {}
   }
   const authorIdentity = useIdentity(moment.user_id);
+  if(profileTile)return <MomentTile moment={moment} {...(onOpen?{onOpen}:{})}/>;
   return (
     <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}`}>
       {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
@@ -184,7 +197,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             badge={<IdentityCorner identity={authorIdentity}/>}
           />
           <div className="min-w-0">
-            <strong><span className="moment-author-name">{moment.profiles?.username ?? "Explorer"}</span><IdentityInline identity={authorIdentity}/></strong>
+            <strong><span className="moment-author-name">{moment.profiles?.username ?? uiCopy.u_c16ea6613a}</span><IdentityInline identity={authorIdentity}/></strong>
             {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
             <small><time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
           </div>
@@ -201,35 +214,35 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
               {following ? <UserCheck /> : <UserPlus />}
               <span className="hidden sm:inline">
                 {following
-                  ? language === "en" ? "Following" : "Đang theo dõi"
-                  : language === "en" ? "Follow" : "Theo dõi"}
+                  ? language === "en" ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc
+                  : language === "en" ? uiCopy.u_a54c812fce : uiCopy.u_a54c812fce}
               </span>
             </Button>
           )}
-          {!photoTile && canManagePost(user?.id, moment.user_id) && authorPill && <span className="status-pill">{authorPill === "draft" ? (language === "en" ? "Draft" : "Bản nháp") : authorPill === "pending" ? t.pending : (language === "en" ? "Rejected" : "Bị từ chối")}</span>}
-          {!photoTile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? "More options" : "Tùy chọn khác"}><MoreHorizontal /></Button></DropdownMenuTrigger>
+          {!photoTile && canManagePost(user?.id, moment.user_id) && authorPill && <span className="status-pill">{authorPill === "draft" ? (language === "en" ? uiCopy.u_6971cc7442 : uiCopy.u_6971cc7442) : authorPill === "pending" ? t.pending : (language === "en" ? uiCopy.u_c5051bf796 : uiCopy.u_c5051bf796)}</span>}
+          {!photoTile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? uiCopy.u_16d491dc20 : uiCopy.u_16d491dc20}><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {canManagePost(user?.id, moment.user_id) ? <>
-                <DropdownMenuItem asChild>{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? "Delete this moment and its uploaded media?" : "Xóa khoảnh khắc và ảnh hoặc video đã tải lên?")) remove.mutate(); }}><Trash2 />{language === "en" ? "Delete" : "Xóa"}</DropdownMenuItem>
+                <DropdownMenuItem asChild>{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link>}</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? uiCopy.u_8c284770e8 : uiCopy.u_8c284770e8)) remove.mutate(); }}><Trash2 />{language === "en" ? uiCopy.u_aa1d94fc16 : uiCopy.u_aa1d94fc16}</DropdownMenuItem>
               </> : <>
                 <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
-                <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}>{language==="en"?"Block member":"Chặn thành viên"}</DropdownMenuItem>
-                {canShare && <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>}
+                <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}>{language==="en"?uiCopy.u_849e51fad0:uiCopy.u_849e51fad0}</DropdownMenuItem>
+                {canShare && <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? uiCopy.u_4ddf6f1d3e : uiCopy.u_4ddf6f1d3e)); }}><LinkIcon />{language === "en" ? uiCopy.u_8607e0cea5 : uiCopy.u_8607e0cea5}</DropdownMenuItem>}
               </>}
             </DropdownMenuContent></DropdownMenu>}
         </div>
       </header>
-      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? "View photo fullscreen" : "Xem ảnh toàn màn hình"} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || "Mekong Delta"}/></Button> : <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
+      {!photoTile&&<CheckinChip moment={moment} locality={provenance?.locality} province={provenance?.province}/>}
+      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? uiCopy.u_d71249a4e4 : uiCopy.u_d71249a4e4} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || uiCopy.u_19582c0d98}/></Button> : <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
       <div className="moment-content">
         {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}><CountryFlag code={moment.forum_country} language={language}/> {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
-        <div className={`moment-caption ${captionOpen ? "" : "line-clamp-2"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>{!photoTile && moment.body.length > 90 && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? "less" : "thu gọn") : (language === "en" ? "more" : "xem thêm")}</button>}
-        {!photoTile && <CheckinChip moment={moment} locality={provenance?.locality} />}
+        <div className={`moment-caption ${captionOpen ? "" : "line-clamp-2"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>{!photoTile && moment.body.length > 90 && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? uiCopy.u_b075cef228 : uiCopy.u_b075cef228) : (language === "en" ? uiCopy.u_a0a9a390c7 : uiCopy.u_a0a9a390c7)}</button>}
         {canManagePost(user?.id, moment.user_id) && <PostTrust post={moment}/>}
         
-        {provenance && <div className="gallery-credit">{photoTile && <LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>}{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? "Source" : "Nguồn"} ↗</a> · {provenance.license}</span>}</div>}
-        {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><Money amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?"Total":"Tổng"}: </strong><Money amount={amount} currency={currency}/></div>)}</div>}
+        {provenance && <div className="gallery-credit">{photoTile && <LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>}{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? uiCopy.u_2fbceed933 : uiCopy.u_2fbceed933} ↗</a> · {provenance.license}</span>}</div>}
+        {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><Money amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?uiCopy.u_de995d8367:uiCopy.u_de995d8367}: </strong><Money amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><Money amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
           {moment.metric_eligible && moment.rating && (
@@ -239,7 +252,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             </span>
           )}
           {moment.food_name && <span>{moment.food_name}</span>}
-          {moment.price_vnd !== null && <span>{moment.price_vnd.toLocaleString("vi-VN")} ₫</span>}
+          {moment.price_vnd !== null && <span>{moment.price_vnd.toLocaleString(uiCopy.locale)} ₫</span>}
           {moment.address && (
             <span>
               <MapPin size={12} />
@@ -247,9 +260,9 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             </span>
           )}
           {moment.visit_date && <span>{moment.visit_date}</span>}
-          {(moment.google_maps_url || (moment.latitude!==null && moment.longitude!==null)) && <a target="_blank" rel="noopener noreferrer" href={moment.google_maps_url || `https://www.google.com/maps/dir/?api=1&destination=${moment.latitude},${moment.longitude}`}>Google Maps ↗</a>}
-          {moment.place_id&&<Link to="/places/$id" params={{id:moment.place_id}}>{language==="en"?"Place & feedback":"Địa điểm và phản hồi"}</Link>}
-          {moment.suggested_place&&<span>{language==="en"?"Suggested place":"Đề xuất địa điểm"}: {moment.suggested_place}</span>}
+          {(moment.google_maps_url || (moment.latitude!==null && moment.longitude!==null)) && <a target="_blank" rel="noopener noreferrer" href={moment.google_maps_url || `https://www.google.com/maps/dir/?api=1&destination=${moment.latitude},${moment.longitude}`}>{uiCopy.u_bd81d8985b}</a>}
+          {moment.place_id&&<Link to="/places/$id" params={{id:moment.place_id}}>{language==="en"?uiCopy.u_4fb596ada5:uiCopy.u_4fb596ada5}</Link>}
+          {moment.suggested_place&&<span>{language==="en"?uiCopy.u_dc65662583:uiCopy.u_dc65662583}: {moment.suggested_place}</span>}
         </div>
       </div>
 
@@ -258,15 +271,15 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         <>
           <div className="moment-actions">
             <ReactionButton current={myReaction} pending={react.isPending} onReact={r => requireUser(() => react.mutate(r))} />
-            <Button variant="ghost" aria-label={language === "en" ? "Comments" : "Bình luận"} onClick={() => setCommentsOpen(!commentsOpen)}>
+            <Button variant="ghost" aria-label={language === "en" ? uiCopy.u_f1737f2dc2 : uiCopy.u_f1737f2dc2} onClick={() => setCommentsOpen(!commentsOpen)}>
               <MessageCircle />
               {trustedMetrics(moment.comments).filter((c) => c.status === "published").length}
             </Button>
             {moment.status === "published" && (
               <Button
                 variant="ghost"
-                aria-label={language === "en" ? "Save post" : "Lưu bài viết"}
-                title={language === "en" ? "Save post" : "Lưu bài viết"}
+                aria-label={language === "en" ? uiCopy.u_677e408912 : uiCopy.u_677e408912}
+                title={language === "en" ? uiCopy.u_677e408912 : uiCopy.u_677e408912}
                 disabled={save.isPending}
                 onClick={() => requireUser(() => save.mutate())}
               >
@@ -279,13 +292,13 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
 
           </div>
           {!photoTile && <ReactionSummary likes={moment.likes} />}
-          {!photoTile && !commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold">{c.profiles?.username}</AuthorLink> {c.body}</p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? `View all ${publishedComments.length} comments` : `Xem tất cả ${publishedComments.length} bình luận`}</button>}</div>}
-          {!photoTile && !commentsOpen && user && canComment && <form className="comment-form" onSubmit={e => { e.preventDefault(); submitComment.mutate(); }}><Input aria-label={t.comment} maxLength={1000} placeholder={language === "en" ? "Add a comment…" : "Thêm bình luận…"} value={comment} onChange={e => setComment(e.target.value)} required /><Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}><Send /></Button></form>}
+          {!photoTile && !commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold">{c.profiles?.username}</AuthorLink> {c.body}</p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length]) : formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length])}</button>}</div>}
+          {!photoTile && !commentsOpen && user && canComment && <form className="comment-form" onSubmit={e => { e.preventDefault(); submitComment.mutate(); }}><Input aria-label={t.comment} maxLength={1000} placeholder={language === "en" ? uiCopy.u_5831fd1d4c : uiCopy.u_5831fd1d4c} value={comment} onChange={e => setComment(e.target.value)} required /><Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}><Send /></Button></form>}
           {commentsOpen && (
             <>
               <div className="comment-list">
                 {moment.comments.filter((c) => c.status === "published").map((c) => (
-                  <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
+                  <div id={`comment-${c.id}`} key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""} ${focusComment===c.id?"is-focused":""}`}>
                     <strong className="comment-author">
                       <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} />
                       {c.profiles?.username}<UserIdentityInline userId={c.user_id}/></AuthorLink>
@@ -335,7 +348,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             >
               <Input
                 aria-label={t.report}
-                placeholder={language === "en" ? "Reason for reporting" : "Lý do báo cáo"}
+                placeholder={language === "en" ? uiCopy.u_cd8c0438cc : uiCopy.u_cd8c0438cc}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 minLength={3}

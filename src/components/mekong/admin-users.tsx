@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { CountryField } from "./country-select";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,8 @@ import { useMekong } from "./context";
 import { AdminPagination } from "./admin-pagination";
 
 export function AdminUsers({ founder }: { founder: boolean }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong();
   const en = language === "en";
   const [search, setSearch] = useState("");
@@ -50,18 +54,18 @@ export function AdminUsers({ founder }: { founder: boolean }) {
       client.invalidateQueries();
       toast.success(
         en
-          ? "Member updated. Change recorded in audit history."
-          : "Đã cập nhật và ghi nhật ký quản trị.",
+          ? uiCopy.u_32824263ab
+          : uiCopy.u_32824263ab,
       );
     },
     onError: (e) => setError(e.message),
   });
   const titles = {
-    suspend: en ? "Suspend account" : "Tạm khóa tài khoản",
-    restore: en ? "Restore account" : "Khôi phục tài khoản",
-    grant_admin: en ? "Grant administrator access" : "Cấp quyền quản trị",
-    revoke_admin: en ? "Revoke administrator access" : "Thu hồi quyền quản trị",
-    edit_profile: en ? "Edit member profile" : "Sửa hồ sơ thành viên",
+    suspend: en ? uiCopy.u_59c3403a73 : uiCopy.u_59c3403a73,
+    restore: en ? uiCopy.u_f06a96e95c : uiCopy.u_f06a96e95c,
+    grant_admin: en ? uiCopy.u_3b733474d4 : uiCopy.u_3b733474d4,
+    revoke_admin: en ? uiCopy.u_6915991165 : uiCopy.u_6915991165,
+    edit_profile: en ? uiCopy.u_68ce8e72df : uiCopy.u_68ce8e72df,
   };
   function open(member: ManagedMember, action: MemberAction["action"]) {
     setSelection({ member, action });
@@ -79,8 +83,8 @@ export function AdminUsers({ founder }: { founder: boolean }) {
         }}
       >
         <Input
-          aria-label={en ? "Search members" : "Tìm thành viên"}
-          placeholder={en ? "Search name or email" : "Tìm tên hoặc email"}
+          aria-label={en ? uiCopy.u_bffdd0faf3 : uiCopy.u_bffdd0faf3}
+          placeholder={en ? uiCopy.u_d4eb6ed9b6 : uiCopy.u_d4eb6ed9b6}
           maxLength={100}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -89,13 +93,13 @@ export function AdminUsers({ founder }: { founder: boolean }) {
           type="submit"
           variant="outline"
           size="icon"
-          aria-label={en ? "Search members" : "Tìm thành viên"}
+          aria-label={en ? uiCopy.u_bffdd0faf3 : uiCopy.u_bffdd0faf3}
         >
           <Search />
         </Button>
         <select
           className="field-select"
-          aria-label={en ? "Member status" : "Trạng thái thành viên"}
+          aria-label={en ? uiCopy.u_5e32b4698c : uiCopy.u_5e32b4698c}
           value={filter}
           onChange={(e) => {
             const value = e.target.value;
@@ -110,28 +114,28 @@ export function AdminUsers({ founder }: { founder: boolean }) {
             }
           }}
         >
-          <option value="all">{en ? "All members" : "Tất cả"}</option>
-          <option value="active">{en ? "Active" : "Hoạt động"}</option>
-          <option value="suspended">{en ? "Suspended" : "Tạm khóa"}</option>
-          <option value="admin">{en ? "Administrators" : "Quản trị viên"}</option>
+          <option value="all">{en ? uiCopy.u_f7a578dcbd : uiCopy.u_f7a578dcbd}</option>
+          <option value="active">{en ? uiCopy.u_ad939f0450 : uiCopy.u_ad939f0450}</option>
+          <option value="suspended">{en ? uiCopy.u_4568c34798 : uiCopy.u_4568c34798}</option>
+          <option value="admin">{en ? uiCopy.u_2aeb825cbf : uiCopy.u_2aeb825cbf}</option>
         </select>
       </form>
       {!founder && (
         <p className="founder-notice">
           <LockKeyhole size={16} />
           {en
-            ? "Member changes are reserved for the verified founder."
-            : "Chỉ chủ sáng lập đã xác minh được thay đổi thành viên."}
+            ? uiCopy.u_1bdd0ddaff
+            : uiCopy.u_1bdd0ddaff}
         </p>
       )}
       {query.isPending && (
-        <p className="muted-note py-8">{en ? "Loading members…" : "Đang tải thành viên…"}</p>
+        <p className="muted-note py-8">{en ? uiCopy.u_21dff48288 : uiCopy.u_21dff48288}</p>
       )}
       {query.isError && (
         <div role="alert">
-          <p>{en ? "Members could not be loaded." : "Không tải được thành viên."}</p>
+          <p>{en ? uiCopy.u_be4f98f9d4 : uiCopy.u_be4f98f9d4}</p>
           <Button variant="outline" onClick={() => query.refetch()}>
-            {en ? "Retry" : "Thử lại"}
+            {en ? uiCopy.u_e353f2f3d3 : uiCopy.u_e353f2f3d3}
           </Button>
         </div>
       )}
@@ -146,7 +150,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                 <small>
                   {en ? "Joined" : "Tham gia"}{" "}
                   {new Date(member.created_at).toLocaleDateString(
-                    language === "en" ? "en-GB" : "vi-VN",
+                    uiCopy.locale,
                   )}
                 </small>
               </div>
@@ -155,20 +159,20 @@ export function AdminUsers({ founder }: { founder: boolean }) {
               <span className="status-pill">
                 {member.protected
                   ? en
-                    ? "Founder"
-                    : "Sáng lập"
+                    ? uiCopy.u_da2f12bafc
+                    : uiCopy.u_da2f12bafc
                   : member.is_admin
                     ? en
-                      ? "Administrator"
-                      : "Quản trị viên"
+                      ? uiCopy.u_2aeb825cbf
+                      : uiCopy.u_2aeb825cbf
                     : en
-                      ? "Member"
-                      : "Thành viên"}
+                      ? uiCopy.u_cd264c4a8f
+                      : uiCopy.u_cd264c4a8f}
               </span>
               <span
                 className={member.suspended ? "founder-status-danger" : "founder-status-active"}
               >
-                {member.suspended ? (en ? "Suspended" : "Tạm khóa") : en ? "Active" : "Hoạt động"}
+                {member.suspended ? (en ? uiCopy.u_4568c34798 : uiCopy.u_4568c34798) : en ? uiCopy.u_ad939f0450 : uiCopy.u_ad939f0450}
               </span>
               {member.suspended && <small>{member.suspension_reason}</small>}
             </div>
@@ -203,7 +207,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
         ))}
         {query.data?.members.length === 0 && (
           <p className="muted-note py-10">
-            {en ? "No matching members." : "Không có thành viên phù hợp."}
+            {en ? uiCopy.u_89db9ca37f : uiCopy.u_89db9ca37f}
           </p>
         )}
       </div>
@@ -228,15 +232,15 @@ export function AdminUsers({ founder }: { founder: boolean }) {
               {selection?.member.username} ·{" "}
               {selection?.action === "suspend"
                 ? en
-                  ? "Contributions, uploads and administrative actions will be blocked immediately. Sign-in remains available for account review."
-                  : "Chặn ngay đóng góp, tải lên và thao tác quản trị. Vẫn cho phép đăng nhập để xem xét tài khoản."
+                  ? uiCopy.u_f377355905
+                  : uiCopy.u_f377355905
                 : selection?.action === "grant_admin"
                   ? en
-                    ? "Administrators can moderate content and view management records. Only the founder can change accounts or permissions."
-                    : "Quản trị viên được kiểm duyệt nội dung và xem dữ liệu quản lý. Chỉ sáng lập được thay đổi tài khoản và quyền."
+                    ? uiCopy.u_1640375f7b
+                    : uiCopy.u_1640375f7b
                   : en
-                    ? "This change will be recorded permanently in audit history."
-                    : "Thay đổi được lưu trong nhật ký quản trị."}
+                    ? uiCopy.u_cc89aa236b
+                    : uiCopy.u_cc89aa236b}
             </DialogDescription>
           </DialogHeader>
           {selection && (
@@ -262,7 +266,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
               {selection.action === "edit_profile" && (
                 <>
                   <div className="field">
-                    <label htmlFor="member-name">{en ? "Display name" : "Tên hiển thị"}</label>
+                    <label htmlFor="member-name">{en ? uiCopy.u_1e9d85d892 : uiCopy.u_1e9d85d892}</label>
                     <Input
                       id="member-name"
                       name="username"
@@ -272,11 +276,11 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="member-country">{en ? "Country" : "Quốc gia"}</label>
-                    <CountryField name="country" defaultValue={selection.member.country ?? ""} language={language} label={en?"Country":"Quốc gia"} required/>
+                    <label htmlFor="member-country">{en ? uiCopy.u_99962bacb4 : uiCopy.u_99962bacb4}</label>
+                    <CountryField name="country" defaultValue={selection.member.country ?? ""} language={language} label={en?uiCopy.u_99962bacb4:uiCopy.u_99962bacb4} required/>
                   </div>
                   <div className="field">
-                    <label htmlFor="member-bio">{en ? "Biography" : "Tiểu sử"}</label>
+                    <label htmlFor="member-bio">{en ? uiCopy.u_c2184a91a4 : uiCopy.u_c2184a91a4}</label>
                     <Textarea
                       id="member-bio"
                       name="bio"
@@ -287,7 +291,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                 </>
               )}
               <div className="field">
-                <label htmlFor="member-reason">{en ? "Reason for change" : "Lý do thay đổi"}</label>
+                <label htmlFor="member-reason">{en ? uiCopy.u_8c2d3821fb : uiCopy.u_8c2d3821fb}</label>
                 <Textarea
                   id="member-reason"
                   required
@@ -309,7 +313,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                   disabled={mutation.isPending}
                   onClick={() => setSelection(null)}
                 >
-                  {en ? "Cancel" : "Hủy"}
+                  {en ? uiCopy.u_34ca764caf : uiCopy.u_34ca764caf}
                 </Button>
                 <Button
                   type="submit"
@@ -318,11 +322,11 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                 >
                   {mutation.isPending
                     ? en
-                      ? "Saving…"
-                      : "Đang lưu…"
+                      ? uiCopy.u_b98712c006
+                      : uiCopy.u_b98712c006
                     : en
-                      ? "Confirm change"
-                      : "Xác nhận"}
+                      ? uiCopy.u_d53daf2f46
+                      : uiCopy.u_d53daf2f46}
                 </Button>
               </div>
             </form>

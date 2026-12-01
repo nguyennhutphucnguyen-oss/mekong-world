@@ -12,7 +12,7 @@ import {
 } from "./validation";
 import { REACTION_IDS, nextReaction } from "./reactions";
 export const postSelect =
-  "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+  "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -32,7 +32,6 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       .from("posts")
       .select(postSelect)
       .eq("status", "published")
-      .eq("discoverable",true)
       .eq("audience","public")
       .is("forum_country", null)
       .eq("is_flow", false)

@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { siteOrigin } from "@/lib/mekong/site-url";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +16,8 @@ import type { Moment } from "@/lib/mekong/queries";
 import { useMekong } from "./context";
 
 export function MediaControls({ moment }: { moment: Moment }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong(), en = language === "en", client = useQueryClient();
   const [open, setOpen] = useState(false), save = useServerFn(setMyMediaControls), publicDownload = useServerFn(getPublicDownload), memberDownload = useServerFn(getMemberDownload);
   const download = user ? memberDownload : publicDownload;
@@ -24,8 +28,8 @@ export function MediaControls({ moment }: { moment: Moment }) {
     const count = Array.isArray(moment.attachments) && moment.attachments.length ? moment.attachments.length : 1;
     for (let index = 0; index < count; index++) {
       const info = await download({ data: { postId: moment.id, index } });
-      if (!info.url) throw new Error("Download unavailable");
-      const response = await fetch(info.url); if (!response.ok) throw new Error("Download unavailable");
+      if (!info.url) throw new Error(uiCopy.u_3df4c372d5);
+      const response = await fetch(info.url); if (!response.ok) throw new Error(uiCopy.u_3df4c372d5);
       const blob = await response.blob();
       const source = info.source || `${siteOrigin()}/community?moment=${moment.id}`;
       const credit = `${info.author}\nOriginal: ${source}\nLicense / permission: ${info.license}\nMEKONG WORLD original: ${moment.id}\nReposts and duplicates earn no posting Points.`;
@@ -35,12 +39,12 @@ export function MediaControls({ moment }: { moment: Moment }) {
     }
   }, onError: e => toast.error(e.message) });
   if (!moment.media_path) return null;
-  if (!owner) return allowed.data ? <><Button variant="ghost" size="icon" title={en ? "Download with attribution" : "Tải kèm ghi nguồn"} aria-label={en ? "Download with attribution" : "Tải kèm ghi nguồn"} disabled={transfer.isPending} onClick={() => transfer.mutate()}><Download /></Button>{user && <Button asChild variant="ghost" size="icon"><Link to="/create" search={{repost:moment.id}} title={en?"Repost with attribution":"Đăng lại kèm nguồn"} aria-label={en?"Repost with attribution":"Đăng lại kèm nguồn"}><Repeat2/></Link></Button>}</> : null;
+  if (!owner) return allowed.data ? <><Button variant="ghost" size="icon" title={en ? uiCopy.u_baf72f0c26 : uiCopy.u_baf72f0c26} aria-label={en ? uiCopy.u_baf72f0c26 : uiCopy.u_baf72f0c26} disabled={transfer.isPending} onClick={() => transfer.mutate()}><Download /></Button>{user && <Button asChild variant="ghost" size="icon"><Link to="/create" search={{repost:moment.id}} title={en?uiCopy.u_8596c350ac:uiCopy.u_8596c350ac} aria-label={en?uiCopy.u_8596c350ac:uiCopy.u_8596c350ac}><Repeat2/></Link></Button>}</> : null;
   const visibility = moment.media_visibility === "private" || moment.media_visibility === "withdrawn" ? moment.media_visibility : "public";
-  return <><Button variant="ghost" size="icon" title={en ? "Media permissions" : "Quyền ảnh và video"} aria-label={en ? "Media permissions" : "Quyền ảnh và video"} onClick={() => setOpen(true)}><ShieldCheck /></Button>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{en ? "Media permissions" : "Quyền ảnh và video"}</DialogTitle></DialogHeader>
-      <div className="grid gap-3">{([['public', Globe, en ? 'Public' : 'Công khai'], ['private', Lock, en ? 'Private' : 'Riêng tư'], ['withdrawn', EyeOff, en ? 'Withdraw from public feeds' : 'Rút khỏi bảng tin công khai']] as const).map(([value, Icon, label]) => <Button key={value} variant={visibility === value ? "secondary" : "outline"} disabled={mutation.isPending} onClick={() => mutation.mutate({ visibility: value, allowDownload: moment.allow_download })}><Icon />{label}</Button>)}
-      <label className="flex gap-3 items-center"><Switch checked={moment.allow_download} disabled={mutation.isPending} onCheckedChange={value => mutation.mutate({ visibility, allowDownload: value })} />{en ? "Allow attributed downloads and lawful reposts" : "Cho phép tải và đăng lại hợp pháp kèm nguồn"}</label>
-      <p className="text-sm text-muted-foreground">{en ? "Existing downloaded copies cannot be recalled. Issued links expire within five minutes. Account opt-outs take priority." : "Không thể thu hồi bản đã tải. Liên kết đã cấp hết hạn trong năm phút. Quyền tắt ở tài khoản được ưu tiên."}</p></div>
+  return <><Button variant="ghost" size="icon" title={en ? uiCopy.u_716322f774 : uiCopy.u_716322f774} aria-label={en ? uiCopy.u_716322f774 : uiCopy.u_716322f774} onClick={() => setOpen(true)}><ShieldCheck /></Button>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{en ? uiCopy.u_716322f774 : uiCopy.u_716322f774}</DialogTitle></DialogHeader>
+      <div className="grid gap-3">{([['public', Globe, en ? uiCopy.u_cde252312d : uiCopy.u_cde252312d], ['private', Lock, en ? uiCopy.u_01493cb16c : uiCopy.u_01493cb16c], ['withdrawn', EyeOff, en ? uiCopy.u_8c9e782954 : uiCopy.u_8c9e782954]] as const).map(([value, Icon, label]) => <Button key={value} variant={visibility === value ? "secondary" : "outline"} disabled={mutation.isPending} onClick={() => mutation.mutate({ visibility: value, allowDownload: moment.allow_download })}><Icon />{label}</Button>)}
+      <label className="flex gap-3 items-center"><Switch checked={moment.allow_download} disabled={mutation.isPending} onCheckedChange={value => mutation.mutate({ visibility, allowDownload: value })} />{en ? uiCopy.u_11bc44606d : uiCopy.u_11bc44606d}</label>
+      <p className="text-sm text-muted-foreground">{en ? uiCopy.u_a80b79a553 : uiCopy.u_a80b79a553}</p></div>
     </DialogContent></Dialog></>;
 }

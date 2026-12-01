@@ -1,3 +1,7 @@
+import { ImageOff } from "lucide-react";
+import { momentGridWords } from "@/lib/mekong/post-location";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublishedMomentMedia, getMemberMomentMedia } from "@/lib/mekong/media.functions";
@@ -8,15 +12,17 @@ export function MomentMedia({
   type,
   alt,
   index,
-  attachmentPath,
+  attachmentPath, preview = false, placeholderCaption = "",
 }: {
   path: string | null;
   postId: string;
   type: string | null;
   alt: string;
   index?: number;
-  attachmentPath?: string;
+  attachmentPath?: string; preview?: boolean; placeholderCaption?: string;
 }) {
+ const uiCopy = useUiCopy();
+
   const { t, language, user, ready } = useMekong();
   const publicMedia = useServerFn(getPublishedMomentMedia);
   const memberMedia = useServerFn(getMemberMomentMedia);
@@ -48,16 +54,18 @@ export function MomentMedia({
       clearInterval(timer);
     };
   }, [path, postId, index, attachmentPath, user?.id, ready, publicMedia, memberMedia]);
-  if (!path) return null;
+  const fallback=<div className="moment-tile-fallback"><ImageOff size={20}/><span>{placeholderCaption.split("\n")[0]?.trim()||momentGridWords[language].empty}</span></div>;
+  if(!path)return preview?fallback:null;
+  if(preview&&(failed||!url))return fallback;
   if (failed)
     return (
       <p className="muted-note px-4 pb-4">
-        {language === "en" ? "This media is unavailable." : "Ảnh hoặc video không khả dụng."}
+        {language === "en" ? uiCopy.u_56561777cf : uiCopy.u_56561777cf}
       </p>
     );
   if (!url) return <p className="muted-note px-4 pb-4">{t.loading}</p>;
   return type === "video" ? (
-    <video className="moment-media" src={url} controls onError={() => setFailed(true)} />
+    <video className="moment-media" src={preview?`${url}#t=0.001`:url} controls={!preview} muted={preview} playsInline preload={preview?"metadata":"auto"} onError={() => setFailed(true)} />
   ) : (
     <img
       className="moment-media"

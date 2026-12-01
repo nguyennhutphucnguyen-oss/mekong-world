@@ -1,9 +1,16 @@
+import { z } from "zod";
+import { getOwnProfileMoment } from "@/lib/mekong/community-moment.functions";
+import { notificationWords } from "@/lib/mekong/notification-target";
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { PassportSheet } from "@/components/mekong/passport-sheet";
+import { DisplayCurrencyRow } from "@/components/mekong/display-currency-row";
 import { PiSignInButton } from "@/components/mekong/pi-signin";
 import { ReuseSettings } from "@/components/mekong/reuse-settings";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Share2, Star, Heart, LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock, ChevronLeft, ChevronRight, UserRound, FileText } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -42,6 +49,7 @@ import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
 export const Route = createFileRoute("/profile")({
+  validateSearch:z.object({moment:z.uuid().optional(),comment:z.uuid().optional(),settings:z.string().optional(),view:z.string().optional()}),
   head: () =>
     pageHead(
       "Your Mekong Profile",
@@ -51,18 +59,28 @@ export const Route = createFileRoute("/profile")({
   component: Profile,
 });
 function Profile() {
+ const uiCopy = useUiCopy();
+
   const secureUpload = useSecureUpload();
   const navigate = Route.useNavigate();
-  const { t, user, ready, language, preferredLanguage, setPreferredLanguage } = useMekong();
-  const privateData = usePrivateData();
+  const { t, user, ready, language, setLanguage } = useMekong();
+  const privateData = usePrivateData(),focused=Route.useSearch(),ownFn=useServerFn(getOwnProfileMoment);
+  const ownMoment=useQuery({queryKey:["private","focused-moment",user?.id,focused.moment],queryFn:()=>ownFn({data:focused.moment??""}),enabled:!!user&&!!focused.moment,retry:false});
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const myIdentity = useIdentity(user?.id);
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  useEffect(()=>{if(focused.moment)setViewing(focused.moment);},[focused.moment]);
   const [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("settings") === "1") setSettings("menu"); }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search), legacy = params.get("settings") ?? params.get("view");
+    if (legacy === "saved" || legacy === "favorites" || legacy === "quotes") { void navigate({to: "/journey", search: {view: legacy}, replace: true}); }
+    else if (legacy === "currency") setSettings("currency");
+    else if (legacy === "edit") setSettings("edit");
+    else if (legacy === "1") setSettings("menu");
+  }, [navigate]);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
   const mutation = useMutation({
@@ -80,7 +98,7 @@ function Profile() {
     onSuccess: () => {
       setSettings("menu");
       client.invalidateQueries({ queryKey: ["private"] });
-      toast.success(language === "en" ? "Profile saved" : "Đã lưu hồ sơ");
+      toast.success(language === "en" ? uiCopy.u_1ac1258d73 : uiCopy.u_1ac1258d73);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -92,7 +110,7 @@ function Profile() {
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; src: string } | null>(null);
   const upload = useMutation({
     mutationFn: async ({ kind, blob }: { kind: "avatar" | "cover"; blob: Blob }) => {
-      if (!user || !privateData.data) throw new Error("Sign in required");
+      if (!user || !privateData.data) throw new Error(uiCopy.u_e5b963ae85);
       const path = `${user.id}/${kind}-${Date.now()}.jpg`;
       const up = await secureUpload("profile-media", path, blob, { contentType: "image/jpeg" });
       if (up.error) throw new Error(up.error.message);
@@ -110,14 +128,14 @@ function Profile() {
       setCropping(null);
       client.invalidateQueries({ queryKey: ["private"] });
       client.invalidateQueries({ queryKey: ["discovery"] });
-      toast.success(language === "en" ? "Photo updated" : "Đã cập nhật ảnh");
+      toast.success(language === "en" ? uiCopy.u_40ee234395 : uiCopy.u_40ee234395);
     },
     onError: (e) => toast.error(e.message),
   });
   function pickPhoto(kind: "avatar" | "cover", file?: File) {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10_000_000) {
-      toast.error(language === "en" ? "Use a JPG, PNG or WebP under 10 MB" : "Dùng ảnh JPG, PNG hoặc WebP dưới 10 MB");
+      toast.error(language === "en" ? uiCopy.u_6ff738b626 : uiCopy.u_6ff738b626);
       return;
     }
     setCropping({ kind, src: URL.createObjectURL(file) });
@@ -140,7 +158,7 @@ function Profile() {
       <div className="page-width py-16">
         <p>{privateData.error.message}</p>
         <Button onClick={() => privateData.refetch()}>
-          {language === "en" ? "Try again" : "Thử lại"}
+          {language === "en" ? uiCopy.u_e353f2f3d3 : uiCopy.u_e353f2f3d3}
         </Button>
       </div>
     );
@@ -166,7 +184,7 @@ function Profile() {
   const reviews = published.filter((p) => p.is_feedback);
 
   async function signOut() {
-    if (!window.confirm(en ? "Sign out of MEKONG WORLD?" : "Đăng xuất khỏi MEKONG WORLD?")) return;
+    if (!window.confirm(en ? uiCopy.u_01ce191014 : uiCopy.u_01ce191014)) return;
     try { await endAccountSession({ cancelQueries: () => client.cancelQueries(), clear: () => client.clear(), signOut: scope => supabase.auth.signOut({ scope }), navigate: () => navigate({ to: "/auth", replace: true }) }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Sign-out unavailable."); }
   }
@@ -174,45 +192,45 @@ function Profile() {
     <div className="profile-page fade-in" style={myIdentity?.kind === "individual" ? rankTheme(myIdentity.level) : undefined}>
       <section className="pf-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
         <label className="pf-cover-edit">
-          <Camera size={15} /><span>{en ? "Cover" : "Ảnh bìa"}</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change cover photo" : "Đổi ảnh bìa"} onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
+          <Camera size={15} /><span>{en ? uiCopy.u_7a6b971b70 : uiCopy.u_7a6b971b70}</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? uiCopy.u_905ad7eb5c : uiCopy.u_905ad7eb5c} onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </section>
       <div className="pf-body">
-        <ProfileAvatarIdentity identity={myIdentity}><label className="pf-avatar" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
+        <ProfileAvatarIdentity identity={myIdentity}><label className="pf-avatar" title={en ? uiCopy.u_c42e10b2ca : uiCopy.u_c42e10b2ca}>
           <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} frame={rank?.frame} />
           <span className="pf-avatar-badge"><Camera size={13} /></span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? uiCopy.u_c42e10b2ca : uiCopy.u_c42e10b2ca} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
         </label></ProfileAvatarIdentity>
         <div className="pf-identity">
-          <ProfileIdentityLines identity={myIdentity} own name={profile.username} handle={piName ?? profile.handle} extra={<>{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}{profile.is_private && <Lock size={14} className="shrink-0" aria-label={en ? "Private" : "Riêng tư"} />}</>} />
+          <ProfileIdentityLines identity={myIdentity} own name={profile.username} handle={piName ?? profile.handle} extra={<>{piName && <span className="pf-pi-badge" title={en ? uiCopy.u_2a41197422 : uiCopy.u_2a41197422}>{uiCopy.u_6c74ac9f72}</span>}{profile.is_private && <Lock size={14} className="shrink-0" aria-label={en ? uiCopy.u_01493cb16c : uiCopy.u_01493cb16c} />}</>} />
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
-          {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
+          {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? uiCopy.u_b123316808 : uiCopy.u_b123316808) : (en ? uiCopy.u_b773dc5ed8 : uiCopy.u_b773dc5ed8)}</button>}
           <div className="pf-chips">
             {profile.country && <span className="pf-chip">{countryCode && <CountryFlag code={countryCode} language={language} />}{countryCode ? countryName(countryCode, language) : profile.country}</span>}
             {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
           </div>
         </div>
         <div className="pf-stats">
-          <button type="button" onClick={() => setTab("posts")}><strong>{momentsShown.length}</strong><small>{en ? "Moments" : "Khoảnh khắc"}</small></button>
-          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? "Followers" : "Người theo dõi"}</small></button>
-          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></button>
-          <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? "Explorer" : "Điểm thám hiểm"}</small></button>
+          <button type="button" onClick={() => setTab("posts")}><strong>{momentsShown.length}</strong><small>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</small></button>
+          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? uiCopy.u_1de0df2510 : uiCopy.u_1de0df2510}</small></button>
+          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc}</small></button>
+          <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? uiCopy.u_c16ea6613a : uiCopy.u_c16ea6613a}</small></button>
         </div>
-        {profile.account_type==="business" && <p className="text-sm text-muted-foreground my-3">{en?"Business accounts do not receive Pioneer rewards convertible to Pi.":"Tài khoản doanh nghiệp không nhận thưởng Pioneer đổi Pi."}</p>}
+        {profile.account_type==="business" && <p className="text-sm text-muted-foreground my-3">{en?uiCopy.u_b4c1bfe463:uiCopy.u_b4c1bfe463}</p>}
       <div className="pf-actions">
-          <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? "Edit profile" : "Chỉnh sửa hồ sơ"}</Button>
-          <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
+          <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? uiCopy.u_085de759b0 : uiCopy.u_085de759b0}</Button>
+          <Button variant="outline" size="icon" aria-label={en ? uiCopy.u_1cb9508032 : uiCopy.u_1cb9508032} onClick={() => setShareOpen(true)}><Share2 /></Button>
           <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(profile.handle)}`)} title={profile.username} en={en} profileId={profile.id} />
-          <Button variant="outline" size="icon" aria-label={en ? "Settings" : "Cài đặt"} onClick={() => setSettings("menu")}><Settings /></Button>
+          <Button variant="outline" size="icon" aria-label={en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2} onClick={() => setSettings("menu")}><Settings /></Button>
         </div>
       </div>
       {cropping && (
         <PhotoCropper
           src={cropping.src}
           aspect={cropping.kind === "avatar" ? 1 : 3}
-          title={cropping.kind === "avatar" ? (en ? "Crop profile photo" : "Cắt ảnh đại diện") : (en ? "Crop cover photo" : "Cắt ảnh bìa")}
-          saveLabel={en ? "Save photo" : "Lưu ảnh"}
+          title={cropping.kind === "avatar" ? (en ? uiCopy.u_d6a89e4c82 : uiCopy.u_d6a89e4c82) : (en ? uiCopy.u_dc00d11693 : uiCopy.u_dc00d11693)}
+          saveLabel={en ? uiCopy.u_2fc61371af : uiCopy.u_2fc61371af}
           busy={upload.isPending}
           onCancel={() => setCropping(null)}
           onSave={(blob) => upload.mutate({ kind: cropping.kind, blob })}
@@ -221,42 +239,18 @@ function Profile() {
       <Sheet open={settings !== null} onOpenChange={(open) => setSettings(open ? "menu" : null)}>
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
-            {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "drafts" ? (en ? "Drafts" : "Bản nháp") : settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Content privacy" : "Quyền riêng tư nội dung") : settings === "notifications" ? (en ? "Notifications" : "Thông báo") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+            {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? uiCopy.u_8a09e03d20 : uiCopy.u_8a09e03d20} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
+            <SheetTitle>{settings === "drafts" ? (en ? uiCopy.u_6971cc7442 : uiCopy.u_6971cc7442) : settings === "edit" || settings === "currency" ? (en ? uiCopy.u_b70d1e2772 : uiCopy.u_b70d1e2772) : settings === "sharing" ? (en ? uiCopy.u_15541185c5 : uiCopy.u_15541185c5) : settings === "notifications" ? (en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2) : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?uiCopy.u_57832ad3e4:uiCopy.u_57832ad3e4) : settings === "rewards" ? (en?uiCopy.u_57aa6fd75c:uiCopy.u_57aa6fd75c) : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?uiCopy.u_58985892fb:uiCopy.u_58985892fb) : settings === "people" ? (en?uiCopy.u_1de0df2510:uiCopy.u_1de0df2510) : (en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2)}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
-          {settings === "menu" && <ProfileSettingsList profile={profile} onOpen={setSettings} onSignOut={signOut} showRewards={showRewards} />}
+          {settings === "menu" && <ProfileSettingsList profile={profile} onOpen={view => {if (view === "saved" || view === "favorites" || view === "quotes") {void navigate({to: "/journey", search: {view}});} else setSettings(view);}} onSignOut={signOut} showRewards={showRewards} />}
           {settings === "notifications" && <NotificationSettings />}
-          {settings === "drafts" && (drafts.length ? drafts.map((p) => <MomentCard key={p.id} moment={p} />) : <p className="muted-note py-8">{en ? "No drafts." : "Không có bản nháp."}</p>)}
+          {settings === "drafts" && (drafts.length ? drafts.map((p) => <MomentCard key={p.id} moment={p} />) : <p className="muted-note py-8">{en ? uiCopy.u_397c269be0 : uiCopy.u_397c269be0}</p>)}
           {settings === "sharing" && <ReuseSettings/>}
-          {settings === "passport" && <>      <section className="passport-summary">
-        <div>
-          <div className="flex items-center gap-3">
-            <BookOpen className="text-primary" />
-            <h2>{t.passport}</h2>
-          </div>
-          <p className="muted-note mt-2">{t.nonMonetary}</p>
-        </div>
-        <div className="passport-stat">
-          <strong>{lifetime.toLocaleString()}</strong>
-          <span>{en ? "Lifetime Points" : "Điểm trọn đời"}</span>
-        </div>
-        <div className="passport-stat">
-          <strong>{(passport.data?.redeemable ?? 0).toLocaleString()}</strong>
-          <span>{en ? "Redeemable Points" : "Điểm có thể dùng"}</span>
-        </div>
-        <div className="passport-stat">
-          <strong>{stampPlaces.length}</strong>
-          <span>{t.stamps}</span>
-        </div>
-        {progress && (
-          <div className="passport-progress">
-            <div className="passport-progress-bar" role="progressbar" aria-label={en ? "Rank progress" : "Tiến độ hạng"} aria-valuenow={Math.round(progress.percent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress.percent}%` }} /></div>
-            <small>{progress.next ? (en ? `${progress.remaining} lifetime Points to ${progress.next.en}` : `Còn ${progress.remaining} điểm trọn đời để đạt ${progress.next.vi}`) : (en ? "Highest rank reached" : "Đã đạt hạng cao nhất")}</small>
-          </div>
-        )}
-      </section>
-<Button variant="outline" onClick={() => setSettings("stamps")}>{t.stamps}</Button></>}
+          {settings === "passport" && <PassportSheet en={en} name={profile.username} handle={piName ?? profile.handle} userId={profile.id} memberSince={user.created_at} avatarUrl={ex?.avatarUrl} identity={myIdentity} lifetime={lifetime} available={passport.data?.redeemable ?? 0} explored={explored} business={profile.account_type === "business"} stamps={stampPlaces.map(p => {
+            const place = discovery.places.find(x => x.id === p.place_id);
+            return {id: p.place_id ?? p.id, name: place ? (en ? place.name : place.name_vi || place.name) : p.business_name || (en ? uiCopy.u_2118164171 : uiCopy.u_2118164171), date: p.visit_date ?? p.created_at, country: place?.country_code ?? null};
+          })}/>}
         {settings === "explorer" ? <ExplorerPassport en={en} /> : settings === "rewards" ? <MemberRewards en={en} redeemable={passport.data?.redeemable ?? 0} /> : settings === "stamps" ? (
           stampPlaces.length ? (
             <div className="stamp-grid">
@@ -264,14 +258,14 @@ function Profile() {
                 const place = discovery.places.find((x) => x.id === p.place_id);
                 return (
                   <div key={p.place_id} className="passport-stamp">
-                    <strong>{place ? (en ? place.name : place.name_vi) : p.business_name || (en ? "Verified visit" : "Chuyến thăm đã xác minh")}</strong>
-                    <small>{p.visit_date ?? new Date(p.created_at).toLocaleDateString()}</small>
+                    <strong>{place ? (en ? place.name : place.name_vi) : p.business_name || (en ? uiCopy.u_2118164171 : uiCopy.u_2118164171)}</strong>
+                    <small>{p.visit_date ?? new Date(p.created_at).toLocaleDateString(uiCopy.locale)}</small>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="muted-note py-8">{en ? "Stamps appear only after a moderator verifies a firsthand visit with original media." : "Dấu chỉ xuất hiện khi chuyến thăm trực tiếp có ảnh gốc được người kiểm duyệt xác minh."}</p>
+            <p className="muted-note py-8">{en ? uiCopy.u_ac41eedd9a : uiCopy.u_ac41eedd9a}</p>
           )
         ) : settings === "history" ? (
           passport.isPending ? <p aria-busy="true">{t.loading}</p> : passport.isError ? <p role="alert">{passport.error.message}</p> : <><RewardHistory rows={passport.data?.history ?? []} en={en} /><AdminPagination page={historyPage} total={passport.data?.historyTotal ?? 0} onPage={setHistoryPage} pending={passport.isFetching} /></>
@@ -279,13 +273,13 @@ function Profile() {
           ex?.savedPosts.length ? (
             ex.savedPosts.map((p) => <MomentCard key={p.id} moment={p} />)
           ) : (
-            <p className="muted-note py-8">{en ? "Bookmark community posts to find them here." : "Lưu bài viết cộng đồng để xem lại tại đây."}</p>
+            <p className="muted-note py-8">{en ? uiCopy.u_6e08d7fb76 : uiCopy.u_6e08d7fb76}</p>
           )
         ) : settings === "people" ? (
           <div className="people-grid">
             {(["followers", "following"] as const).map((k) => (
               <div key={k} className="form-panel">
-                <h3>{k === "followers" ? (en ? "Followers" : "Người theo dõi") : (en ? "Following" : "Đang theo dõi")}</h3>
+                <h3>{k === "followers" ? (en ? uiCopy.u_1de0df2510 : uiCopy.u_1de0df2510) : (en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc)}</h3>
                 {(ex?.[k] ?? []).length ? (
                   ex?.[k].map((p) => (
                     <div key={p.id} className="person-row">
@@ -294,7 +288,7 @@ function Profile() {
                     </div>
                   ))
                 ) : (
-                  <p className="muted-note">{en ? "No one yet." : "Chưa có ai."}</p>
+                  <p className="muted-note">{en ? uiCopy.u_c9d150c32b : uiCopy.u_c9d150c32b}</p>
                 )}
               </div>
             ))}
@@ -302,11 +296,11 @@ function Profile() {
         ) : settings === "favorites" ? (
           favoritePlaces.length ? (
             <div className="place-grid">{favoritePlaces.map(p => <PlaceCard key={p.id} place={p}/>)}</div>
-          ) : <p className="muted-note py-8">{en ? "No favorite places yet." : "Chưa có địa điểm yêu thích."}</p>
+          ) : <p className="muted-note py-8">{en ? uiCopy.u_273da737f8 : uiCopy.u_273da737f8}</p>
         ) : null}
-          {settings === "edit" && (
+          {(settings === "edit" || settings === "currency") && (
         <form
-          className="grid gap-4"
+          className="grid gap-4 profile-edit-form"
           onSubmit={(e) => {
             e.preventDefault();
             mutation.mutate(new FormData(e.currentTarget));
@@ -326,16 +320,17 @@ function Profile() {
             <div className="field">
               <label htmlFor="country">{t.country}</label>
               <CountryField defaultValue={profile.country} name="country" language={language} label={t.country} required/>
+              <DisplayCurrencyRow initiallyOpen={settings === "currency"}/>
             </div>
           </div>
           <div className="field-row">
             <div className="field">
-              <label htmlFor="profile-handle">{en ? "Unique @username" : "@tên người dùng"}</label>
+              <label htmlFor="profile-handle">{en ? uiCopy.u_2bc7a98fa2 : uiCopy.u_2bc7a98fa2}</label>
               <Input id="profile-handle" name="handle" defaultValue={profile.handle} minLength={3} maxLength={30} pattern="[a-zA-Z0-9_.]{3,30}" required />
             </div>
             <label className="privacy-toggle">
               <input type="checkbox" name="is_private" defaultChecked={profile.is_private} />
-              <span>{en ? "Private profile — hide my followers and following lists" : "Hồ sơ riêng tư — ẩn danh sách theo dõi"}</span>
+              <span>{en ? uiCopy.u_b8cc27cc21 : uiCopy.u_b8cc27cc21}</span>
             </label>
           </div>
           <div className="field">
@@ -343,7 +338,7 @@ function Profile() {
             <Textarea id="bio" name="bio" defaultValue={profile.bio} maxLength={500} />
           </div>
           <div className="grid gap-4">
-            <LanguagePicker value={preferredLanguage} onChange={setPreferredLanguage} label={t.language}/>
+            <LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en")setLanguage(l);}} label={en?uiCopy.u_ccca28a6d8:uiCopy.u_ccca28a6d8}/>
             <Button disabled={mutation.isPending}>{t.saveProfile}</Button>
           </div>
         </form>
@@ -352,22 +347,21 @@ function Profile() {
         </SheetContent>
       </Sheet>
       <section className="pf-content">
-        <div className="pf-tabs" role="tablist" aria-label={en ? "Your content" : "Nội dung của bạn"}>
-          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["feedback", en ? "Reviews" : "Đánh giá"], ["saved", en ? "Saved" : "Đã lưu"]] as const).map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id)}>{label}</button>)}
+        <div className="pf-tabs" role="tablist" aria-label={en ? uiCopy.u_5ab5b2faa9 : uiCopy.u_5ab5b2faa9}>
+          {([["posts", en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7], ["feedback", en ? uiCopy.u_d0170783fe : uiCopy.u_d0170783fe]] as const).map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id)}>{label}</button>)}
         </div>
         {tab === "posts" && <div role="tabpanel">
-          {drafts.length > 0 && <button type="button" className="pf-drafts-pill" onClick={() => setSettings("drafts")}><FileText size={14} />{en ? `Drafts (${drafts.length})` : `Bản nháp (${drafts.length})`}</button>}
-          {momentsShown.length ? <div className="pf-grid">{momentsShown.map((p) => <MomentCard key={p.id} moment={p} photoTile onOpen={() => setViewing(p.id)} />)}</div>
-            : <PfEmpty icon={<ImagePlus />} text={en ? "No moments yet" : "Chưa có khoảnh khắc nào"} action={<Button asChild><Link to="/create">{en ? "Post your first moment" : "Đăng khoảnh khắc đầu tiên"}</Link></Button>} />}
+          {drafts.length > 0 && <button type="button" className="pf-drafts-pill" onClick={() => setSettings("drafts")}><FileText size={14} />{en ? formatUi(uiCopy.u_a0e1f3fad3, [drafts.length]) : formatUi(uiCopy.u_a0e1f3fad3, [drafts.length])}</button>}
+          {momentsShown.length ? <div className="pf-grid">{momentsShown.map((p) => <MomentCard key={p.id} moment={p} profileTile onOpen={() => setViewing(p.id)} />)}</div>
+            : <PfEmpty icon={<ImagePlus />} text={en ? uiCopy.u_45dc2a5c98 : uiCopy.u_45dc2a5c98} action={<Button asChild><Link to="/create">{en ? uiCopy.u_2607e8ea67 : uiCopy.u_2607e8ea67}</Link></Button>} />}
           <MyCommentReviews />
         </div>}
-        {tab === "feedback" && <div role="tabpanel" className="pf-list">{reviews.length ? reviews.map((p) => <MomentCard key={p.id} moment={p} />) : <PfEmpty icon={<Star />} text={en ? "No reviews yet" : "Chưa có đánh giá nào"} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? "Find a place nearby" : "Tìm địa điểm gần bạn"}</Link></Button>} />}</div>}
-        {tab === "saved" && <div role="tabpanel">{favoritePlaces.length ? <div className="pf-saved">{favoritePlaces.map(p => <PlaceCard key={p.id} place={p}/>)}</div> : <PfEmpty icon={<Heart />} text={en ? "No saved places yet" : "Chưa lưu địa điểm nào"} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? "Explore nearby" : "Khám phá gần bạn"}</Link></Button>} />}</div>}
+        {tab === "feedback" && <div role="tabpanel" className="pf-list">{reviews.length ? reviews.map((p) => <MomentCard key={p.id} moment={p} />) : <PfEmpty icon={<Star />} text={en ? uiCopy.u_57d898976c : uiCopy.u_57d898976c} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? uiCopy.u_c436d6a4f1 : uiCopy.u_c436d6a4f1}</Link></Button>} />}</div>}
       </section>
       <Sheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
         <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
-          <SheetHeader><SheetTitle>{en ? "Moment" : "Khoảnh khắc"}</SheetTitle></SheetHeader>
-          {posts.filter(p => p.id === viewing).map(p => <MomentCard key={p.id} moment={p} />)}
+          <SheetHeader><SheetTitle>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</SheetTitle></SheetHeader>
+          {focused.moment===viewing&&ownMoment.isPending?<p role="status">{t.loading}</p>:(ownMoment.data?.post.id===viewing?[ownMoment.data.post]:posts.filter(p=>p.id===viewing)).map(p=><MomentCard key={p.id} moment={p} focusComment={focused.comment} {...(ownMoment.data?{avatars:ownMoment.data.avatars}:{})}/>)}{focused.moment===viewing&&ownMoment.data===null&&<p role="alert">{notificationWords[language].unavailable}</p>}
         </SheetContent>
       </Sheet>
     </div>

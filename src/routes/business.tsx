@@ -1,3 +1,5 @@
+import { UI_COPY, translateUiValue } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,22 +27,24 @@ export const Route = createFileRoute("/business")({
 
 type Biz = Awaited<ReturnType<typeof getManagedBusinesses>>["rows"][number];
 const CHECK_LABELS: Record<ChecklistKey, [string, string]> = {
-  basic: ["Basic information", "Thông tin cơ bản"], photos: ["At least 3 photos + cover", "Ít nhất 3 ảnh + ảnh bìa"], map: ["Location on the map", "Vị trí trên bản đồ"],
-  hours: ["Opening hours", "Giờ mở cửa"], catalog: ["At least 1 priced product/service", "Ít nhất 1 sản phẩm/dịch vụ có giá"], contact: ["Contact method", "Phương thức liên hệ"], pi: ["Accept Pi (on/off)", "Nhận Pi (bật/tắt)"],
+  basic: [UI_COPY.en.u_60af678ccb, UI_COPY.vi.u_60af678ccb], photos: [UI_COPY.en.u_de0024b8df, UI_COPY.vi.u_de0024b8df], map: [UI_COPY.en.u_ec895b4aae, UI_COPY.vi.u_ec895b4aae],
+  hours: [UI_COPY.en.u_be5eb8d380, UI_COPY.vi.u_be5eb8d380], catalog: [UI_COPY.en.u_896efcd3af, UI_COPY.vi.u_896efcd3af], contact: [UI_COPY.en.u_3beda04a46, UI_COPY.vi.u_3beda04a46], pi: [UI_COPY.en.u_0b45c6fe36, UI_COPY.vi.u_0b45c6fe36],
 };
 
 function BusinessHub() {
+ const uiCopy = useUiCopy();
+
   const { user, ready, language } = useMekong(), en = language === "en";
   const get = useServerFn(getManagedBusinesses);
   const q = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => get(), enabled: !!user, retry: false });
   const [pick, setPick] = useState<string | null>(null), [switcher, setSwitcher] = useState(false), [share, setShare] = useState(false);
-  const title = en ? "Business management" : "Quản lý doanh nghiệp";
-  if (!ready) return <p className="page-width py-12">{en ? "Loading…" : "Đang tải…"}</p>;
-  if (!user) return <div className="page-width py-12"><h1 className="section-title">{title}</h1><Button asChild className="mt-5"><Link to="/auth">{en ? "Sign in" : "Đăng nhập"}</Link></Button></div>;
+  const title = en ? uiCopy.u_c50d25de42 : uiCopy.u_c50d25de42;
+  if (!ready) return <p className="page-width py-12">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>;
+  if (!user) return <div className="page-width py-12"><h1 className="section-title">{title}</h1><Button asChild className="mt-5"><Link to="/auth">{en ? uiCopy.u_1d5caf099f : uiCopy.u_1d5caf099f}</Link></Button></div>;
   const rows = q.data?.rows ?? [], biz = rows.find(r => r.id === pick) ?? rows[0];
-  if (q.isPending) return <p className="page-width py-12" aria-busy="true">{en ? "Loading…" : "Đang tải…"}</p>;
-  if (q.isError) return <p className="page-width py-12" role="alert">{en ? "Your businesses could not be loaded." : "Chưa tải được doanh nghiệp của bạn."}</p>;
-  if (!biz) return <div className="page-width py-6"><h1 className="section-title mb-4">{title}</h1><section className="biz-empty"><Building2 size={36} className="text-primary" /><p>{en ? "You don't manage a business yet." : "Bạn chưa quản lý doanh nghiệp nào."}</p><Button asChild><Link to="/connect">{en ? "Register a business" : "Đăng ký doanh nghiệp"}</Link></Button></section></div>;
+  if (q.isPending) return <p className="page-width py-12" aria-busy="true">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>;
+  if (q.isError) return <p className="page-width py-12" role="alert">{en ? uiCopy.u_f6cbb5e6fb : uiCopy.u_f6cbb5e6fb}</p>;
+  if (!biz) return <div className="page-width py-6"><h1 className="section-title mb-4">{title}</h1><section className="biz-empty"><Building2 size={36} className="text-primary" /><p>{en ? uiCopy.u_606654a8f9 : uiCopy.u_606654a8f9}</p><Button asChild><Link to="/connect">{en ? uiCopy.u_255c4aa833 : uiCopy.u_255c4aa833}</Link></Button></section></div>;
   const canEdit = ownerCanEdit(biz.status, biz.mine, biz.contributor), pct = checklistPercent(biz.checklist);
   const cat = en ? biz.categoryName : biz.categoryNameVi || biz.categoryName;
   return <div className="mc-page">
@@ -49,19 +53,19 @@ function BusinessHub() {
     <div className="page-width">
       <section className="mc-head">
         <div className="mc-logo">{biz.coverUrl ? <img src={biz.coverUrl} alt="" /> : <Building2 size={28} />}</div>
-        <button type="button" className="mc-name" onClick={() => setSwitcher(true)} aria-haspopup="dialog" aria-label={`${biz.name} — ${en ? "switch business" : "đổi doanh nghiệp"}`}>
+        <button type="button" className="mc-name" onClick={() => setSwitcher(true)} aria-haspopup="dialog" aria-label={`${biz.name} — ${en ? uiCopy.u_504e91ab01 : uiCopy.u_504e91ab01}`}>
           <span>{biz.name}</span><ChevronDown size={18} className="shrink-0" />
         </button>
         <p className="mc-sub">{[biz.city, cat].filter(Boolean).join(" · ")}</p>
         <div className="mc-meta"><StatusChip status={biz.status} en={en} />
           {biz.ratingCount > 0 && biz.rating !== null && <span className="mc-rating"><Star size={14} className="fill-current" />{biz.rating.toFixed(1)} <small>({biz.ratingCount})</small></span>}</div>
-        {biz.status === "pending" && <p className="mc-note">{en ? "Usually reviewed within 24 hours. You can keep editing; changes stay private until approval." : "Thường trong 24 giờ. Bạn vẫn có thể chỉnh sửa; thay đổi được lưu riêng tư cho đến khi được duyệt."}</p>}
-        {biz.status === "rejected" && <div className="mc-reject"><p>{biz.reason || (en ? "This registration was not approved." : "Đăng ký chưa được duyệt.")}</p>{canEdit && <Link to="/connect" search={{ edit: biz.id, view: "details" }} className="mc-link">{en ? "Edit and resubmit" : "Sửa và gửi lại"}<ChevronRight size={16} /></Link>}</div>}
+        {biz.status === "pending" && <p className="mc-note">{en ? uiCopy.u_e666cfd51e : uiCopy.u_e666cfd51e}</p>}
+        {biz.status === "rejected" && <div className="mc-reject"><p>{biz.reason || (en ? uiCopy.u_b0e87a01f2 : uiCopy.u_b0e87a01f2)}</p>{canEdit && <Link to="/connect" search={{ edit: biz.id, view: "details" }} className="mc-link">{en ? uiCopy.u_8e4a662865 : uiCopy.u_8e4a662865}<ChevronRight size={16} /></Link>}</div>}
         <div className="mc-actions">
-          {biz.published ? <Button asChild variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? "View public page" : "Xem trang công khai"}</Link></Button>
-            : <Button variant="outline" className="h-11" disabled>{en ? "Not public yet" : "Chưa công khai"}</Button>}
-          <Button variant="outline" className="h-11" onClick={() => setShare(true)} disabled={!biz.published}><Share2 />{en ? "Share" : "Chia sẻ"}</Button>
-          {q.data?.founder && biz.status === "pending" && <Button asChild className="h-11"><Link to="/admin"><ShieldCheck />{en ? "Approve now" : "Duyệt ngay"}</Link></Button>}
+          {biz.published ? <Button asChild variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? uiCopy.u_378ac5949a : uiCopy.u_378ac5949a}</Link></Button>
+            : <Button variant="outline" className="h-11" disabled>{en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb}</Button>}
+          <Button variant="outline" className="h-11" onClick={() => setShare(true)} disabled={!biz.published}><Share2 />{en ? uiCopy.u_1cb9508032 : uiCopy.u_1cb9508032}</Button>
+          {q.data?.founder && biz.status === "pending" && <Button asChild className="h-11"><Link to="/admin"><ShieldCheck />{en ? uiCopy.u_74c8ac4790 : uiCopy.u_74c8ac4790}</Link></Button>}
         </div>
       </section>
 
@@ -70,33 +74,39 @@ function BusinessHub() {
     </div>
 
     <Sheet open={switcher} onOpenChange={setSwitcher}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
-      <SheetHeader><SheetTitle>{en ? "My businesses" : "Doanh nghiệp của tôi"}</SheetTitle><SheetDescription>{en ? "Choose the business to manage." : "Chọn doanh nghiệp để quản lý."}</SheetDescription></SheetHeader>
+      <SheetHeader><SheetTitle>{en ? uiCopy.u_41d22746e0 : uiCopy.u_41d22746e0}</SheetTitle><SheetDescription>{en ? uiCopy.u_c3f6ac10ff : uiCopy.u_c3f6ac10ff}</SheetDescription></SheetHeader>
       <ul className="mc-switch">{rows.map(r => <li key={r.id}><button type="button" aria-current={r.id === biz.id || undefined} onClick={() => { setPick(r.id); setSwitcher(false); }}>
         <span className="mc-thumb">{r.coverUrl ? <img src={r.coverUrl} alt="" /> : <Building2 size={18} />}</span>
         <span className="min-w-0"><strong className="block truncate">{r.name}</strong><small className="block truncate">{r.city}</small></span><StatusChip status={r.status} en={en} /></button></li>)}
-        <li><Link to="/connect" className="mc-switch-new"><Plus size={18} />{en ? "Register a new business" : "Đăng ký doanh nghiệp mới"}</Link></li></ul>
+        <li><Link to="/connect" className="mc-switch-new"><Plus size={18} />{en ? uiCopy.u_290e65f0b7 : uiCopy.u_290e65f0b7}</Link></li></ul>
     </SheetContent></Sheet>
     {biz.published && <ShareSheet open={share} onOpenChange={setShare} url={siteUrl(`/places/${biz.id}`)} title={biz.name} en={en} />}
   </div>;
 }
 
 function StatusChip({ status, en }: { status: "verified" | "pending" | "rejected"; en: boolean }) {
-  const label = status === "verified" ? (en ? "Verified" : "Đã xác minh") : status === "pending" ? (en ? "Pending review" : "Chờ duyệt") : (en ? "Rejected" : "Bị từ chối");
+ const uiCopy = useUiCopy();
+
+  const label = status === "verified" ? (en ? uiCopy.u_d9c9c5b721 : uiCopy.u_d9c9c5b721) : status === "pending" ? (en ? uiCopy.u_3352b356a4 : uiCopy.u_3352b356a4) : (en ? uiCopy.u_c5051bf796 : uiCopy.u_c5051bf796);
   return <span className={`biz-chip ${status}`}>{status === "verified" && <BadgeCheck size={14} />}{label}</span>;
 }
 
 function Checklist({ biz, en, pct, canEdit }: { biz: Biz; en: boolean; pct: number; canEdit: boolean }) {
+ const uiCopy = useUiCopy();
+
   return <section className="biz-card mt-4" aria-labelledby="mc-check">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-      <h2 id="mc-check" className="text-base font-semibold">{en ? "Complete your profile for faster approval" : "Hoàn thiện hồ sơ để được duyệt nhanh"}</h2>
+      <h2 id="mc-check" className="text-base font-semibold">{en ? uiCopy.u_cf415fd050 : uiCopy.u_cf415fd050}</h2>
       <span className="mc-ring" style={{ "--pct": `${pct * 3.6}deg` } as React.CSSProperties} role="img" aria-label={`${pct}%`}><span>{pct}%</span></span>
     </div>
-    <ul className="mc-checks">{biz.checklist.map(c => { const body = <><span className={`mc-tick${c.done ? " done" : ""}`}>{c.done && <Check size={14} />}</span><span className="min-w-0 flex-1">{CHECK_LABELS[c.key][en ? 0 : 1]}</span><ChevronRight size={16} className="shrink-0 text-muted-foreground" /></>;
+    <ul className="mc-checks">{biz.checklist.map(c => { const body = <><span className={`mc-tick${c.done ? " done" : ""}`}>{c.done && <Check size={14} />}</span><span className="min-w-0 flex-1">{translateUiValue(CHECK_LABELS[c.key][en ? 0 : 1], uiCopy.locale)}</span><ChevronRight size={16} className="shrink-0 text-muted-foreground" /></>;
       return <li key={c.key}>{canEdit ? <Link to="/connect" search={{ edit: biz.id, view: c.view }}>{body}</Link> : <span>{body}</span>}</li>; })}</ul>
   </section>;
 }
 
 function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boolean }) {
+ const uiCopy = useUiCopy();
+
   const { user } = useMekong(), [days, setDays] = useState<1 | 7 | 30>(7), [panel, setPanel] = useState<null | "quotes" | "reviews">(null);
   const insight = useServerFn(getBusinessInsight), inbox = useServerFn(getAgentQuoteInbox), reviewsFn = useServerFn(getBusinessReviews);
   const agent = biz.category === FLIGHT_AGENT_CATEGORY, verified = biz.status === "verified";
@@ -112,62 +122,62 @@ function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boole
   const s = cur.data, prev = (k: "views" | "directions") => dbl.data && s && dbl.data[k] != null && s[k] != null ? dbl.data[k]! - s[k]! : null;
   const fmt = (v: number | null | undefined) => v === null ? "<5" : v ?? "—";
   const kpis = [
-    { l: en ? "Page views" : "Lượt xem trang", v: fmt(s?.views), c: periodChange(s?.views, prev("views")), i: Eye },
-    { l: en ? "Directions" : "Lượt chỉ đường", v: fmt(s?.directions), c: periodChange(s?.directions, prev("directions")), i: Navigation },
-    { l: en ? "Saves" : "Lượt lưu", v: fmt(s?.saves), c: null, i: Bookmark },
-    ...(agent ? [{ l: en ? "Quote requests" : "Yêu cầu báo giá", v: qNow, c: periodChange(qNow, qPrev), i: Inbox }] : []),
-    { l: en ? "Average rating" : "Đánh giá trung bình", v: s?.rating != null ? s.rating.toFixed(1) : biz.rating != null ? biz.rating.toFixed(1) : "—", c: null, i: Star },
+    { l: en ? uiCopy.u_684cc1669b : uiCopy.u_684cc1669b, v: fmt(s?.views), c: periodChange(s?.views, prev("views")), i: Eye },
+    { l: en ? uiCopy.u_64ad6978c6 : uiCopy.u_64ad6978c6, v: fmt(s?.directions), c: periodChange(s?.directions, prev("directions")), i: Navigation },
+    { l: en ? uiCopy.u_9f439fc455 : uiCopy.u_9f439fc455, v: fmt(s?.saves), c: null, i: Bookmark },
+    ...(agent ? [{ l: en ? uiCopy.u_d8c7e58b99 : uiCopy.u_d8c7e58b99, v: qNow, c: periodChange(qNow, qPrev), i: Inbox }] : []),
+    { l: en ? uiCopy.u_497c0bce01 : uiCopy.u_497c0bce01, v: s?.rating != null ? s.rating.toFixed(1) : biz.rating != null ? biz.rating.toFixed(1) : "—", c: null, i: Star },
   ];
   const edit = (view: string) => canEdit ? { to: "/connect" as const, search: { edit: biz.id, view } } : { to: "/admin" as const };
   const tiles: { label: string; icon: typeof Pencil; link?: object; onClick?: () => void; count?: number; soon?: boolean }[] = [
-    { label: en ? "Information" : "Thông tin", icon: Pencil, link: edit("details") },
-    { label: en ? "Photos & cover" : "Ảnh & ảnh bìa", icon: Images, link: edit("details") },
-    { label: en ? "Products & prices (fiat · π)" : "Sản phẩm/Dịch vụ & giá (fiat · π)", icon: Utensils, link: edit("catalog") },
-    { label: en ? "Opening hours" : "Giờ mở cửa", icon: Clock, link: edit("details") },
-    { label: en ? "Reviews & replies" : "Đánh giá & phản hồi", icon: MessageSquareText, onClick: () => setPanel("reviews"), count: todo.unreplied },
-    ...(agent ? [{ label: en ? "Quote requests" : "Yêu cầu báo giá", icon: Inbox, onClick: () => setPanel(p => p === "quotes" ? null : "quotes"), count: todo.quotes }] : []),
-    ...(verified ? [{ label: en ? "QR code" : "Mã QR", icon: QrCode, link: { to: "/insights/$id", params: { id: biz.id } } }, { label: en ? "Statistics" : "Thống kê", icon: BarChart3, link: { to: "/insights/$id", params: { id: biz.id } } }] : []),
-    { label: en ? "Receive Pi payments" : "Nhận thanh toán Pi", icon: Coins, soon: true },
-    { label: en ? "Support" : "Hỗ trợ", icon: LifeBuoy, link: { to: "/policies" } },
+    { label: en ? "information" : uiCopy.u_6465033443, icon: Pencil, link: edit("details") },
+    { label: en ? uiCopy.u_c1a863a853 : uiCopy.u_c1a863a853, icon: Images, link: edit("details") },
+    { label: en ? uiCopy.u_40526ba964 : uiCopy.u_40526ba964, icon: Utensils, link: edit("catalog") },
+    { label: en ? uiCopy.u_be5eb8d380 : uiCopy.u_be5eb8d380, icon: Clock, link: edit("details") },
+    { label: en ? uiCopy.u_03a0941528 : uiCopy.u_03a0941528, icon: MessageSquareText, onClick: () => setPanel("reviews"), count: todo.unreplied },
+    ...(agent ? [{ label: en ? uiCopy.u_d8c7e58b99 : uiCopy.u_d8c7e58b99, icon: Inbox, onClick: () => setPanel(p => p === "quotes" ? null : "quotes"), count: todo.quotes }] : []),
+    ...(verified ? [{ label: en ? uiCopy.u_e9aea42332 : uiCopy.u_e9aea42332, icon: QrCode, link: { to: "/insights/$id", params: { id: biz.id } } }, { label: en ? uiCopy.u_adf1a7730b : uiCopy.u_adf1a7730b, icon: BarChart3, link: { to: "/insights/$id", params: { id: biz.id } } }] : []),
+    { label: en ? uiCopy.u_521c4f8d31 : uiCopy.u_521c4f8d31, icon: Coins, soon: true },
+    { label: en ? uiCopy.u_ed2a55ae3b : uiCopy.u_ed2a55ae3b, icon: LifeBuoy, link: { to: "/policies" } },
   ];
   const todos = [
-    { k: "reviews", l: en ? "Unanswered reviews" : "Đánh giá chưa phản hồi", n: todo.unreplied, go: () => setPanel("reviews") },
-    ...(agent ? [{ k: "quotes", l: en ? "New quote requests" : "Yêu cầu báo giá mới", n: todo.quotes, go: () => setPanel("quotes") }] : []),
-    { k: "photos", l: en ? "Photos pending review" : "Ảnh đang chờ duyệt", n: todo.photos, link: edit("details") },
-    { k: "info", l: en ? "Info to update" : "Thông tin cần cập nhật", n: todo.info, link: edit("details") },
+    { k: "reviews", l: en ? uiCopy.u_b715ceac34 : uiCopy.u_b715ceac34, n: todo.unreplied, go: () => setPanel("reviews") },
+    ...(agent ? [{ k: "quotes", l: en ? uiCopy.u_5c79dbd824 : uiCopy.u_5c79dbd824, n: todo.quotes, go: () => setPanel("quotes") }] : []),
+    { k: "photos", l: en ? uiCopy.u_d7769a971b : uiCopy.u_d7769a971b, n: todo.photos, link: edit("details") },
+    { k: "info", l: en ? uiCopy.u_a38cbbebff : uiCopy.u_a38cbbebff, n: todo.info, link: edit("details") },
   ];
   const shown = panel === "reviews" ? reviews : reviews.slice(0, 3);
   return <>
-    {verified && <section className="mt-5" aria-label={en ? "Statistics" : "Thống kê"}>
-      <div className="mb-3 flex gap-2" role="tablist">{([1, 7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d === 1 ? (en ? "Today" : "Hôm nay") : `${d} ${en ? "days" : "ngày"}`}</button>)}</div>
+    {verified && <section className="mt-5" aria-label={en ? uiCopy.u_adf1a7730b : uiCopy.u_adf1a7730b}>
+      <div className="mb-3 flex gap-2" role="tablist">{([1, 7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d === 1 ? (en ? uiCopy.u_0048b6a408 : uiCopy.u_0048b6a408) : `${d} ${en ? uiCopy.u_8ccdd04078 : uiCopy.u_8ccdd04078}`}</button>)}</div>
       <div className="mc-kpis">{kpis.map(k => <article key={k.l}><k.i size={18} className="text-primary" /><strong>{cur.isPending ? "…" : k.v}</strong><span>{k.l}</span>
         {k.c !== null && <em className={k.c >= 0 ? "up" : "down"}>{k.c >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{k.c >= 0 ? "▲" : "▼"} {Math.abs(k.c)}%</em>}</article>)}</div>
-      {days > 1 && (s?.trend.length ?? 0) > 1 && <div className="biz-card mt-3 h-40"><ResponsiveContainer width="100%" height="100%"><LineChart data={s!.trend}><XAxis dataKey="day" tickFormatter={(d: string) => d.slice(8)} fontSize={11} /><Tooltip /><Line type="monotone" dataKey="views" stroke="var(--primary)" strokeWidth={2} dot={false} name={en ? "Views" : "Lượt xem"} /></LineChart></ResponsiveContainer></div>}
+      {days > 1 && (s?.trend.length ?? 0) > 1 && <div className="biz-card mt-3 h-40"><ResponsiveContainer width="100%" height="100%"><LineChart data={s!.trend}><XAxis dataKey="day" tickFormatter={(d: string) => d.slice(8)} fontSize={11} /><Tooltip /><Line type="monotone" dataKey="views" stroke="var(--primary)" strokeWidth={2} dot={false} name={en ? uiCopy.u_06209dea62 : uiCopy.u_06209dea62} /></LineChart></ResponsiveContainer></div>}
     </section>}
 
-    <section className="mt-5" aria-labelledby="mc-todo"><h2 id="mc-todo" className="mc-h2">{en ? "To do" : "Việc cần làm"}</h2>
+    <section className="mt-5" aria-labelledby="mc-todo"><h2 id="mc-todo" className="mc-h2">{en ? uiCopy.u_33183420a2 : uiCopy.u_33183420a2}</h2>
       <div className="mc-todo">{todos.map(t => { const body = <><strong>{t.n}</strong><span>{t.l}</span></>, cls = `mc-todo-item${t.n ? "" : " zero"}`;
         return "go" in t ? <button key={t.k} type="button" className={cls} onClick={t.go}>{body}</button> : <Link key={t.k} className={cls} {...("link" in t ? t.link : {}) as Parameters<typeof Link>[0]}>{body}</Link>; })}</div>
     </section>
 
-    <nav className="mt-5" aria-labelledby="mc-tools"><h2 id="mc-tools" className="mc-h2">{en ? "Tools" : "Công cụ"}</h2>
-      <div className="mc-tools">{tiles.map(t => { const body = <><span className="mc-tool-ic"><t.icon size={22} />{t.count ? <em className="biz-count">{t.count > 99 ? "99+" : t.count}</em> : null}</span><span>{t.label}</span>{t.soon && <small className="mc-soon">{en ? "Coming soon" : "Sắp ra mắt"}</small>}</>;
+    <nav className="mt-5" aria-labelledby="mc-tools"><h2 id="mc-tools" className="mc-h2">{en ? uiCopy.u_6029ffefa4 : uiCopy.u_6029ffefa4}</h2>
+      <div className="mc-tools">{tiles.map(t => { const body = <><span className="mc-tool-ic"><t.icon size={22} />{t.count ? <em className="biz-count">{t.count > 99 ? "99+" : t.count}</em> : null}</span><span>{t.label}</span>{t.soon && <small className="mc-soon">{en ? uiCopy.u_f8244c132f : uiCopy.u_f8244c132f}</small>}</>;
         if (t.soon) return <span key={t.label} className="mc-tool disabled" aria-disabled="true">{body}</span>;
         return t.onClick ? <button key={t.label} type="button" className="mc-tool" onClick={t.onClick}>{body}</button> : <Link key={t.label} className="mc-tool" {...(t.link as Parameters<typeof Link>[0])}>{body}</Link>; })}</div>
     </nav>
     {panel === "quotes" && agent && <section className="biz-card mt-4"><AgentQuoteInbox placeId={biz.id} /></section>}
 
-    <section className="mt-5" aria-labelledby="mc-rev"><h2 id="mc-rev" className="mc-h2">{panel === "reviews" ? (en ? "All reviews" : "Tất cả đánh giá") : (en ? "Latest reviews" : "Đánh giá mới nhất")}</h2>
-      {rev.isPending ? <p className="muted-note">…</p> : !reviews.length ? <p className="muted-note">{en ? "No reviews yet." : "Chưa có đánh giá."}</p>
+    <section className="mt-5" aria-labelledby="mc-rev"><h2 id="mc-rev" className="mc-h2">{panel === "reviews" ? (en ? uiCopy.u_30333d8358 : uiCopy.u_30333d8358) : (en ? uiCopy.u_e76a3a3595 : uiCopy.u_e76a3a3595)}</h2>
+      {rev.isPending ? <p className="muted-note">…</p> : !reviews.length ? <p className="muted-note">{en ? uiCopy.u_0c5f75dd96 : uiCopy.u_0c5f75dd96}</p>
         : <ul className="mc-list">{shown.map(r => <li key={r.id} className="biz-card"><div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><strong className="truncate">{r.author}</strong><small className="text-muted-foreground">{shortAgo(r.created_at, en)}</small></div>
           {r.rating ? <p className="mc-stars" aria-label={`${r.rating}/5`}>{"★".repeat(r.rating)}<span>{"★".repeat(5 - r.rating)}</span></p> : null}
           {r.body && <p className="line-clamp-3 text-sm">{r.body}</p>}
-          <div className="mt-2 flex items-center justify-between gap-2">{r.replied ? <span className="text-sm text-primary">{en ? "Replied" : "Đã phản hồi"}</span> : <span className="text-sm text-muted-foreground">{en ? "Not replied" : "Chưa phản hồi"}</span>}
-            {biz.published && <Button asChild size="sm" variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? "Reply" : "Phản hồi"}</Link></Button>}</div></li>)}</ul>}
+          <div className="mt-2 flex items-center justify-between gap-2">{r.replied ? <span className="text-sm text-primary">{en ? uiCopy.u_5d0a34461a : uiCopy.u_5d0a34461a}</span> : <span className="text-sm text-muted-foreground">{en ? uiCopy.u_c9b2016f20 : uiCopy.u_c9b2016f20}</span>}
+            {biz.published && <Button asChild size="sm" variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? uiCopy.u_51839e076b : uiCopy.u_51839e076b}</Link></Button>}</div></li>)}</ul>}
     </section>
 
-    {agent && quotes.length > 0 && <section className="mt-5 mb-8" aria-labelledby="mc-act"><h2 id="mc-act" className="mc-h2">{en ? "Recent activity" : "Hoạt động gần đây"}</h2>
-      <ul className="mc-list">{quotes.slice(0, 5).map(x => <li key={x.id} className="biz-card grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm"><span className="truncate">{en ? "Quote request" : "Yêu cầu báo giá"}: {x.origin} → {x.destination}</span><small className="text-muted-foreground">{shortAgo(x.created_at, en)}</small></li>)}</ul>
+    {agent && quotes.length > 0 && <section className="mt-5 mb-8" aria-labelledby="mc-act"><h2 id="mc-act" className="mc-h2">{en ? uiCopy.u_2d55d12ae7 : uiCopy.u_2d55d12ae7}</h2>
+      <ul className="mc-list">{quotes.slice(0, 5).map(x => <li key={x.id} className="biz-card grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm"><span className="truncate">{en ? uiCopy.u_d8c7e58b99 : uiCopy.u_d8c7e58b99}: {x.origin} → {x.destination}</span><small className="text-muted-foreground">{shortAgo(x.created_at, en)}</small></li>)}</ul>
     </section>}
   </>;
 }

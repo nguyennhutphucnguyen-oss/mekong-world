@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
 import { DEFAULT_CONTENT_PRIVACY, privacySchema } from "./content-privacy";
 export const getContentPrivacy = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
- const r = await context.supabase.from("member_reuse_preferences").select("audience,comments_policy,sharing_policy,tagging_policy,discoverable").eq("user_id",context.userId).maybeSingle();
+ const r = await context.supabase.from("member_reuse_preferences").select("audience,comments_policy,sharing_policy,tagging_policy").eq("user_id",context.userId).maybeSingle();
  if(r.error) throw new Error("Privacy settings unavailable"); return privacySchema.parse(r.data ?? DEFAULT_CONTENT_PRIVACY);
 });
 export const saveContentPrivacy = createServerFn({ method:"POST" }).middleware([requireActiveAccount]).inputValidator(i=>privacySchema.parse(i)).handler(async({data,context})=>{

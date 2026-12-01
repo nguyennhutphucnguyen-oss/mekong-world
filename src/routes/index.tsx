@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -34,13 +36,15 @@ function shortArea(name: string, country: string | null, language: string) {
 }
 export const Route = createFileRoute("/")({
   validateSearch: homeSearchSchema,
-  head: () => pageHead("From Mekong to the World", "Explore genuine nearby restaurants, cafés and places worldwide with destination discovery, real weather and relevant travel safety updates."),
+  head: () => pageHead(UI_COPY.vi.u_1b34623f1c, UI_COPY.en.u_7ddaa6b1c7),
   loader: async ({ context }) => {
     await Promise.all([context.queryClient.ensureQueryData(discoveryQuery), context.queryClient.ensureQueryData(globalExploreQuery({})), context.queryClient.ensureQueryData(publicSafetyQuery)]);
   },
   component: Home,
 });
 function Home() {
+ const uiCopy = useUiCopy();
+
   const { language, user, preferredLanguage } = useMekong(), en = language === "en";
   const selection = Route.useSearch(), navigate = useNavigate(), gps = useDiscoveryLocation();
   const { data: base } = useSuspenseQuery(globalExploreQuery({}));
@@ -62,7 +66,7 @@ function Home() {
   const forecastLocation = destination.data?.rows.find(p => forecastPointMatches(p, selection)) ?? null;
   const activePoint = isDestination ? forecastLocation : gps.position;
   const country = isDestination ? selection.country ?? null : actualArea.data?.country ?? null;
-  const areaName = isDestination ? [selection.locality, selection.city, country ? countryName(country, language) : ""].filter(Boolean).join(", ") : (shortArea(actualArea.data?.city ?? "", country, language) || (en ? "Actual GPS" : "GPS hiện tại"));
+  const areaName = isDestination ? [selection.locality, selection.city, country ? countryName(country, language) : ""].filter(Boolean).join(", ") : (shortArea(actualArea.data?.city ?? "", country, language) || (en ? uiCopy.u_89c5548a29 : uiCopy.u_89c5548a29));
   const recommendations = genuineRecommendations(results.data?.places ?? [], selection, gps.position, new Date().getMonth() + 1);
   const nearbyRefs = useQuery(nearbyReferencesQuery(activePoint ? { latitude: activePoint.latitude, longitude: activePoint.longitude } : null, preferredLanguage));
   // Country-only destinations have no point: fall back to the sourced country guide's attractions.
@@ -86,10 +90,10 @@ function Home() {
       <HomeDestinationPicker areaName={areaName} selection={selection} locations={results.data?.locations ?? base.locations} onSelect={selectArea} onNearby={nearMe} onForget={gps.clear} locating={gps.locating} hasGPS={!!gps.position}/>
       <HomeCountrySearch/>
       <HomeNearby point={nearbyPoint} approximate={!livePoint && !gps.position} onAllow={nearMe} locating={gps.locating}/>
-      {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
+      {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? uiCopy.u_89fd4d344f : uiCopy.u_89fd4d344f}</p>}
       <RecentMoments country={country}/>
-      <section className="home-shortcuts" aria-label={en ? "Explore and plan" : "Khám phá và lên kế hoạch"}>
-        <button type="button" className="home-shortcut" onClick={() => { const i = document.querySelector<HTMLInputElement>(".home-country-search input"); i?.scrollIntoView({ block: "start", behavior: "smooth" }); i?.focus({ preventScroll: true }); }}><Globe2 size={26} className="text-primary"/><span><strong>{en ? "Explore the world" : "Khám phá thế giới"}</strong><small>{en ? "249 countries & territories" : "249 quốc gia & vùng lãnh thổ"}</small></span><ArrowRight size={18}/></button>
+      <section className="home-shortcuts" aria-label={en ? uiCopy.u_479c88dfde : uiCopy.u_479c88dfde}>
+        <button type="button" className="home-shortcut" onClick={() => { const i = document.querySelector<HTMLInputElement>(".home-country-search input"); i?.scrollIntoView({ block: "start", behavior: "smooth" }); i?.focus({ preventScroll: true }); }}><Globe2 size={26} className="text-primary"/><span><strong>{en ? uiCopy.u_d9926a9964 : uiCopy.u_d9926a9964}</strong><small>{en ? uiCopy.u_6f7976d582 : uiCopy.u_6f7976d582}</small></span><ArrowRight size={18}/></button>
       </section>
     </div>
   </div>;

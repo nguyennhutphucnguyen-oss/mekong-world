@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Search } from "lucide-react";
@@ -8,6 +10,8 @@ import { useMekong } from "./context";
 
 /** Home search: focus opens all countries A–Z; typing filters (accent-insensitive, English names, ISO codes). */
 export function HomeCountrySearch() {
+ const uiCopy = useUiCopy();
+
   const { language } = useMekong(), en = language === "en", navigate = useNavigate(), listId = useId();
   const [q, setQ] = useState(""), [open, setOpen] = useState(false), [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null);
@@ -21,7 +25,7 @@ export function HomeCountrySearch() {
     <form className="home-search" role="search" onSubmit={e => { e.preventDefault(); submit(); }}>
       <Search className="text-primary" size={20} />
       <input role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && all[active] ? `${listId}-${all[active]}` : undefined}
-        aria-label={en ? "Find a country" : "Tìm quốc gia"} placeholder={en ? "Find a country to chill…" : "Tìm quốc gia bạn muốn chill …."} value={q} maxLength={60}
+        aria-label={en ? uiCopy.u_ff35bacf4c : uiCopy.u_ff35bacf4c} placeholder={en ? uiCopy.u_19a9157fe0 : uiCopy.u_19a9157fe0} value={q} maxLength={60}
         onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setOpen(true); }}
         onKeyDown={e => {
           if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive(i => Math.min(i + 1, all.length - 1)); }
@@ -29,13 +33,13 @@ export function HomeCountrySearch() {
           else if (e.key === "Escape") { setOpen(false); }
           else if (e.key === "Enter" && open && all[active]) { e.preventDefault(); go(all[active]); }
         }} />
-      <Button size="icon" type="submit" aria-label={en ? "Open country" : "Mở quốc gia"}><ArrowRight /></Button>
+      <Button size="icon" type="submit" aria-label={en ? uiCopy.u_3a8be067d0 : uiCopy.u_3a8be067d0}><ArrowRight /></Button>
     </form>
-    {open && <ul ref={list} id={listId} role="listbox" aria-label={en ? "Countries and territories" : "Quốc gia và vùng lãnh thổ"} className="home-country-list">
+    {open && <ul ref={list} id={listId} role="listbox" aria-label={en ? uiCopy.u_7ec98dffd3 : uiCopy.u_7ec98dffd3} className="home-country-list">
       {all.length ? all.map((c, i) => <li key={c} id={`${listId}-${c}`} role="option" aria-selected={i === active} data-index={i}
         className={i === active ? "is-active" : undefined} onPointerDown={e => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => go(c)}>
         <CountryFlag code={c} language={language} /><span>{countryName(c, language)}</span></li>)
-        : <li className="home-country-empty" role="presentation">{en ? "No matching country" : "Không tìm thấy quốc gia"}</li>}
+        : <li className="home-country-empty" role="presentation">{en ? uiCopy.u_ebad8af1a3 : uiCopy.u_ebad8af1a3}</li>}
     </ul>}
   </div>;
 }

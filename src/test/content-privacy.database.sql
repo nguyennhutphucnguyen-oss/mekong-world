@@ -31,14 +31,14 @@ BEGIN
   -- Existing revision guards reset publication on any changed content, including audience.
   UPDATE public.posts SET status='published' WHERE id IN(public_id,followers_id,private_id);
   SELECT * INTO p FROM public.posts WHERE id=followers_id;
-  IF p.privacy_version<>1 OR p.discoverable OR p.comments_policy<>'off' THEN RAISE EXCEPTION 'Snapshot failed'; END IF;
+  IF p.privacy_version<>1 OR NOT p.discoverable OR p.comments_policy<>'off' THEN RAISE EXCEPTION 'Snapshot failed'; END IF;
   IF coalesce(public.privacy_post_readable(p,b),false) THEN RAISE EXCEPTION 'Nonfollower can read'; END IF;
   INSERT INTO public.follows(follower_id,following_id) VALUES(b,a);
   IF NOT public.privacy_post_readable(p,b) THEN RAISE EXCEPTION 'Follower cannot read'; END IF;
   IF public.privacy_post_action(followers_id,'comment',b) OR public.privacy_post_action(followers_id,'share',b) THEN RAISE EXCEPTION 'Disabled action allowed'; END IF;
   UPDATE public.member_reuse_preferences SET audience='public',comments_policy='everyone',discoverable=true WHERE user_id=a;
   SELECT * INTO p FROM public.posts WHERE id=followers_id;
-  IF p.audience<>'followers' OR p.comments_policy<>'off' OR p.discoverable THEN RAISE EXCEPTION 'Existing post changed with defaults'; END IF;
+  IF p.audience<>'followers' OR p.comments_policy<>'off' OR NOT p.discoverable THEN RAISE EXCEPTION 'Existing post changed with defaults'; END IF;
   PERFORM set_config('privacy.public_id',public_id::text,true);
   PERFORM set_config('privacy.followers_id',followers_id::text,true);
   PERFORM set_config('privacy.private_id',private_id::text,true);

@@ -29,6 +29,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TranslateRouteImport } from './routes/translate'
 import { Route as WeatherRouteImport } from './routes/weather'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as FlowUploadRouteImport } from './routes/flow_.upload'
 import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
@@ -141,6 +142,11 @@ const WeatherRoute = WeatherRouteImport.update({
   path: '/weather',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorldRoute = WorldRouteImport.update({
   id: '/world',
   path: '/world',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
+  '/welcome': typeof WelcomeRoute
   '/world': typeof WorldRoute
   '/flow/upload': typeof FlowUploadRoute
   '/gallery/upload': typeof GalleryUploadRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
+  '/welcome': typeof WelcomeRoute
   '/world': typeof WorldRoute
   '/flow/upload': typeof FlowUploadRoute
   '/gallery/upload': typeof GalleryUploadRoute
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/translate': typeof TranslateRoute
   '/weather': typeof WeatherRoute
+  '/welcome': typeof WelcomeRoute
   '/world': typeof WorldRoute
   '/flow_/upload': typeof FlowUploadRoute
   '/gallery_/upload': typeof GalleryUploadRoute
@@ -323,6 +332,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/translate'
     | '/weather'
+    | '/welcome'
     | '/world'
     | '/flow/upload'
     | '/gallery/upload'
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/translate'
     | '/weather'
+    | '/welcome'
     | '/world'
     | '/flow/upload'
     | '/gallery/upload'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/translate'
     | '/weather'
+    | '/welcome'
     | '/world'
     | '/flow_/upload'
     | '/gallery_/upload'
@@ -423,6 +435,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TranslateRoute: typeof TranslateRoute
   WeatherRoute: typeof WeatherRoute
+  WelcomeRoute: typeof WelcomeRoute
   WorldRoute: typeof WorldRoute
   FlowUploadRoute: typeof FlowUploadRoute
   GalleryUploadRoute: typeof GalleryUploadRoute
@@ -578,6 +591,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WeatherRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/world': {
       id: '/world'
       path: '/world'
@@ -679,6 +699,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TranslateRoute: TranslateRoute,
   WeatherRoute: WeatherRoute,
+  WelcomeRoute: WelcomeRoute,
   WorldRoute: WorldRoute,
   FlowUploadRoute: FlowUploadRoute,
   GalleryUploadRoute: GalleryUploadRoute,

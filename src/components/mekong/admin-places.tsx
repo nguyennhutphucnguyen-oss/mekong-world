@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +33,8 @@ import { AdminPlaceEditor } from "./admin-place-editor";
 import { AdminBusinessClaims } from "./admin-business-claims";
 type Place = Awaited<ReturnType<typeof getPlaceManagement>>["places"][number];
 export function AdminPlaces({ businesses }: { businesses: boolean }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong();
   const en = language === "en";
   const [page, setPage] = useState(0);
@@ -52,7 +56,7 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
   });
   const mutation = useMutation({
     mutationFn: () => {
-      if (!confirm) throw new Error("Select place");
+      if (!confirm) throw new Error(uiCopy.u_9433146e77);
       return state({ data: { id: confirm.place.id, action: confirm.action } });
     },
     onSuccess: () => {
@@ -62,13 +66,13 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
     onError: (e) => setError(e.message),
   });
   const labels = {
-    hide: en ? "Hide place" : "Ẩn địa điểm",
-    restore: en ? "Restore place" : "Khôi phục",
-    delete: en ? "Delete place" : "Xóa địa điểm",
-    feature: en ? "Feature place" : "Đánh dấu nổi bật",
-    unfeature: en ? "Remove feature" : "Bỏ nổi bật",
-    verify: en ? "Verify business" : "Xác minh doanh nghiệp",
-    unverify: en ? "Remove verification" : "Bỏ xác minh",
+    hide: en ? uiCopy.u_4867c47ec6 : uiCopy.u_4867c47ec6,
+    restore: en ? uiCopy.u_0bc3b5fc5f : uiCopy.u_0bc3b5fc5f,
+    delete: en ? uiCopy.u_e4b1e1128b : uiCopy.u_e4b1e1128b,
+    feature: en ? uiCopy.u_04d6644397 : uiCopy.u_04d6644397,
+    unfeature: en ? uiCopy.u_42d813578b : uiCopy.u_42d813578b,
+    verify: en ? uiCopy.u_db7556d168 : uiCopy.u_db7556d168,
+    unverify: en ? uiCopy.u_6ff9de102a : uiCopy.u_6ff9de102a,
   };
   function action(place: Place, action: NonNullable<typeof confirm>["action"]) {
     setConfirm({ place, action });
@@ -86,19 +90,19 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
           }}
         >
           <Input
-            aria-label={en ? "Search places" : "Tìm địa điểm"}
-            placeholder={en ? "Search place name" : "Tìm tên địa điểm"}
+            aria-label={en ? uiCopy.u_b9cc85579c : uiCopy.u_b9cc85579c}
+            placeholder={en ? uiCopy.u_eeebe0e944 : uiCopy.u_eeebe0e944}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={100}
           />
-          <Button size="icon" variant="outline" aria-label={en ? "Search places" : "Tìm địa điểm"}>
+          <Button size="icon" variant="outline" aria-label={en ? uiCopy.u_b9cc85579c : uiCopy.u_b9cc85579c}>
             <Search />
           </Button>
         </form>
         <select
           className="field-select"
-          aria-label={en ? "Place visibility" : "Trạng thái địa điểm"}
+          aria-label={en ? uiCopy.u_a900627923 : uiCopy.u_a900627923}
           value={status}
           onChange={(e) => {
             const v = e.target.value;
@@ -108,17 +112,17 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
             }
           }}
         >
-          <option value="all">{en ? "All places" : "Tất cả"}</option>
-          <option value="published">{en ? "Published" : "Công khai"}</option>
-          <option value="hidden">{en ? "Hidden" : "Ẩn"}</option>
-          <option value="trash">{en ? "Deleted / trash" : "Đã xóa / thùng rác"}</option>
+          <option value="all">{en ? uiCopy.u_f7a578dcbd : uiCopy.u_f7a578dcbd}</option>
+          <option value="published">{en ? uiCopy.u_cde252312d : uiCopy.u_cde252312d}</option>
+          <option value="hidden">{en ? uiCopy.u_f4ea7c3071 : uiCopy.u_f4ea7c3071}</option>
+          <option value="trash">{en ? uiCopy.u_527f981450 : uiCopy.u_527f981450}</option>
         </select>
         <Button onClick={() => setEditing("new")}>
           <Plus />
-          {en ? "Create place" : "Tạo địa điểm"}
+          {en ? uiCopy.u_ca778a9a57 : uiCopy.u_ca778a9a57}
         </Button>
       </div>
-      {query.isPending && <p>{en ? "Loading…" : "Đang tải…"}</p>}
+      {query.isPending && <p>{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>}
       {query.isError && <p role="alert">{query.error.message}</p>}
       {query.data?.places.map((place) => (
         <article className="place-management-row" key={place.id}>
@@ -135,41 +139,41 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
               <span className="status-pill">
                 {place.deleted_at
                   ? en
-                    ? "Deleted"
-                    : "Đã xóa"
+                    ? uiCopy.u_3947afd7c0
+                    : uiCopy.u_3947afd7c0
                   : place.is_published
                     ? en
-                      ? "Published"
-                      : "Công khai"
+                      ? uiCopy.u_cde252312d
+                      : uiCopy.u_cde252312d
                     : en
-                      ? "Hidden"
-                      : "Ẩn"}
+                      ? uiCopy.u_f4ea7c3071
+                      : uiCopy.u_f4ea7c3071}
               </span>
               <span className="status-pill">
                 {place.is_demo
                   ? en
-                    ? "Demo guide"
-                    : "Hướng dẫn mẫu"
+                    ? uiCopy.u_ae9298b0ee
+                    : uiCopy.u_ae9298b0ee
                   : place.verified
                     ? en
-                      ? "Verified business"
-                      : "Đã xác minh"
+                      ? uiCopy.u_d9c9c5b721
+                      : uiCopy.u_d9c9c5b721
                     : en
-                      ? "Community listed"
-                      : "Cộng đồng giới thiệu"}
+                      ? uiCopy.u_be55f8bd3f
+                      : uiCopy.u_be55f8bd3f}
               </span>
               {place.owner_id && (
-                <span className="status-pill">{en ? "Approved owner" : "Chủ đã duyệt"}</span>
+                <span className="status-pill">{en ? uiCopy.u_2f4c9d263d : uiCopy.u_2f4c9d263d}</span>
               )}
             </div>
           </div>
           <div className="place-management-actions">
-            {place.is_business && <Button asChild variant="outline" size="icon" title={en?"Business Insight":"Thông tin doanh nghiệp"}><Link to="/insights/$id" params={{id:place.id}} aria-label={`Business insight for ${place.name}`}><ChartNoAxesCombined/></Link></Button>}
+            {place.is_business && <Button asChild variant="outline" size="icon" title={en?uiCopy.u_4e6fdba9f9:uiCopy.u_4e6fdba9f9}><Link to="/insights/$id" params={{id:place.id}} aria-label={`Business insight for ${place.name}`}><ChartNoAxesCombined/></Link></Button>}
             <Button
               size="icon"
               variant="outline"
               aria-label={`Edit ${place.name}`}
-              title={en ? "Edit place" : "Sửa địa điểm"}
+              title={en ? uiCopy.u_daec31b467 : uiCopy.u_daec31b467}
               disabled={Boolean(place.deleted_at)}
               onClick={() => setEditing(place)}
             >
@@ -221,7 +225,7 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
                 asChild
                 size="icon"
                 variant="outline"
-                title={en ? "Community feedback" : "Phản hồi cộng đồng"}
+                title={en ? uiCopy.u_94f8f4c660 : uiCopy.u_94f8f4c660}
               >
                 <Link
                   to="/places/$id"
@@ -237,7 +241,7 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
       ))}
       {query.data?.places.length === 0 && (
         <p className="muted-note py-10">
-          {en ? "No places match this filter." : "Không có địa điểm phù hợp."}
+          {en ? uiCopy.u_35b3ba5600 : uiCopy.u_35b3ba5600}
         </p>
       )}
       {query.data && (
@@ -259,16 +263,16 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
             <DialogTitle>
               {editing === "new"
                 ? en
-                  ? "Create place"
-                  : "Tạo địa điểm"
+                  ? uiCopy.u_ca778a9a57
+                  : uiCopy.u_ca778a9a57
                 : en
-                  ? "Edit place"
-                  : "Sửa địa điểm"}
+                  ? uiCopy.u_daec31b467
+                  : uiCopy.u_daec31b467}
             </DialogTitle>
             <DialogDescription>
               {en
-                ? "Place details, photos and catalog. New places are hidden until published."
-                : "Chi tiết, ảnh và danh mục. Địa điểm mới được ẩn cho đến khi công khai."}
+                ? uiCopy.u_a5d99a4909
+                : uiCopy.u_a5d99a4909}
             </DialogDescription>
           </DialogHeader>
           {editing && query.data && (
@@ -295,15 +299,15 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
               {confirm?.place.name} ·{" "}
               {confirm?.action === "delete"
                 ? en
-                  ? "Move to recoverable trash. Public access is removed; linked feedback and photos are retained."
-                  : "Đưa vào thùng rác có thể khôi phục. Ẩn công khai, giữ phản hồi và ảnh."
+                  ? uiCopy.u_bf40381073
+                  : uiCopy.u_bf40381073
                 : confirm?.action === "verify"
                   ? en
-                    ? "Confirm business evidence has been reviewed. This does not assign ownership."
-                    : "Xác nhận đã kiểm tra bằng chứng. Không gán chủ sở hữu."
+                    ? uiCopy.u_9ec3ad560d
+                    : uiCopy.u_9ec3ad560d
                   : en
-                    ? "This change is recorded in the administrative audit log."
-                    : "Thay đổi được ghi nhật ký quản trị."}
+                    ? uiCopy.u_a9e1c018ec
+                    : uiCopy.u_a9e1c018ec}
             </DialogDescription>
           </DialogHeader>
           {error && <p role="alert">{error}</p>}
@@ -312,7 +316,7 @@ export function AdminPlaces({ businesses }: { businesses: boolean }) {
             disabled={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            {en ? "Confirm change" : "Xác nhận"}
+            {en ? uiCopy.u_d53daf2f46 : uiCopy.u_d53daf2f46}
           </Button>
         </DialogContent>
       </Dialog>

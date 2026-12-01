@@ -1,3 +1,10 @@
+import { toast } from "sonner";
+import { notificationWords } from "@/lib/mekong/notification-target";
+import { resolveNotificationTarget } from "@/lib/mekong/notification-target.functions";
+import { toggleFollow } from "@/lib/mekong/data.functions";
+import { RankEmblem } from "./rank-emblem";
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +36,8 @@ export function NotificationBell() {
 }
 
 function Center({ arrival }: { arrival: ArrivalNotice }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong(), en = language === "en", gps = useDiscoveryLocation(), mine = useServerFn(getMySafety);
   const safety = useQuery(publicSafetyQuery);
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
@@ -38,8 +47,8 @@ function Center({ arrival }: { arrival: ArrivalNotice }) {
   useEffect(() => { const read = () => { try { const v = JSON.parse(localStorage.getItem(SEVERE_WEATHER_KEY) ?? "null"); setSevere(v && typeof v.id === "string" && Date.now() - v.at < 6 * 3600000 ? v : null); } catch { setSevere(null); } }; read(); window.addEventListener(SEVERE_WEATHER_KEY, read); return () => window.removeEventListener(SEVERE_WEATHER_KEY, read); }, []);
   const alerts = homeSafetyAlerts(safety.data?.rows ?? [], gps.position, privateSafety.data?.rows ?? []);
   const items: Item[] = [
-    ...(arrival.place ? [{ id: `arrival:${arrival.place}`, kind: "arrival" as const, title: en ? `Welcome to ${arrival.place}` : `Chào mừng đến ${arrival.place}`, detail: en ? "Check in, explore nearby places or later." : "Check-in, khám phá gần đây hoặc để sau.", important: true, onOpen: arrival.open }] : []),
-    ...(quotes.data ?? []).filter(r => r.status === "quoted").map(r => ({ id: `quote:${r.id}:${r.updated_at}`, kind: "quote" as const, title: en ? `New flight quote from ${r.places?.name ?? "an agent"}` : `Báo giá vé mới từ ${r.places?.name ?? "đại lý"}`, detail: en ? "Open My Trip to accept or decline." : "Mở Chuyến đi của tôi để chấp nhận hoặc từ chối.", important: false, link: "/journey" as const })),
+    ...(arrival.place ? [{ id: `arrival:${arrival.place}`, kind: "arrival" as const, title: en ? formatUi(uiCopy.u_035dd6430f, [arrival.place]) : formatUi(uiCopy.u_035dd6430f, [arrival.place]), detail: en ? uiCopy.u_277d4ed74d : uiCopy.u_277d4ed74d, important: true, onOpen: arrival.open }] : []),
+    ...(quotes.data ?? []).filter(r => r.status === "quoted").map(r => ({ id: `quote:${r.id}:${r.updated_at}`, kind: "quote" as const, title: en ? formatUi(uiCopy.u_6e31cf3721, [r.places?.name ?? "an agent"]) : formatUi(uiCopy.u_6e31cf3721, [r.places?.name ?? uiCopy.u_66f484733a]), detail: en ? uiCopy.u_9ebae6840c : uiCopy.u_9ebae6840c, important: false, link: "/journey" as const })),
     ...(severe ? [{ id: severe.id, kind: "alert" as const, title: severe.title, detail: severe.detail, important: true }] : []),
     ...alerts.map(a => ({ id: a.id, kind: "alert" as const, title: a.title, detail: `${a.area_label} · ${a.source_name}`, important: a.severity === "severe", href: a.source_url })),
   ];
@@ -53,30 +62,32 @@ function Center({ arrival }: { arrival: ArrivalNotice }) {
   const openItem = (i: Item) => { markSeen([i.id]); setOpen(false); i.onOpen?.(); };
   return <>
     <Popover open={open} onOpenChange={v => { setOpen(v); if (v) markSeen(items.filter(i => !i.important).map(i => i.id)); }}>
-      <PopoverTrigger asChild><Button variant="ghost" size="icon" className="header-icon relative" aria-label={en ? `Notifications${total ? ` (${total} new)` : ""}` : `Thông báo${total ? ` (${total} mới)` : ""}`}>
+      <PopoverTrigger asChild><Button variant="ghost" size="icon" className="header-icon relative" aria-label={en ? formatUi(uiCopy.u_dfa345515e, [total ? ` (${total} new)` : ""]) : formatUi(uiCopy.u_dfa345515e, [total ? formatUi(uiCopy.u_6f4b91f82d, [total]) : ""])}>
         <Bell />{total > 0 && <span className="notification-dot" aria-hidden="true">{badgeCount(total)}</span>}
       </Button></PopoverTrigger>
       <PopoverContent align="end" className="w-[min(92vw,22rem)] p-0">
-        <p className="border-b px-4 py-3 font-semibold">{en ? "Notifications" : "Thông báo"}</p>
+        <p className="border-b px-4 py-3 font-semibold">{en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2}</p>
         <div className="max-h-[70dvh] overflow-y-auto">
           {items.length > 0 && <ul className="divide-y border-b">{items.map(i => <li key={i.id}><NotificationRow item={i} en={en} onOpen={() => openItem(i)} /></li>)}</ul>}
           {user ? <SocialList en={en} userId={user.id} onClose={() => setOpen(false)} hasSystem={items.length > 0} />
-            : !items.length && <p className="px-4 py-6 text-sm text-muted-foreground">{en ? "No notifications right now." : "Chưa có thông báo nào."}</p>}
+            : !items.length && <p className="px-4 py-6 text-sm text-muted-foreground">{en ? uiCopy.u_5d431581e3 : uiCopy.u_5d431581e3}</p>}
         </div>
       </PopoverContent>
     </Popover>
     {banner && <div role="status" className="notification-banner">
       {banner.kind === "arrival" ? <MapPin size={18} className="shrink-0 text-primary" /> : <TriangleAlert size={18} className="shrink-0 text-destructive" />}
       <button type="button" className="min-w-0 flex-1 truncate text-left font-semibold" onClick={() => { if (banner.onOpen) openItem(banner); else { markSeen([banner.id]); setOpen(true); } }}>{banner.title}</button>
-      <Button variant="ghost" size="icon" aria-label={en ? "Dismiss" : "Đóng"} onClick={() => { markSeen([banner.id]); if (banner.kind === "arrival") arrival.later(); }}><X /></Button>
+      <Button variant="ghost" size="icon" aria-label={en ? uiCopy.u_d2b73ab2ad : uiCopy.u_d2b73ab2ad} onClick={() => { markSeen([banner.id]); if (banner.kind === "arrival") arrival.later(); }}><X /></Button>
     </div>}
   </>;
 }
 
 function NotificationRow({ item, en, onOpen }: { item: Item; en: boolean; onOpen: () => void }) {
+ const uiCopy = useUiCopy();
+
   const body = <><span className="mt-0.5 shrink-0">{item.kind === "quote" ? <Plane size={18} className="text-primary" /> : item.kind === "arrival" ? <MapPin size={18} className="text-primary" /> : <TriangleAlert size={18} className={item.important ? "text-destructive" : "text-primary"} />}</span>
     <span className="min-w-0 flex-1"><strong className="block text-sm">{item.title}</strong><small className="block text-xs text-muted-foreground">{item.detail}</small></span>
-    {item.href && <ExternalLink size={14} className="mt-1 shrink-0 text-muted-foreground" aria-label={en ? "Official source" : "Nguồn chính thức"} />}</>;
+    {item.href && <ExternalLink size={14} className="mt-1 shrink-0 text-muted-foreground" aria-label={en ? uiCopy.u_ce3e3f7147 : uiCopy.u_ce3e3f7147} />}</>;
   const cls = "flex min-h-12 w-full gap-3 px-4 py-3 text-left";
   if (item.link) return <Link to={item.link} className={cls} onClick={onOpen}>{body}</Link>;
   return item.href ? <a href={item.href} target="_blank" rel="noopener noreferrer" className={cls} onClick={onOpen}>{body}</a> : <button type="button" className={cls} onClick={onOpen}>{body}</button>;
@@ -101,7 +112,10 @@ function useSocialUnread(enabled: boolean, userId: string | undefined) {
 }
 
 function SocialList({ en, userId, onClose, hasSystem }: { en: boolean; userId: string; onClose: () => void; hasSystem: boolean }) {
+ const uiCopy = useUiCopy();
+
   const [tab, setTab] = useState<"all" | "unread">("all");
+  const target = useServerFn(resolveNotificationTarget), follow = useServerFn(toggleFollow), copy = notificationWords[en ? "en" : "vi"];
   const list = useServerFn(listNotifications), mark = useServerFn(markNotificationsRead), qc = useQueryClient(), navigate = useNavigate();
   const q = useInfiniteQuery({
     queryKey: ["private", "notifications", userId, tab], initialPageParam: undefined as string | undefined, retry: false,
@@ -109,47 +123,51 @@ function SocialList({ en, userId, onClose, hasSystem }: { en: boolean; userId: s
     getNextPageParam: (last: SocialPage) => last.more ? last.rows[last.rows.length - 1]?.updated_at : undefined,
   });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["private", "notifications", userId] }); void qc.invalidateQueries({ queryKey: ["private", "notifications-unread", userId] }); };
-  const markRead = useMutation({ mutationFn: (ids?: string[]) => mark({ data: ids ? { ids } : {} }), onSuccess: refresh });
+  const markRead = useMutation({ mutationFn: (ids?: string[]) => mark({ data: ids ? { ids } : {} }), onSuccess: refresh, onError:()=>toast.error(copy.readError) });
   const sentinel = useRef<HTMLLIElement>(null);
   useEffect(() => { const el = sentinel.current; if (!el) return; const io = new IntersectionObserver(e => { if (e[0]?.isIntersecting && q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage(); }); io.observe(el); return () => io.disconnect(); }, [q.hasNextPage, q.isFetchingNextPage, q.data]);
   const pages = q.data?.pages ?? [], rows = pages.flatMap(p => p.rows), actors = Object.assign({}, ...pages.map(p => p.actors)) as SocialPage["actors"];
-  const open = (n: SocialRow) => {
-    if (!n.read_at) markRead.mutate([n.id]);
-    onClose();
-    const actor = n.actor_id ? actors[n.actor_id] : undefined;
-    if (n.type === "quote_received") void navigate({ to: "/journey" });
-    else if (n.type === "quote_accepted") void navigate({ to: "/business" });
-    else if (n.post_id && n.post) {
-      if (n.post.forum_country) void navigate({ to: "/world/$country", params: { country: n.post.forum_country }, search: { post: n.post_id } as never });
-      else if (n.post.is_gallery) void navigate({ to: "/gallery", search: { photo: n.post_id } as never });
-      else if (n.post.is_flow) void navigate({ to: "/flow", search: { post: n.post_id } as never });
-      else void navigate({ to: "/community", search: { moment: n.post_id } as never });
-    } else if (actor) void navigate({ to: "/u/$handle", params: { handle: actor.handle } });
-  };
+  async function open(n:SocialRow,actorId?:string) {
+    try {
+      const actor=actorId ?? (n.type==="follow"?n.actor_ids[0]:undefined);
+      const destination=await target({data:{id:n.id,...(actor?{actorId:actor}:{})}});
+      if(!n.read_at)await markRead.mutateAsync([n.id]);
+      if(destination.kind==="unavailable"){toast.error(copy.unavailable);return;}
+      onClose();
+      if(destination.kind==="profile")void navigate({to:"/u/$handle",params:{handle:destination.handle}});
+      else if(destination.kind==="post")void navigate({to:"/community",search:{moment:destination.postId,...(destination.commentId?{comment:destination.commentId}:{})}});
+      else if(destination.kind==="ownPost")void navigate({to:"/profile",search:{moment:destination.postId,...(destination.commentId?{comment:destination.commentId}:{})}});
+      else if(destination.kind==="journey")void navigate({to:"/journey",search:{view:"quotes"}});
+      else if(destination.kind==="business")void navigate({to:"/business"});
+      else if(destination.kind==="place")void navigate({to:"/places/$id",params:{id:destination.placeId}});
+    }catch{toast.error(copy.unavailable);}
+  }
+  async function followBack(n:SocialRow,actorId:string){
+    try{const destination=await target({data:{id:n.id,actorId}});if(destination.kind!=="profile"){toast.error(copy.unavailable);return;}await follow({data:{user_id:actorId,following:false}});await markRead.mutateAsync([n.id]);refresh();void qc.invalidateQueries({queryKey:["private"]});}catch{toast.error(copy.unavailable);}
+  }
   return <div>
     <div className="flex items-center gap-1 border-b px-3 py-2" role="tablist">
-      {(["all", "unread"] as const).map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`notif-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>{t === "all" ? (en ? "All" : "Tất cả") : (en ? "Unread" : "Chưa đọc")}</button>)}
-      <button type="button" className="ml-auto text-xs font-semibold text-primary" onClick={() => markRead.mutate(undefined)} disabled={markRead.isPending}>{en ? "Mark all as read" : "Đánh dấu đã đọc tất cả"}</button>
+      {(["all", "unread"] as const).map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`notif-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>{t === "all" ? (en ? uiCopy.u_f7a578dcbd : uiCopy.u_f7a578dcbd) : (en ? uiCopy.u_a900732f94 : uiCopy.u_a900732f94)}</button>)}
+      <Button variant="ghost" size="sm" className="ml-auto text-xs text-primary whitespace-normal h-auto min-h-10" onClick={() => markRead.mutate(undefined)} disabled={markRead.isPending}>{copy.markAll}</Button>
     </div>
-    {q.isPending ? <p className="px-4 py-6 text-sm text-muted-foreground" aria-busy="true">{en ? "Loading…" : "Đang tải…"}</p>
-      : q.isError ? <p className="px-4 py-6 text-sm text-muted-foreground">{en ? "Notifications are unavailable right now." : "Chưa tải được thông báo."}</p>
-      : !rows.length ? (hasSystem && tab === "all" ? null : <div className="grid justify-items-center gap-2 px-4 py-8 text-center"><Bell size={28} className="text-muted-foreground" /><p className="text-sm text-muted-foreground">{tab === "unread" ? (en ? "You're all caught up." : "Bạn đã xem hết thông báo.") : (en ? "No notifications yet. Reactions, comments and new followers will appear here." : "Chưa có thông báo nào. Cảm xúc, bình luận và người theo dõi mới sẽ hiện ở đây.")}</p></div>)
-      : <ul className="divide-y">{rows.map(n => <li key={n.id}><SocialRowView n={n} actors={actors} en={en} onOpen={() => open(n)} /></li>)}<li ref={sentinel} aria-hidden="true" className="h-2" /></ul>}
-    {q.isFetchingNextPage && <p className="px-4 py-2 text-xs text-muted-foreground">{en ? "Loading more…" : "Đang tải thêm…"}</p>}
+    {q.isPending ? <p className="px-4 py-6 text-sm text-muted-foreground" aria-busy="true">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>
+      : q.isError ? <p className="px-4 py-6 text-sm text-muted-foreground">{en ? uiCopy.u_b9bbe0f08c : uiCopy.u_b9bbe0f08c}</p>
+      : !rows.length ? (hasSystem && tab === "all" ? null : <div className="grid justify-items-center gap-2 px-4 py-8 text-center"><Bell size={28} className="text-muted-foreground" /><p className="text-sm text-muted-foreground">{tab === "unread" ? (en ? uiCopy.u_b849f4e700 : uiCopy.u_b849f4e700) : (en ? uiCopy.u_7246b07a41 : uiCopy.u_7246b07a41)}</p></div>)
+      : <ul className="divide-y">{rows.map(n => <li key={n.id}><SocialRowView n={n} actors={actors} en={en} onOpen={() => void open(n)} onActor={id=>void open(n,id)} onFollow={id=>followBack(n,id)} /></li>)}<li ref={sentinel} aria-hidden="true" className="h-2" /></ul>}
+    {q.isFetchingNextPage && <p className="px-4 py-2 text-xs text-muted-foreground">{en ? uiCopy.u_055fda9410 : uiCopy.u_055fda9410}</p>}
   </div>;
 }
 
-function SocialRowView({ n, actors, en, onOpen }: { n: SocialRow; actors: SocialPage["actors"]; en: boolean; onOpen: () => void }) {
-  const lead = n.actor_ids[0] ? actors[n.actor_ids[0]] : undefined, second = n.actor_ids[1] ? actors[n.actor_ids[1]] : undefined;
-  const identity = useIdentity(n.actor_ids[0]);
-  return <button type="button" className={`notif-row${n.read_at ? "" : " unread"}`} onClick={onOpen}>
-    <span className="notif-avatars">
-      {lead ? <Avatar url={lead.avatarUrl} name={lead.username} badge={<IdentityCorner identity={identity} />} />
-        : <span className="notif-system"><Bell size={18} /></span>}
-      {second && <span className="notif-avatar-2"><Avatar url={second.avatarUrl} name={second.username} /></span>}
-    </span>
-    <span className="min-w-0 flex-1 text-left"><span className="block text-sm leading-snug">{notificationText(n, lead?.handle ?? null, en)}</span><small className="text-xs text-muted-foreground">{shortAgo(n.updated_at, en)}</small></span>
-    {n.thumb && <img src={n.thumb} alt="" width={44} height={44} loading="lazy" className="notif-thumb" />}
-    {!n.read_at && <span className="notif-unread-dot" aria-label={en ? "Unread" : "Chưa đọc"} />}
-  </button>;
+function SocialRowView({n,actors,en,onOpen,onActor,onFollow}:{n:SocialRow;actors:SocialPage["actors"];en:boolean;onOpen:()=>void;onActor:(id:string)=>void;onFollow:(id:string)=>Promise<void>}) {
+ const uiCopy=useUiCopy(),copy=notificationWords[en?"en":"vi"];
+ const leadId=n.actor_ids[0],lead=leadId?actors[leadId]:undefined,second=n.actor_ids[1]?actors[n.actor_ids[1]]:undefined,identity=useIdentity(leadId);
+ const [following,setFollowing]=useState(false);
+ const action=lead?notificationText(n,null,en).replace(en?/^Someone /:/^Ai đó /,""):notificationText(n,null,en);
+ return <div className={`notif-row${n.read_at?"":" unread"}`}>
+   <span className="notif-avatars">{lead&&leadId?<Button variant="ghost" size="icon" className="notif-actor-avatar" aria-label={formatUi(copy.openProfile,[lead.username])} onClick={()=>onActor(leadId)}><Avatar url={lead.avatarUrl} name={lead.username} badge={<IdentityCorner identity={identity}/>}/>{identity&&identity.kind!=="business"&&<span className="notif-avatar-rank"><RankEmblem index={identity.level} size={14} en={en}/></span>}</Button>:<span className="notif-system"><Bell size={18}/></span>}{second&&<span className="notif-avatar-2"><Avatar url={second.avatarUrl} name={second.username}/></span>}</span>
+   <div className="min-w-0 flex-1">{lead&&leadId&&<Button variant="ghost" className="notif-actor-name" onClick={()=>onActor(leadId)}><strong className="truncate">{lead.username}</strong><small className="truncate text-muted-foreground">@{lead.handle}</small></Button>}
+     <Button variant="ghost" className="notif-main" aria-label={copy.openNotification} onClick={onOpen}><span className="min-w-0 flex-1 text-left"><span className="block text-sm leading-snug">{action}</span><small className="text-xs text-muted-foreground">{shortAgo(n.updated_at,en)}</small></span>{n.thumb&&<img src={n.thumb} alt="" width={44} height={44} loading="lazy" className="notif-thumb"/>}{!n.read_at&&<span className="notif-unread-dot" aria-label={uiCopy.u_a900732f94}/>}</Button>
+     {n.type==="follow"&&lead&&leadId&&!lead.following&&<Button size="sm" variant="outline" className="mt-2" disabled={following} onClick={()=>{setFollowing(true);void onFollow(leadId).finally(()=>setFollowing(false));}}>{copy.followBack}</Button>}
+   </div>
+ </div>;
 }

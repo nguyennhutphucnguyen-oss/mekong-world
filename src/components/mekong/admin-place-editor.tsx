@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { CountryField } from "./country-select";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
@@ -33,6 +35,8 @@ export function AdminPlaceEditor({
   onClose: () => void;
   businesses: boolean;
 }) {
+ const uiCopy = useUiCopy();
+
   const secureUpload = useSecureUpload();
   const { user, language } = useMekong();
   const en = language === "en";
@@ -71,7 +75,7 @@ export function AdminPlaceEditor({
     queryKey: ["private", "place-photos", user?.id, place?.id],
     enabled: Boolean(place),
     queryFn: () => {
-      if (!place) throw new Error("Place required");
+      if (!place) throw new Error(uiCopy.u_0e1d52cdd8);
       return fetchPhotos({ data: place.id });
     },
     refetchInterval: 240000,
@@ -122,7 +126,7 @@ export function AdminPlaceEditor({
     const list = Array.from(files);
     if ((!isCover && gallery.length + list.length > 12) || (isCover && list.length > 1)) {
       setError(
-        en ? "Maximum 12 gallery photos and one cover." : "Tối đa 12 ảnh thư viện và một ảnh bìa.",
+        en ? uiCopy.u_896a28bbf4 : uiCopy.u_896a28bbf4,
       );
       return;
     }
@@ -139,14 +143,14 @@ export function AdminPlaceEditor({
         if (!ext || file.size > 10 * 1024 * 1024)
           throw new Error(
             en
-              ? "JPEG, PNG or WebP, up to 10 MB per image."
-              : "JPEG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh.",
+              ? uiCopy.u_4a2a99c738
+              : uiCopy.u_4a2a99c738,
           );
         const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
         const result = await secureUpload("place-media", path, file, { contentType: file.type });
-        if (result.error) throw new Error("Photo upload failed");
+        if (result.error) throw new Error(uiCopy.u_8c9211f3bb);
         const signed = await supabase.storage.from("place-media").createSignedUrl(path, 300);
-        if (signed.error) throw new Error("Photo preview unavailable");
+        if (signed.error) throw new Error(uiCopy.u_8292dec3f1);
         setLocalPhotos((previous) => ({ ...previous, [path]: signed.data.signedUrl }));
         if (isCover) setCover(path);
         else setGallery((previous) => [...previous, path]);
@@ -171,13 +175,13 @@ export function AdminPlaceEditor({
           }
         }}
       >
-        <div className="field-row"><label className="field">{en?"Country / territory":"Quốc gia / lãnh thổ"}<CountryField name="country_code" defaultValue={place?.country_code??""} language={language} label={en?"Country":"Quốc gia"} required/></label><label className="field">{en?"Local currency":"Tiền tệ địa phương"}<select name="currency_code" className="field-select" defaultValue={place?.currency_code??"VND"}>{FIAT_CODES.map(c=><option key={c}>{c}</option>)}</select></label></div>
-        <label className="field">{en?"Locality":"Địa phương"}<Input name="locality" defaultValue={place?.locality??""} maxLength={100}/></label>
-        <div className="field-row"><label className="field">{en?"Business status":"Tình trạng hoạt động"}<select name="business_status" className="field-select" defaultValue={place?.business_status??"unknown"}>{["unknown","operating","temporarily_closed","permanently_closed","seasonal"].map(v=><option key={v} value={v}>{v.replaceAll("_"," ")}</option>)}</select></label><label className="field">{en?"Status date":"Ngày cập nhật tình trạng"}<Input name="status_as_of" type="date" defaultValue={place?.status_as_of??""}/></label></div>
-        <div className="place-toggles"><label className="evidence-row"><input type="checkbox" name="vegetarian" defaultChecked={place?.vegetarian??false}/>{en?"Vegetarian":"Chay"}</label><label className="evidence-row"><input type="checkbox" name="serves_beer" defaultChecked={place?.serves_beer??false}/>{en?"Serves beer":"Có bia"}</label></div><div className="season-months">{Array.from({length:12},(_,i)=>i+1).map(n=><label className="evidence-row" key={n}><input type="checkbox" name="season_months" value={n} defaultChecked={place?.season_months.includes(n)??false}/>{n}</label>)}</div>
+        <div className="field-row"><label className="field">{en?uiCopy.u_cf5fbc4680:uiCopy.u_cf5fbc4680}<CountryField name="country_code" defaultValue={place?.country_code??""} language={language} label={en?uiCopy.u_99962bacb4:uiCopy.u_99962bacb4} required/></label><label className="field">{en?uiCopy.u_38bae2cc32:uiCopy.u_38bae2cc32}<select name="currency_code" className="field-select" defaultValue={place?.currency_code??"VND"}>{FIAT_CODES.map(c=><option key={c}>{c}</option>)}</select></label></div>
+        <label className="field">{en?uiCopy.u_0fdc1db3bc:uiCopy.u_0fdc1db3bc}<Input name="locality" defaultValue={place?.locality??""} maxLength={100}/></label>
+        <div className="field-row"><label className="field">{en?uiCopy.u_b9b8036a78:uiCopy.u_b9b8036a78}<select name="business_status" className="field-select" defaultValue={place?.business_status??"unknown"}>{["unknown","operating","temporarily_closed","permanently_closed","seasonal"].map(v=><option key={v} value={v}>{v.replaceAll("_"," ")}</option>)}</select></label><label className="field">{en?uiCopy.u_995f6a0f43:uiCopy.u_995f6a0f43}<Input name="status_as_of" type="date" defaultValue={place?.status_as_of??""}/></label></div>
+        <div className="place-toggles"><label className="evidence-row"><input type="checkbox" name="vegetarian" defaultChecked={place?.vegetarian??false}/>{en?"Vegetarian":"Chay"}</label><label className="evidence-row"><input type="checkbox" name="serves_beer" defaultChecked={place?.serves_beer??false}/>{en?uiCopy.u_3c030af779:uiCopy.u_3c030af779}</label></div><div className="season-months">{Array.from({length:12},(_,i)=>i+1).map(n=><label className="evidence-row" key={n}><input type="checkbox" name="season_months" value={n} defaultChecked={place?.season_months.includes(n)??false}/>{n}</label>)}</div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="place-name">{en ? "English place name" : "Tên tiếng Anh"}</label>
+            <label htmlFor="place-name">{en ? uiCopy.u_cc08b1cc73 : uiCopy.u_cc08b1cc73}</label>
             <Input
               id="place-name"
               name="name"
@@ -187,7 +191,7 @@ export function AdminPlaceEditor({
             />
           </div>
           <div className="field">
-            <label htmlFor="place-name-vi">{en ? "Vietnamese place name" : "Tên tiếng Việt"}</label>
+            <label htmlFor="place-name-vi">{en ? uiCopy.u_8e6d8b4631 : uiCopy.u_8e6d8b4631}</label>
             <Input
               id="place-name-vi"
               name="name_vi"
@@ -199,7 +203,7 @@ export function AdminPlaceEditor({
         </div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="place-category">{en ? "Category" : "Danh mục"}</label>
+            <label htmlFor="place-category">{en ? uiCopy.u_fc7b5ce028 : uiCopy.u_fc7b5ce028}</label>
             <select
               id="place-category"
               name="category_id"
@@ -207,7 +211,7 @@ export function AdminPlaceEditor({
               className="field-select"
               defaultValue={place?.category_id ?? ""}
             >
-              <option value="">{en ? "Select category" : "Chọn danh mục"}</option>
+              <option value="">{en ? uiCopy.u_a9f572973c : uiCopy.u_a9f572973c}</option>
               {data.categories
                 .filter((c) => c.active && !["tourism", "shopping"].includes(c.slug))
                 .map((c) => (
@@ -218,14 +222,14 @@ export function AdminPlaceEditor({
             </select>
           </div>
           <div className="field">
-            <label htmlFor="place-region">{en ? "Geographic region" : "Khu vực địa lý"}</label>
+            <label htmlFor="place-region">{en ? uiCopy.u_7f631658fe : uiCopy.u_7f631658fe}</label>
             <select
               id="place-region"
               name="region_id"
               className="field-select"
               defaultValue={place?.region_id ?? ""}
             >
-              <option value="">{en ? "No region selected" : "Chưa chọn khu vực"}</option>
+              <option value="">{en ? uiCopy.u_53bf5ea5da : uiCopy.u_53bf5ea5da}</option>
               {data.regions
                 .filter((r) => r.active)
                 .map((r) => (
@@ -238,7 +242,7 @@ export function AdminPlaceEditor({
         </div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="place-city">{en ? "City / locality" : "Thành phố / địa phương"}</label>
+            <label htmlFor="place-city">{en ? uiCopy.u_4d9c5eaecd : uiCopy.u_4d9c5eaecd}</label>
             <Input
               id="place-city"
               name="city"
@@ -248,7 +252,7 @@ export function AdminPlaceEditor({
             />
           </div>
           <div className="field">
-            <label htmlFor="place-province">{en ? "Province" : "Tỉnh"}</label>
+            <label htmlFor="place-province">{en ? uiCopy.u_f969fb25b7 : uiCopy.u_f969fb25b7}</label>
             <Input
               id="place-province"
               name="province"
@@ -261,7 +265,7 @@ export function AdminPlaceEditor({
         <div className="field-row">
           <div className="field">
             <label htmlFor="place-description">
-              {en ? "English description" : "Mô tả tiếng Anh"}
+              {en ? uiCopy.u_9a4bf63009 : uiCopy.u_9a4bf63009}
             </label>
             <Textarea
               id="place-description"
@@ -273,7 +277,7 @@ export function AdminPlaceEditor({
           </div>
           <div className="field">
             <label htmlFor="place-description-vi">
-              {en ? "Vietnamese description" : "Mô tả tiếng Việt"}
+              {en ? uiCopy.u_83e9d352b7 : uiCopy.u_83e9d352b7}
             </label>
             <Textarea
               id="place-description-vi"
@@ -285,7 +289,7 @@ export function AdminPlaceEditor({
           </div>
         </div>
         <section className="place-editor-section">
-          <h3>{en ? "Additional languages" : "Ngôn ngữ bổ sung"}</h3>
+          <h3>{en ? uiCopy.u_4d9d1c4ccc : uiCopy.u_4d9d1c4ccc}</h3>
           {translations.map((t, index) => (
             <div key={t.code}>
               <div className="flex justify-between items-center mb-2">
@@ -331,8 +335,8 @@ export function AdminPlaceEditor({
           ))}
           <div className="flex gap-2">
             <Input
-              aria-label={en ? "New language code" : "Mã ngôn ngữ mới"}
-              placeholder="fr"
+              aria-label={en ? uiCopy.u_34e4101f69 : uiCopy.u_34e4101f69}
+              placeholder={uiCopy.u_b858a87c07}
               value={langCode}
               maxLength={5}
               onChange={(e) => setLangCode(e.target.value)}
@@ -354,12 +358,12 @@ export function AdminPlaceEditor({
                 setLangCode("");
               }}
             >
-              {en ? "Add language" : "Thêm ngôn ngữ"}
+              {en ? uiCopy.u_fa0e2bf58a : uiCopy.u_fa0e2bf58a}
             </Button>
           </div>
         </section>
         <div className="field mt-5">
-          <label htmlFor="place-address">{en ? "Street address" : "Địa chỉ"}</label>
+          <label htmlFor="place-address">{en ? uiCopy.u_7267927b61 : uiCopy.u_7267927b61}</label>
           <Input
             id="place-address"
             name="address"
@@ -369,7 +373,7 @@ export function AdminPlaceEditor({
         </div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="place-lat">{en ? "Latitude" : "Vĩ độ"}</label>
+            <label htmlFor="place-lat">{en ? uiCopy.u_b9ec9d203c : uiCopy.u_b9ec9d203c}</label>
             <Input
               id="place-lat"
               name="latitude"
@@ -381,7 +385,7 @@ export function AdminPlaceEditor({
             />
           </div>
           <div className="field">
-            <label htmlFor="place-lng">{en ? "Longitude" : "Kinh độ"}</label>
+            <label htmlFor="place-lng">{en ? uiCopy.u_565ba07f34 : uiCopy.u_565ba07f34}</label>
             <Input
               id="place-lng"
               name="longitude"
@@ -394,7 +398,7 @@ export function AdminPlaceEditor({
           </div>
         </div>
         <div className="field">
-          <label htmlFor="place-maps">{en ? "Google Maps link" : "Liên kết Google Maps"}</label>
+          <label htmlFor="place-maps">{en ? uiCopy.u_7cfcffc6b7 : uiCopy.u_7cfcffc6b7}</label>
           <Input
             id="place-maps"
             name="google_maps_url"
@@ -405,7 +409,7 @@ export function AdminPlaceEditor({
         </div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="place-hours">{en ? "Opening hours" : "Giờ mở cửa"}</label>
+            <label htmlFor="place-hours">{en ? uiCopy.u_be5eb8d380 : uiCopy.u_be5eb8d380}</label>
             <Textarea
               id="place-hours"
               name="opening_hours"
@@ -415,7 +419,7 @@ export function AdminPlaceEditor({
           </div>
           <div className="field">
             <label htmlFor="place-contact">
-              {en ? "Contact information" : "Thông tin liên hệ"}
+              {en ? uiCopy.u_88ff1551b0 : uiCopy.u_88ff1551b0}
             </label>
             <Textarea
               id="place-contact"
@@ -426,22 +430,22 @@ export function AdminPlaceEditor({
           </div>
         </div>
         <section className="place-editor-section">
-          <h3>{en ? "Cover photo" : "Ảnh bìa"}</h3>
+          <h3>{en ? uiCopy.u_7a6b971b70 : uiCopy.u_7a6b971b70}</h3>
           {cover && (
             <div className="place-cover-preview">
               {(localPhotos[cover] ?? photos.data?.[cover] ?? place?.cover_url) ? (
                 <img
                   src={localPhotos[cover] ?? photos.data?.[cover] ?? place?.cover_url ?? ""}
-                  alt={en ? "Cover preview" : "Xem ảnh bìa"}
+                  alt={en ? uiCopy.u_822652fcad : uiCopy.u_822652fcad}
                 />
               ) : (
-                <p>{en ? "Saved cover photo" : "Ảnh bìa đã lưu"}</p>
+                <p>{en ? uiCopy.u_439665f8d6 : uiCopy.u_439665f8d6}</p>
               )}
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                aria-label={en ? "Remove cover" : "Bỏ ảnh bìa"}
+                aria-label={en ? uiCopy.u_0289119163 : uiCopy.u_0289119163}
                 onClick={() => setCover(null)}
               >
                 <X />
@@ -450,10 +454,10 @@ export function AdminPlaceEditor({
           )}
           <label className="place-upload-label">
             <Upload size={16} />
-            {en ? "Upload cover photo" : "Tải ảnh bìa"}
+            {en ? uiCopy.u_df581588f0 : uiCopy.u_df581588f0}
             <input
               type="file"
-              aria-label={en ? "Cover photo upload" : "Tải ảnh bìa"}
+              aria-label={en ? uiCopy.u_df581588f0 : uiCopy.u_df581588f0}
               accept="image/jpeg,image/png,image/webp"
               disabled={uploading}
               onChange={(e) => {
@@ -465,7 +469,7 @@ export function AdminPlaceEditor({
         </section>
         <section className="place-editor-section">
           <h3>
-            {en ? "Gallery photos" : "Ảnh thư viện"} · {gallery.length}/12
+            {en ? uiCopy.u_dc0a09ca15 : uiCopy.u_dc0a09ca15} · {gallery.length}/12
           </h3>
           <div className="place-gallery-manager">
             {gallery.map((path, index) => (
@@ -477,7 +481,7 @@ export function AdminPlaceEditor({
                   />
                 ) : (
                   <span>
-                    {en ? "Saved photo" : "Ảnh đã lưu"} {index + 1}
+                    {en ? uiCopy.u_27f9dcc7dc : uiCopy.u_27f9dcc7dc} {index + 1}
                   </span>
                 )}
                 <div className="flex gap-1">
@@ -538,11 +542,11 @@ export function AdminPlaceEditor({
           </div>
           <label className="place-upload-label">
             <Upload size={16} />
-            {en ? "Upload gallery photos" : "Tải ảnh thư viện"}
+            {en ? uiCopy.u_4e2ae17be5 : uiCopy.u_4e2ae17be5}
             <input
               type="file"
               multiple
-              aria-label={en ? "Gallery photo upload" : "Tải ảnh thư viện"}
+              aria-label={en ? uiCopy.u_4e2ae17be5 : uiCopy.u_4e2ae17be5}
               accept="image/jpeg,image/png,image/webp"
               disabled={uploading || gallery.length >= 12}
               onChange={(e) => {
@@ -552,29 +556,29 @@ export function AdminPlaceEditor({
             />
           </label>
           <p className="muted-note">
-            {en ? "JPEG, PNG, WebP · 10 MB per image" : "JPEG, PNG, WebP · 10 MB mỗi ảnh"}
+            {en ? uiCopy.u_e385a70bf3 : uiCopy.u_e385a70bf3}
           </p>
         </section>
         <div className="place-toggles">
           {[
             {
               name: "is_business",
-              label: en ? "Business listing" : "Doanh nghiệp",
+              label: en ? uiCopy.u_42d662171e : uiCopy.u_42d662171e,
               value: place?.is_business ?? businesses,
             },
             {
               name: "is_published",
-              label: en ? "Published" : "Công khai",
+              label: en ? uiCopy.u_cde252312d : uiCopy.u_cde252312d,
               value: place?.is_published ?? false,
             },
             {
               name: "featured",
-              label: en ? "Featured" : "Nổi bật",
+              label: en ? uiCopy.u_a1ac80082f : uiCopy.u_a1ac80082f,
               value: place?.featured ?? false,
             },
             {
               name: "is_demo",
-              label: en ? "Demo / illustrative guide" : "Hướng dẫn mẫu / minh họa",
+              label: en ? uiCopy.u_1fb39614da : uiCopy.u_1fb39614da,
               value: place?.is_demo ?? false,
             },
           ].map((toggle) => (
@@ -606,8 +610,8 @@ export function AdminPlaceEditor({
                 matches.length
                   ? ""
                   : en
-                    ? "No duplicate matches found."
-                    : "Không tìm thấy trùng lặp.",
+                    ? uiCopy.u_fd92d4a23a
+                    : uiCopy.u_fd92d4a23a,
               );
             } catch (e) {
               setError(e instanceof Error ? e.message : "Check failed");
@@ -615,11 +619,11 @@ export function AdminPlaceEditor({
           }}
         >
           <Search />
-          {en ? "Check duplicates" : "Kiểm tra trùng lặp"}
+          {en ? uiCopy.u_6eef345e1c : uiCopy.u_6eef345e1c}
         </Button>
         {duplicates.length > 0 && (
           <div className="place-duplicate-warning">
-            <strong>{en ? "Possible matches" : "Có thể trùng lặp"}</strong>
+            <strong>{en ? uiCopy.u_808ee61267 : uiCopy.u_808ee61267}</strong>
             {duplicates.map((d) => (
               <p key={d.id}>
                 {d.name} · {d.address || d.city}
@@ -634,8 +638,8 @@ export function AdminPlaceEditor({
             onChange={(e) => setDuplicateAcknowledged(e.target.checked)}
           />
           {en
-            ? "I reviewed possible duplicates; this is a separate place."
-            : "Đã xem trùng lặp; đây là địa điểm riêng."}
+            ? uiCopy.u_9b94a95e8b
+            : uiCopy.u_9b94a95e8b}
         </label>
         {error && (
           <p className="form-errors" role="alert">
@@ -646,15 +650,15 @@ export function AdminPlaceEditor({
           <Button disabled={mutation.isPending || uploading}>
             {uploading
               ? en
-                ? "Uploading…"
-                : "Đang tải…"
+                ? uiCopy.u_577a1d5910
+                : uiCopy.u_577a1d5910
               : mutation.isPending
                 ? en
-                  ? "Saving…"
-                  : "Đang lưu…"
+                  ? uiCopy.u_b98712c006
+                  : uiCopy.u_b98712c006
                 : en
-                  ? "Save place"
-                  : "Lưu địa điểm"}
+                  ? uiCopy.u_e364e5cbb0
+                  : uiCopy.u_e364e5cbb0}
           </Button>
           <Button
             type="button"
@@ -662,7 +666,7 @@ export function AdminPlaceEditor({
             disabled={mutation.isPending || uploading}
             onClick={onClose}
           >
-            {en ? "Cancel" : "Hủy"}
+            {en ? uiCopy.u_34ca764caf : uiCopy.u_34ca764caf}
           </Button>
         </div>
       </form>
@@ -671,8 +675,8 @@ export function AdminPlaceEditor({
       {!place && (
         <p className="muted-note mt-5">
           {en
-            ? "Save the place before adding menu items, products or services."
-            : "Lưu địa điểm trước khi thêm thực đơn, sản phẩm hoặc dịch vụ."}
+            ? uiCopy.u_68b5e07acc
+            : uiCopy.u_68b5e07acc}
         </p>
       )}
     </div>

@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +28,8 @@ function cityFromAddress(name: string, country: string) {
 export type ArrivalNotice = { place: string | null; open: () => void; later: () => void };
 /** With children, an arrival becomes a notification (bell/banner) instead of opening the welcome dialog by itself. */
 export function SmartArrival({ children }: { children?: (s: ArrivalNotice) => ReactNode } = {}) {
+ const uiCopy = useUiCopy();
+
   const { language, user, preferredLanguage } = useMekong(), en = language === "en";
   const gps = useDiscoveryLocation();
   const lookup = useServerFn(lookupGlobalLocation), find = useServerFn(findWeatherLocation);
@@ -52,12 +56,12 @@ export function SmartArrival({ children }: { children?: (s: ArrivalNotice) => Re
   const order = ["heritage", "attraction", "museum", "nature", "restaurant", "cafe", "hotel"];
   const top = order.flatMap(k => (refs.data?.rows ?? []).filter(r => r.kind === k).slice(0, 2)).slice(0, 8);
   return <>{children?.({ place: arrived ? place : null, open: () => setOpen(true), later })}<Dialog open={open} onOpenChange={v => { if (!v) later(); }}><DialogContent className="reward-dialog">
-    <DialogHeader><DialogTitle><MapPin className="inline text-primary" size={18} /> {en ? `Welcome to ${place}` : `Chào mừng đến ${place}`}</DialogTitle><DialogDescription>{en ? "Detected from the location you shared while the app is open. Nothing is shared publicly." : "Xác định từ vị trí bạn chia sẻ khi đang mở ứng dụng. Không công khai."}</DialogDescription></DialogHeader>
-    <div className="flex flex-wrap gap-2">{user ? <Button onClick={() => setChecking(v => !v)} aria-expanded={checking}><Camera />{en ? "Check In" : "Check-in"}</Button> : <Button asChild><Link to="/auth" onClick={() => setOpen(false)}><Camera />{en ? "Check In" : "Check-in"}</Link></Button>}<Button asChild variant="outline"><Link to="/" search={destination} onClick={later}><Compass />{en ? "Explore" : "Khám phá"}</Link></Button><Button variant="ghost" onClick={later}>{en ? "Later" : "Để sau"}</Button></div>
+    <DialogHeader><DialogTitle><MapPin className="inline text-primary" size={18} /> {en ? formatUi(uiCopy.u_035dd6430f, [place]) : formatUi(uiCopy.u_035dd6430f, [place])}</DialogTitle><DialogDescription>{en ? uiCopy.u_b3f8b26c29 : uiCopy.u_b3f8b26c29}</DialogDescription></DialogHeader>
+    <div className="flex flex-wrap gap-2">{user ? <Button onClick={() => setChecking(v => !v)} aria-expanded={checking}><Camera />{en ? "Check In" : uiCopy.u_48431e7fc6}</Button> : <Button asChild><Link to="/auth" onClick={() => setOpen(false)}><Camera />{en ? "Check In" : uiCopy.u_48431e7fc6}</Link></Button>}<Button asChild variant="outline"><Link to="/" search={destination} onClick={later}><Compass />{en ? uiCopy.u_2dcfd93c9b : uiCopy.u_2dcfd93c9b}</Link></Button><Button variant="ghost" onClick={later}>{en ? uiCopy.u_fe71eacd2b : uiCopy.u_fe71eacd2b}</Button></div>
     {checking && gps.position && <NearbyCheckIns en={en} position={gps.position} />}
-    <h3 className="mt-3 font-semibold">{en ? "Worth a look nearby" : "Đáng ghé gần đây"}</h3>
-    {refs.isFetching ? <p aria-busy="true" className="muted-note">{en ? "Loading…" : "Đang tải…"}</p> : top.length ? <ul className="arrival-list">{top.map(r => <li key={r.id}><a href={r.source_url} target="_blank" rel="noopener noreferrer">{r.name}</a> <small>{r.kind}{r.distance_km !== null ? ` · ${r.distance_km} km` : ""} · {en ? "reference, no rating" : "tham khảo, chưa đánh giá"}</small></li>)}</ul> : <p className="muted-note">{en ? "No sourced places found nearby yet." : "Chưa tìm thấy địa điểm có nguồn gần đây."}</p>}
-    <Button asChild variant="link" className="px-0"><Link to="/explore" search={{ country: a.country, ...(a.city ? { city: a.city } : {}), sort: "reliable" }} onClick={later}>{en ? "Explore Deeper · categories, ratings, distance, prices, hours" : "Khám phá sâu · danh mục, đánh giá, khoảng cách, giá, giờ"}<ExternalLink /></Link></Button>
-    <p className="muted-note text-xs">{en ? "Locality stamps are separate from place check-ins; this welcome alone never awards a stamp or check-in." : "Dấu địa phương tách biệt với check-in địa điểm; lời chào này không tự cấp dấu hay check-in."}</p>
+    <h3 className="mt-3 font-semibold">{en ? uiCopy.u_f3098549f6 : uiCopy.u_f3098549f6}</h3>
+    {refs.isFetching ? <p aria-busy="true" className="muted-note">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p> : top.length ? <ul className="arrival-list">{top.map(r => <li key={r.id}><a href={r.source_url} target="_blank" rel="noopener noreferrer">{r.name}</a> <small>{r.kind}{r.distance_km !== null ? ` · ${r.distance_km} km` : ""} · {en ? uiCopy.u_513c9dd863 : uiCopy.u_513c9dd863}</small></li>)}</ul> : <p className="muted-note">{en ? uiCopy.u_4b89dfd252 : uiCopy.u_4b89dfd252}</p>}
+    <Button asChild variant="link" className="px-0"><Link to="/explore" search={{ country: a.country, ...(a.city ? { city: a.city } : {}), sort: "reliable" }} onClick={later}>{en ? uiCopy.u_f27708da3e : uiCopy.u_f27708da3e}<ExternalLink /></Link></Button>
+    <p className="muted-note text-xs">{en ? uiCopy.u_2a15a9c53f : uiCopy.u_2a15a9c53f}</p>
   </DialogContent></Dialog></>;
 }

@@ -16,10 +16,12 @@ export function countryFlag(code: string) { return COUNTRY_CODES.includes(code) 
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
 export function countryFromProfile(value: string) {
   const upper = value.trim().toUpperCase();
+  if (!upper) return null;
   if (COUNTRY_CODES.includes(upper)) return upper;
   const iso = codes.find(row => row[1] === upper || row[2] === upper)?.[0];
   if (iso && COUNTRY_CODES.includes(iso)) return iso;
-  return COUNTRY_CODES.find(c => [...names(c, "en"), ...names(c, "vi")].some(n => normalize(n) === normalize(value))) ?? null;
+  const matches = COUNTRY_CODES.filter(c => [...names(c, "en"), ...names(c, "vi")].some(n => normalize(n) === normalize(value)));
+  return matches.length === 1 ? matches[0] ?? null : null;
 }
 export function searchCountries(search: string, language: string) {
   const q = normalize(search);

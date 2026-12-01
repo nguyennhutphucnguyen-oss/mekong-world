@@ -26,6 +26,7 @@ import {
   Server,
 } from "lucide-react";
 export const adminModules = [
+  {id: "testnet", en: "Pi Testnet", vi: "Pi Testnet", group: "system", icon: ShieldCheck, status: "live", founderOnly: true},
   { id: "user-insights", en: "User insights", vi: "Phân tích người dùng", group: "users", icon: ChartNoAxesCombined, status: "readonly", founderOnly: true },
   { id: "content-insights", en: "Content insights", vi: "Phân tích nội dung", group: "content", icon: ChartNoAxesCombined, status: "readonly", founderOnly: true },
   { id: "business-insights", en: "Business insights", vi: "Phân tích doanh nghiệp", group: "business", icon: ChartNoAxesCombined, status: "readonly", founderOnly: true },

@@ -13,8 +13,8 @@ export function resolveLanguage(value: string | null | undefined): TranslationLa
 }
 // Core navigation is authored locally; untranslated legacy screens keep their original English/Vietnamese copy.
 const navigation: Partial<Record<TranslationLanguage, string[]>> = {
- en:["Home","Explore","Create post","Community","Profile","Sign in","Language","Translate","Show original","Translation"],
- vi:["Trang chủ","Khám phá","Đăng bài","Cộng đồng","Hồ sơ","Đăng nhập","Ngôn ngữ","Dịch","Xem bản gốc","Bản dịch"],
+ en:["Home","Explore","Post","Community","Profile","Sign in","Language","Translate","Show original","Translation"],
+ vi:["Trang chủ","Khám phá","Đăng","Cộng đồng","Hồ sơ","Đăng nhập","Ngôn ngữ","Dịch","Xem bản gốc","Bản dịch"],
  "zh-Hans":["首页","探索","发帖","社区","个人资料","登录","语言","翻译","查看原文","译文"],
  ja:["ホーム","探索","投稿","コミュニティ","プロフィール","ログイン","言語","翻訳","原文を表示","翻訳文"],
  ko:["홈","탐색","게시물 작성","커뮤니티","프로필","로그인","언어","번역","원문 보기","번역문"],

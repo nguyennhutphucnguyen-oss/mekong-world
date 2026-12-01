@@ -2884,11 +2884,14 @@ export type Database = {
           avatar_path: string | null
           bio: string
           country: string
+          country_code: string | null
           cover_path: string | null
           handle: string
           id: string
           is_private: boolean
           language: string
+          onboarding_completed_at: string | null
+          onboarding_required: boolean
           username: string
         }
         ComputedFields: never
@@ -2897,11 +2900,14 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           country?: string
+          country_code?: string | null
           cover_path?: string | null
           handle?: string
           id: string
           is_private?: boolean
           language?: string
+          onboarding_completed_at?: string | null
+          onboarding_required?: boolean
           username?: string
         }
         Update: {
@@ -2909,11 +2915,14 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           country?: string
+          country_code?: string | null
           cover_path?: string | null
           handle?: string
           id?: string
           is_private?: boolean
           language?: string
+          onboarding_completed_at?: string | null
+          onboarding_required?: boolean
           username?: string
         }
         Relationships: []
@@ -3732,6 +3741,15 @@ export type Database = {
         Args: { _key: string; _source: string }
         Returns: boolean
       }
+      complete_member_onboarding: {
+        Args: {
+          _accepted: boolean
+          _country: string
+          _language: string
+          _name: string
+        }
+        Returns: Json
+      }
       configure_media_uploads: {
         Args: {
           _bytes: number
@@ -4124,6 +4142,16 @@ export type Database = {
         }[]
       }
       privacy_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
+      privacy_flow_readable: {
+        Args: {
+          _viewer?: string
+          p: Omit<
+            Database["public"]["Tables"]["posts"]["Row"],
+            Database["public"]["Tables"]["posts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       privacy_follower: {
         Args: { _owner: string; _viewer: string }
         Returns: boolean
@@ -4146,6 +4174,7 @@ export type Database = {
         Args: { _actor: string; _owner: string }
         Returns: boolean
       }
+      profile_country_iso: { Args: { _value: string }; Returns: string }
       public_beauty_flow: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4528,7 +4557,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "owner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4656,7 +4685,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "owner"],
     },
   },
 } as const

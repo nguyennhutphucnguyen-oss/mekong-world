@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,6 +24,8 @@ export function AdminTaxonomy({
   module: "categories" | "regions";
   founder: boolean;
 }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong();
   const en = language === "en";
   const fetch = useServerFn(getPlaceManagement);
@@ -62,7 +66,7 @@ export function AdminTaxonomy({
     onSuccess: () => {
       setEditing(null);
       client.invalidateQueries();
-      toast.success(en ? "Saved" : "Đã lưu");
+      toast.success(en ? uiCopy.u_58985892fb : uiCopy.u_58985892fb);
     },
     onError: (e) => setError(e.message),
   });
@@ -73,8 +77,8 @@ export function AdminTaxonomy({
       <div className="flex items-center justify-between gap-3 mb-5">
         <p className="muted-note">
           {en
-            ? "Existing place records remain linked when labels or visibility change."
-            : "Giữ liên kết địa điểm khi thay đổi nhãn hoặc trạng thái."}
+            ? uiCopy.u_b09f4af754
+            : uiCopy.u_b09f4af754}
         </p>
         <Button
           disabled={!founder}
@@ -84,17 +88,17 @@ export function AdminTaxonomy({
           }}
         >
           <Plus />
-          {en ? "Add" : "Thêm"}
+          {en ? uiCopy.u_cc88682f18 : uiCopy.u_cc88682f18}
         </Button>
       </div>
       {!founder && (
         <p className="muted-note">
           {en
-            ? "Only the verified founder can change categories and regions."
-            : "Chỉ sáng lập được thay đổi danh mục và khu vực."}
+            ? uiCopy.u_20e585dd2b
+            : uiCopy.u_20e585dd2b}
         </p>
       )}
-      {query.isPending && <p>{en ? "Loading…" : "Đang tải…"}</p>}
+      {query.isPending && <p>{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>}
       {query.isError && <p role="alert">{query.error.message}</p>}
       {rows?.map((item) => (
         <div className="admin-row" key={item.id}>
@@ -102,14 +106,14 @@ export function AdminTaxonomy({
             <p>{language === "vi" ? item.name_vi : item.name}</p>
             <small>
               {"slug" in item ? item.slug : item.kind} ·{" "}
-              {item.active ? (en ? "Active" : "Hoạt động") : en ? "Hidden" : "Ẩn"}
+              {item.active ? (en ? uiCopy.u_ad939f0450 : uiCopy.u_ad939f0450) : en ? uiCopy.u_f4ea7c3071 : uiCopy.u_f4ea7c3071}
             </small>
           </div>
           <Button
             variant="outline"
             size="icon"
-            title={en ? "Edit" : "Sửa"}
-            aria-label={`${en ? "Edit" : "Sửa"} ${item.name}`}
+            title={en ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}
+            aria-label={`${en ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c} ${item.name}`}
             disabled={!founder}
             onClick={() => {
               setEditing(item);
@@ -129,13 +133,13 @@ export function AdminTaxonomy({
         <DialogContent className="dialog-body">
           <DialogHeader>
             <DialogTitle>
-              {en ? "Manage" : "Quản lý"}{" "}
-              {module === "categories" ? (en ? "category" : "danh mục") : en ? "region" : "khu vực"}
+              {en ? uiCopy.u_320c0d21d7 : uiCopy.u_320c0d21d7}{" "}
+              {module === "categories" ? (en ? "category" : "category") : en ? "region" : "region"}
             </DialogTitle>
             <DialogDescription>
               {en
-                ? "Hide unused entries to retain existing links."
-                : "Ẩn mục không sử dụng để giữ liên kết hiện tại."}
+                ? uiCopy.u_74f6a6ddc0
+                : uiCopy.u_74f6a6ddc0}
             </DialogDescription>
           </DialogHeader>
           {editing && (
@@ -148,7 +152,7 @@ export function AdminTaxonomy({
               }}
             >
               <div className="field">
-                <label htmlFor="taxonomy-name">{en ? "English name" : "Tên tiếng Anh"}</label>
+                <label htmlFor="taxonomy-name">{en ? uiCopy.u_cc08b1cc73 : uiCopy.u_cc08b1cc73}</label>
                 <Input
                   id="taxonomy-name"
                   name="name"
@@ -158,7 +162,7 @@ export function AdminTaxonomy({
                 />
               </div>
               <div className="field">
-                <label htmlFor="taxonomy-vi">{en ? "Vietnamese name" : "Tên tiếng Việt"}</label>
+                <label htmlFor="taxonomy-vi">{en ? uiCopy.u_8e6d8b4631 : uiCopy.u_8e6d8b4631}</label>
                 <Input
                   id="taxonomy-vi"
                   name="name_vi"
@@ -171,7 +175,7 @@ export function AdminTaxonomy({
                 <>
                   <div className="field">
                     <label htmlFor="taxonomy-slug">
-                      {en ? "Permanent identifier" : "Mã cố định"}
+                      {en ? uiCopy.u_df82724769 : uiCopy.u_df82724769}
                     </label>
                     <Input
                       id="taxonomy-slug"
@@ -184,7 +188,7 @@ export function AdminTaxonomy({
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="taxonomy-order">{en ? "Display order" : "Thứ tự"}</label>
+                    <label htmlFor="taxonomy-order">{en ? uiCopy.u_e207454bf8 : uiCopy.u_e207454bf8}</label>
                     <Input
                       id="taxonomy-order"
                       type="number"
@@ -198,29 +202,29 @@ export function AdminTaxonomy({
               ) : (
                 <>
                   <div className="field">
-                    <label htmlFor="region-kind">{en ? "Region level" : "Cấp khu vực"}</label>
+                    <label htmlFor="region-kind">{en ? uiCopy.u_c883f03d41 : uiCopy.u_c883f03d41}</label>
                     <select
                       id="region-kind"
                       name="kind"
                       className="field-select"
                       defaultValue={row && "kind" in row ? row.kind : "city"}
                     >
-                      <option value="country">{en ? "Country" : "Quốc gia"}</option>
-                      <option value="region">{en ? "Region" : "Vùng"}</option>
-                      <option value="province">{en ? "Province" : "Tỉnh"}</option>
-                      <option value="city">{en ? "City" : "Thành phố"}</option>
-                      <option value="district">{en ? "District" : "Quận/huyện"}</option>
+                      <option value="country">{en ? uiCopy.u_99962bacb4 : uiCopy.u_99962bacb4}</option>
+                      <option value={"region"}>{en ? uiCopy.u_441b4dde7e : uiCopy.u_441b4dde7e}</option>
+                      <option value="province">{en ? uiCopy.u_f969fb25b7 : uiCopy.u_f969fb25b7}</option>
+                      <option value="city">{en ? uiCopy.u_bc2f1b8969 : uiCopy.u_bc2f1b8969}</option>
+                      <option value="district">{en ? uiCopy.u_1beb380cc3 : uiCopy.u_1beb380cc3}</option>
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="region-parent">{en ? "Parent region" : "Khu vực cha"}</label>
+                    <label htmlFor="region-parent">{en ? uiCopy.u_b89780aa31 : uiCopy.u_b89780aa31}</label>
                     <select
                       id="region-parent"
                       name="parent_id"
                       className="field-select"
                       defaultValue={row && "parent_id" in row ? (row.parent_id ?? "") : ""}
                     >
-                      <option value="">{en ? "None" : "Không"}</option>
+                      <option value="">{en ? uiCopy.u_3b4a527f1d : uiCopy.u_3b4a527f1d}</option>
                       {query.data?.regions
                         .filter((r) => r.id !== row?.id)
                         .map((r) => (
@@ -234,14 +238,14 @@ export function AdminTaxonomy({
               )}
               <label className="evidence-row">
                 <input type="checkbox" name="active" defaultChecked={row?.active ?? true} />
-                {en ? "Visible to visitors" : "Hiển thị công khai"}
+                {en ? uiCopy.u_2422730a66 : uiCopy.u_2422730a66}
               </label>
               {error && (
                 <p className="form-errors" role="alert">
                   {error}
                 </p>
               )}
-              <Button disabled={mutation.isPending}>{en ? "Save changes" : "Lưu thay đổi"}</Button>
+              <Button disabled={mutation.isPending}>{en ? uiCopy.u_c05f72bd8c : uiCopy.u_c05f72bd8c}</Button>
             </form>
           )}
         </DialogContent>

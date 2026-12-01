@@ -1,3 +1,4 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
@@ -9,7 +10,7 @@ const Breadcrumb = React.forwardRef<
   React.ComponentPropsWithoutRef<"nav"> & {
     separator?: React.ReactNode;
   }
->(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />);
+>(({ ...props }, ref) => { const uiCopy = useUiCopy(); return (<nav ref={ref} aria-label={uiCopy.u_6e5ce570b4} {...props} />); });
 Breadcrumb.displayName = "Breadcrumb";
 
 const BreadcrumbList = React.forwardRef<HTMLOListElement, React.ComponentPropsWithoutRef<"ol">>(
@@ -77,17 +78,15 @@ const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentP
 );
 BreadcrumbSeparator.displayName = "BreadcrumbSeparator";
 
-const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => (
-  <span
+const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => { const uiCopy = useUiCopy(); return (<span
     role="presentation"
     aria-hidden="true"
     className={cn("flex h-9 w-9 items-center justify-center", className)}
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More</span>
-  </span>
-);
+    <span className="sr-only">{uiCopy.u_b773dc5ed8}</span>
+  </span>); };
 BreadcrumbEllipsis.displayName = "BreadcrumbElipssis";
 
 export {

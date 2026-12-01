@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { TravelCare } from "@/components/mekong/travel-care";
 import { SmartRide } from "@/components/mekong/smart-ride";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -65,7 +67,7 @@ export const Route = createFileRoute("/places/$id")({
   },
   head: ({ loaderData }) =>
     pageHead(
-      loaderData?.place.name ?? "Place unavailable",
+      loaderData?.place.name ?? UI_COPY.en.u_3cda3be95b,
       loaderData?.place.description ?? "Discover a local Mekong destination.",
       loaderData
         ? (loaderData.place.cover_url ?? images[loaderData.place.image_key] ?? images["flowers"])
@@ -74,6 +76,8 @@ export const Route = createFileRoute("/places/$id")({
   component: Place,
 });
 function Place() {
+ const uiCopy = useUiCopy();
+
   const { id } = Route.useParams();
   const { data: detail } = useSuspenseQuery(detailQuery(id));
   const { t, language, user } = useMekong();
@@ -86,7 +90,7 @@ function Place() {
   if (!detail)
     return (
       <div className="page-width py-16">
-        <h1 className="section-title">{en ? "Place unavailable" : "Địa điểm không khả dụng"}</h1>
+        <h1 className="section-title">{en ? uiCopy.u_3cda3be95b : uiCopy.u_3cda3be95b}</h1>
       </div>
     );
   const { place, gallery, items } = detail;
@@ -135,7 +139,7 @@ function Place() {
             {place.locality && `${place.locality}, `}{place.city}, {place.province} · {countryName(place.country_code,language)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">{detail && !detail.place.is_demo && <Button asChild variant="outline" size="sm"><Link to="/journey" search={{place:id}}>{en?"Add to My Trip":"Thêm vào chuyến đi"}</Link></Button>}
+        <div className="flex flex-wrap gap-2">{detail && !detail.place.is_demo && <Button asChild variant="outline" size="sm"><Link to="/journey" search={{place:id}}>{en?uiCopy.u_9b336ad64e:uiCopy.u_9b336ad64e}</Link></Button>}
         <Button asChild size="sm">
           <Link to="/create" search={{ place: place.id, name }}>
             <Camera />
@@ -143,7 +147,7 @@ function Place() {
           </Link>
         </Button></div>
       </div>
-      {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? "Place photo not available" : "Chưa có ảnh địa điểm"}</div> : <img
+      {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? uiCopy.u_5956ffdb71 : uiCopy.u_5956ffdb71}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
         alt={name}
@@ -155,7 +159,7 @@ function Place() {
               variant="ghost"
               className="place-gallery-thumb"
               key={url}
-              aria-label={`${en ? "Open photo" : "Mở ảnh"} ${index + 1}`}
+              aria-label={`${en ? uiCopy.u_2ecfb09351 : uiCopy.u_2ecfb09351} ${index + 1}`}
               onClick={() => setGalleryIndex(index)}
             >
               <img src={url} alt={`${name} · ${index + 1}`} />
@@ -166,15 +170,15 @@ function Place() {
       <div className="detail-layout">
         <section>
           <div className="place-description-heading">
-            <h2>{en ? "The local story" : "Câu chuyện địa phương"}</h2>
+            <h2>{en ? uiCopy.u_109a0c4bbc : uiCopy.u_109a0c4bbc}</h2>
             {Object.keys(translations).length > 0 && (
               <select
                 className="field-select"
-                aria-label={en ? "Description language" : "Ngôn ngữ mô tả"}
+                aria-label={en ? uiCopy.u_08e3d48abb : uiCopy.u_08e3d48abb}
                 value={descriptionLanguage}
                 onChange={(e) => setDescriptionLanguage(e.target.value)}
               >
-                <option value="">{en ? "English" : "Tiếng Việt"}</option>
+                <option value="">{en ? uiCopy.u_4993440c23 : uiCopy.u_4993440c23}</option>
                 {Object.keys(translations).map((code) => (
                   <option key={code} value={code}>
                     {code.toUpperCase()}
@@ -193,15 +197,15 @@ function Place() {
                 <h2>
                   {kind === "menu"
                     ? en
-                      ? "Menu"
-                      : "Thực đơn"
+                      ? uiCopy.u_589a003f80
+                      : uiCopy.u_589a003f80
                     : kind === "product"
                       ? en
-                        ? "Products"
-                        : "Sản phẩm"
+                        ? uiCopy.u_2a8479d859
+                        : uiCopy.u_2a8479d859
                       : en
-                        ? "Services"
-                        : "Dịch vụ"}
+                        ? uiCopy.u_2c50939960
+                        : uiCopy.u_2c50939960}
                 </h2>
                 {rows.map((item) => (
                   <article key={item.id}>
@@ -222,11 +226,11 @@ function Place() {
             );
           })}
           <QuickRating placeId={place.id} ownerId={place.owner_id}/>
-          <h2>{en ? "Community feedback" : "Phản hồi cộng đồng"}</h2>
+          <h2>{en ? uiCopy.u_94f8f4c660 : uiCopy.u_94f8f4c660}</h2>
           {feedback.isPending ? (
             <p>{t.loading}</p>
           ) : feedback.isError ? (
-            <p role="alert">{en ? "Feedback could not be loaded." : "Không tải được phản hồi."}</p>
+            <p role="alert">{en ? uiCopy.u_884079d73b : uiCopy.u_884079d73b}</p>
           ) : feedback.data?.posts.length ? (
             feedback.data.posts.map((post) => <MomentCard key={post.id} moment={post} />)
           ) : (
@@ -241,7 +245,7 @@ function Place() {
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label={en ? "Previous feedback page" : "Trang trước"}
+                  aria-label={en ? uiCopy.u_d676ae2541 : uiCopy.u_d676ae2541}
                   disabled={page === 0}
                   onClick={() => setPage(page - 1)}
                 >
@@ -250,7 +254,7 @@ function Place() {
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label={en ? "Next feedback page" : "Trang sau"}
+                  aria-label={en ? "Next feedback page" : uiCopy.u_48201dec5b}
                   disabled={(page + 1) * 20 >= feedback.data.total}
                   onClick={() => setPage(page + 1)}
                 >
@@ -269,11 +273,11 @@ function Place() {
             <p>
               {place.verified
                 ? en
-                  ? "Business verification reviewed by administration."
-                  : "Doanh nghiệp được quản trị xét xác minh."
+                  ? uiCopy.u_fb7ac8a222
+                  : uiCopy.u_fb7ac8a222
                 : en
-                  ? "Community-listed information; ownership is not verified."
-                  : "Thông tin cộng đồng; chưa xác minh sở hữu."}
+                  ? uiCopy.u_284de94e94
+                  : uiCopy.u_284de94e94}
             </p>
           </div>
           <div>
@@ -281,12 +285,10 @@ function Place() {
               <MapPin size={15} />
               {t.address}
             </strong>
-            <p>{place.address || (en ? "Not supplied" : "Chưa cung cấp")}</p>
+            <p>{place.address || (en ? uiCopy.u_05547c929f : uiCopy.u_05547c929f)}</p>
             {mapLink && (
               <Button asChild variant="outline" size="sm" className="mt-3">
-                <a href={mapLink} target="_blank" rel="noopener noreferrer">
-                  Google Maps
-                  <ExternalLink />
+                <a href={mapLink} target="_blank" rel="noopener noreferrer">{uiCopy.u_40cd7fa704}<ExternalLink />
                 </a>
               </Button>
             )}
@@ -297,20 +299,20 @@ function Place() {
             )}
           </div>
           {place.opening_hours && <div>
-            <strong className="flex gap-2 items-center"><Clock size={15} />{en ? "Opening hours" : "Giờ mở cửa"}</strong>
+            <strong className="flex gap-2 items-center"><Clock size={15} />{en ? uiCopy.u_be5eb8d380 : uiCopy.u_be5eb8d380}</strong>
             <p className="whitespace-pre-wrap">{place.opening_hours}</p>
           </div>}
           {place.contact && <div>
-            <strong className="flex gap-2 items-center"><Phone size={15} />{en ? "Contact" : "Liên hệ"}</strong>
+            <strong className="flex gap-2 items-center"><Phone size={15} />{en ? uiCopy.u_603522f107 : uiCopy.u_603522f107}</strong>
             <p className="whitespace-pre-wrap">{place.contact}</p>
           </div>}
-          <div><strong>{en?"Reliable ratings":"Đánh giá đáng tin"}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?"No verified ratings yet":"Chưa có đánh giá xác minh")}</p>{place.latest_experience&&<small>{en?"Latest verified experience":"Trải nghiệm xác minh gần nhất"}: {place.latest_experience}</small>}</div>
-          <div><strong>{en?"Status & seasons":"Tình trạng & mùa"}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?"Available months":"Tháng phục vụ"}: {place.season_months.join(", ")}</p>}</div>
+          <div><strong>{en?uiCopy.u_1d48801d34:uiCopy.u_1d48801d34}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?uiCopy.u_e42226c725:uiCopy.u_e42226c725)}</p>{place.latest_experience&&<small>{en?uiCopy.u_18f36e31c9:uiCopy.u_18f36e31c9}: {place.latest_experience}</small>}</div>
+          <div><strong>{en?uiCopy.u_7a502afe33:uiCopy.u_7a502afe33}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?uiCopy.u_6a959b4a8b:uiCopy.u_6a959b4a8b}: {place.season_months.join(", ")}</p>}</div>
           <div className="place-actions">
-            {tel && <Button asChild variant="outline"><a href={tel}><Phone />{en ? "Contact" : "Liên hệ"}</a></Button>}
-            {delivery.length > 0 && (delivery.length === 1 ? <Button asChild><a href={delivery[0]!.url} target="_blank" rel="noopener noreferrer"><UtensilsCrossed />{en ? "Order Food" : "Đặt đồ ăn"}</a></Button> : <DropdownMenu><DropdownMenuTrigger asChild><Button><UtensilsCrossed />{en ? "Order Food" : "Đặt đồ ăn"}</Button></DropdownMenuTrigger><DropdownMenuContent>{delivery.map(l => <DropdownMenuItem key={l.url} asChild><a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}<ExternalLink /></a></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>)}
-            {roomUrl && <Button asChild><a href={roomUrl} target="_blank" rel="noopener noreferrer"><BedDouble />{en ? "Book Room" : "Đặt phòng"}</a></Button>}
-            {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer"><Navigation />{en?"Directions":"Chỉ đường"}</a></Button>}
+            {tel && <Button asChild variant="outline"><a href={tel}><Phone />{en ? uiCopy.u_603522f107 : uiCopy.u_603522f107}</a></Button>}
+            {delivery.length > 0 && (delivery.length === 1 ? <Button asChild><a href={delivery[0]!.url} target="_blank" rel="noopener noreferrer"><UtensilsCrossed />{en ? uiCopy.u_c320725a5a : uiCopy.u_c320725a5a}</a></Button> : <DropdownMenu><DropdownMenuTrigger asChild><Button><UtensilsCrossed />{en ? uiCopy.u_c320725a5a : uiCopy.u_c320725a5a}</Button></DropdownMenuTrigger><DropdownMenuContent>{delivery.map(l => <DropdownMenuItem key={l.url} asChild><a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}<ExternalLink /></a></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>)}
+            {roomUrl && <Button asChild><a href={roomUrl} target="_blank" rel="noopener noreferrer"><BedDouble />{en ? uiCopy.u_15e6a1907c : uiCopy.u_15e6a1907c}</a></Button>}
+            {place.latitude!==null&&place.longitude!==null&&<Button asChild variant="outline"><a onClick={recordDirections} href={`https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}`} target="_blank" rel="noopener noreferrer"><Navigation />{en?uiCopy.u_982c95c3d7:uiCopy.u_982c95c3d7}</a></Button>}
             {place.latitude!==null&&place.longitude!==null&&<SmartRide destination={{ name, address: place.address, latitude: place.latitude, longitude: place.longitude, country: place.country_code, city: place.city }}/>}
             {user&&place.latitude!==null&&place.longitude!==null&&<CheckInButton placeId={place.id} en={en}/>}
           </div>
@@ -331,7 +333,7 @@ function Place() {
           <DialogHeader>
             <DialogTitle>{name}</DialogTitle>
             <DialogDescription>
-              {en ? "Photo" : "Ảnh"} {(galleryIndex ?? 0) + 1}/{photos.length}
+              {en ? uiCopy.u_c893f92eeb : uiCopy.u_c893f92eeb} {(galleryIndex ?? 0) + 1}/{photos.length}
             </DialogDescription>
           </DialogHeader>
           {galleryIndex !== null && <img src={photos[galleryIndex]} alt={name} />}
@@ -339,7 +341,7 @@ function Place() {
             <Button
               variant="outline"
               size="icon"
-              aria-label={en ? "Previous photo" : "Ảnh trước"}
+              aria-label={en ? uiCopy.u_55321e897c : uiCopy.u_55321e897c}
               disabled={galleryIndex === null || galleryIndex === 0}
               onClick={() => setGalleryIndex((index) => (index === null ? null : index - 1))}
             >
@@ -348,7 +350,7 @@ function Place() {
             <Button
               variant="outline"
               size="icon"
-              aria-label={en ? "Next photo" : "Ảnh sau"}
+              aria-label={en ? uiCopy.u_4e6d97c5e9 : uiCopy.u_4e6d97c5e9}
               disabled={galleryIndex === null || galleryIndex >= photos.length - 1}
               onClick={() => setGalleryIndex((index) => (index === null ? null : index + 1))}
             >

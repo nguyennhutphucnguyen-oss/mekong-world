@@ -14,7 +14,7 @@ export const words = {
   en: {
     home: "Home",
     explore: "Explore",
-    create: "Create post",
+    create: "Post",
     community: "Community",
     profile: "Profile",
     signIn: "Sign in with Pi",
@@ -122,7 +122,7 @@ export const words = {
   vi: {
     home: "Trang chủ",
     explore: "Khám phá",
-    create: "Đăng bài",
+    create: "Đăng",
     community: "Cộng đồng",
     profile: "Hồ sơ",
     signIn: "Đăng nhập bằng Pi",

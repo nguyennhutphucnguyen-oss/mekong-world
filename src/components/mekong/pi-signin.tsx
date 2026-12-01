@@ -1,3 +1,6 @@
+import { onboardingWords } from "@/lib/mekong/onboarding";
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -15,7 +18,7 @@ export function PiMark() {
 // One shared first-load attempt across route prompts; logout cannot immediately sign back in.
 let automaticAttempted = false;
 let pending: Promise<string> | null = null;
-const initialState = { busy: false, message: "" };
+const initialState = { busy: false, message: "", failed: false };
 let state = initialState;
 const listeners = new Set<() => void>();
 function updateState(patch: Partial<typeof initialState>) {
@@ -23,17 +26,19 @@ function updateState(patch: Partial<typeof initialState>) {
   listeners.forEach(listener => listener());
 }
 function subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
-export function PiSignInButton({ automatic = false }: { automatic?: boolean }) {
+export function PiSignInButton({ automatic = false, label }: { automatic?: boolean; label?: string }) {
+ const uiCopy = useUiCopy();
+
   const { language, user, ready } = useMekong();
   const en = language === "en";
   const [piEnvironment,setPiEnvironment]=useState<boolean|null>(null);
   useEffect(()=>{setPiEnvironment(isPiEnvironment());},[]);
   const signIn = useServerFn(signInWithPi), incomplete = useServerFn(reportIncompletePiPayment);
-  const { busy, message } = useSyncExternalStore(subscribe, () => state, () => initialState);
+  const { busy, message, failed } = useSyncExternalStore(subscribe, () => state, () => initialState);
   const setBusy = (busy: boolean) => updateState({ busy });
   const setMessage = (message: string) => updateState({ message });
   async function run() {
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); updateState({failed:false});
     try {
       if (!pending) pending = (async () => {
         const token = await authenticateOfficialPi(payment => {
@@ -42,14 +47,15 @@ export function PiSignInButton({ automatic = false }: { automatic?: boolean }) {
         });
         const result = await signIn({ data: { access_token: token } });
         const saved = await supabase.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
-        if (saved.error) throw new Error("Your Pi session could not be saved. Please retry.");
+        if (saved.error) throw new Error(uiCopy.u_1c73e5e2bf);
         return result.username;
       })().finally(() => { pending = null; });
       const username = await pending;
-      const status = en ? `Signed in as @${username}` : `Đã đăng nhập với @${username}`;
+      const status = en ? formatUi(uiCopy.u_8217daacf5, [username]) : formatUi(uiCopy.u_8217daacf5, [username]);
       setMessage(status); toast.success(status);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : (en ? "Pi sign-in unavailable. Please retry." : "Chưa đăng nhập được bằng Pi. Hãy thử lại."));
+      updateState({failed:true});
+      setMessage(error instanceof Error && /cancel|denied|notallowed/i.test(error.message) ? onboardingWords[language].piCancelled : onboardingWords[language].piError);
     } finally { setBusy(false); }
   }
   useEffect(() => {
@@ -57,12 +63,12 @@ export function PiSignInButton({ automatic = false }: { automatic?: boolean }) {
     if (user) { automaticAttempted = true; return; }
     if (!isPiEnvironment()) return;
     automaticAttempted = true;
-    void loadPiSDK().then(() => run()).catch(() => setMessage(en ? "Pi SDK unavailable. Please retry." : "Chưa tải được Pi SDK. Hãy thử lại."));
+    void loadPiSDK().then(() => run()).catch(() => setMessage(en ? uiCopy.u_3df342604e : uiCopy.u_3df342604e));
   }, [automatic, ready, user]);
   useEffect(() => {
     if (ready && !user && !pending && /^(Signed in as|Đã đăng nhập với)/.test(state.message)) updateState({ message: "" });
   }, [ready, user?.id]);
-  if (user) return user.user_metadata?.["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? "Signed in as" : "Đã đăng nhập với"} @{String(user.user_metadata?.["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
-  if(piEnvironment===false)return <div className="grid gap-3"><p className="text-sm font-semibold">{en?"Open in Pi Browser to sign in":"Mở bằng Pi Browser để đăng nhập"}</p><Button asChild className="w-full"><a href={`pi://${new URL(siteOrigin()).host}`}><PiMark/>{en?"Open in Pi Browser":"Mở bằng Pi Browser"}</a></Button></div>;
-  return <div className="grid gap-3"><Button className="w-full" disabled={busy || !ready} onClick={() => void run()}><PiMark/>{busy ? (en ? "Signing in…" : "Đang đăng nhập…") : (en ? "Sign in with Pi Network" : "Đăng nhập bằng Pi Network")}</Button>{message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}</div>;
+  if (user) return user.user_metadata?.["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? uiCopy.u_f5d58e1e1b : uiCopy.u_f5d58e1e1b} @{String(user.user_metadata?.["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
+  if(piEnvironment===false)return <div className="grid gap-3"><p className="text-sm font-semibold">{en?uiCopy.u_812731eb61:uiCopy.u_812731eb61}</p><Button asChild className="w-full"><a href={`pi://${new URL(siteOrigin()).host}`}><PiMark/>{en?uiCopy.u_1285e0e0d6:uiCopy.u_1285e0e0d6}</a></Button></div>;
+  return <div className="grid gap-3"><Button className="w-full" disabled={busy || !ready} onClick={() => void run()}><PiMark/>{busy ? (en ? uiCopy.u_cc82258d6f : uiCopy.u_cc82258d6f) : failed ? onboardingWords[language].retry : label ?? uiCopy.u_3042acbc4f}</Button>{message && <p role={failed?"alert":"status"} className="text-sm text-muted-foreground">{message}</p>}</div>;
 }

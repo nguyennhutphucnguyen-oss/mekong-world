@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import type React from "react";
 import { explorerRanks } from "@/lib/mekong/explorer";
 import junior from "@/assets/badges/rank-junior.webp";
@@ -32,7 +34,9 @@ export function RankEmblem({ index, size = 20, en = false }: { index: number; si
   </span>;
 }
 export function FounderCrown({ profile = false, en = false }: { profile?: boolean; en?: boolean }) {
-  return <span className="founder-crown badge-shine" role="img" aria-label={en ? "Founder" : "Nhà sáng lập"}>
+ const uiCopy = useUiCopy();
+
+  return <span className="founder-crown badge-shine" role="img" aria-label={en ? uiCopy.u_d771825cf4 : uiCopy.u_d771825cf4}>
     <img src={crown} alt="" loading="lazy" decoding="async" width={profile ? 34 : 24} height={profile ? 26 : 18}/><Sparkles/>
   </span>;
 }

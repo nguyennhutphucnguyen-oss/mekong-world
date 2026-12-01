@@ -19,6 +19,10 @@
 
 ## Post cards
 - Emoji reactions live on `likes.reaction` (one row per member/post, default love); add/remove still go through `set_reward_like` so counts, rankings and rewards are unchanged; only the reaction column is member-updatable.
-- Flow feature/music consent is account-level in `member_reuse_preferences` (defaults off via `reuse-defaults.ts`); post cards never show per-post Flow/mood controls, and stored per-post consents stay as they were.
+- Flow visibility follows post audience, never historical discovery/Flow toggles; music remains separately consented. Post cards never show per-post Flow/mood controls.
 - Rank emblems are the owner-approved port in `rank-emblem.tsx` (RANK_THEMES also tone the profile via --rank-* vars). Identity badges come only from `public_identity_badges` (founder → verified-owner business → explorer rank from verified check-ins), batched via `identity-badge.tsx`; never derive from editable profile fields.
 - Home weather is one hero chip (`live-weather-chip.tsx`): ~0.1° anchors, refresh on >5 km or 30 min while visible, hidden when older than 3 h; `/weather` stays reachable by URL but unlinked.
+
+- Passport sheet renders existing Point balances/verified-visit stamps and the shared eight-rank Explorer progress without converting Points to rank check-ins. Trip collections live under /journey?view=quotes|saved|favorites; currency selection lives beside Country in profile editing.
+
+- Founder Console UI is loaded lazily only after server owner-role verification; customer and business menus never import it. Owner Testnet/music tools live inside that workspace, while account Pi security remains available to members.

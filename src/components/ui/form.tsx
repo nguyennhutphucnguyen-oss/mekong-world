@@ -1,3 +1,4 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import * as React from "react";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { Slot } from "@radix-ui/react-slot";
@@ -38,16 +39,18 @@ const FormField = <
 };
 
 const useFormField = () => {
+ const uiCopy = useUiCopy();
+
   const fieldContext = React.useContext(FormFieldContext);
   const itemContext = React.useContext(FormItemContext);
   const { getFieldState, formState } = useFormContext();
 
   if (!fieldContext) {
-    throw new Error("useFormField should be used within <FormField>");
+    throw new Error(uiCopy.u_c2a8211809);
   }
 
   if (!itemContext) {
-    throw new Error("useFormField should be used within <FormItem>");
+    throw new Error(uiCopy.u_c4cbb4089f);
   }
 
   const fieldState = getFieldState(fieldContext.name, formState);

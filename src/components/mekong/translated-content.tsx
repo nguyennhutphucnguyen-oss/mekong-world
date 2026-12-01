@@ -1,3 +1,4 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,12 +8,14 @@ import { getCachedContentTranslation, translatePublicContent } from "@/lib/mekon
 import { languageDirection, navigationWords } from "@/lib/mekong/languages";
 import { useMekong } from "./context";
 export function TranslatedContent({kind,id,original,source="auto"}:{kind:"post"|"comment"|"place"|"guide"|"alert";id:string;original:string;source?:string}) {
+ const uiCopy = useUiCopy();
+
  const {preferredLanguage,autoTranslate,user}=useMekong();const words=navigationWords(preferredLanguage);
  const [requested,setRequested]=useState(false),[showOriginal,setShowOriginal]=useState(false);
  const cache=useServerFn(getCachedContentTranslation),translate=useServerFn(translatePublicContent);
  const enabled=source!==preferredLanguage&&(requested||autoTranslate)&&!!original.trim();
  const q=useQuery({queryKey:["content-translation",kind,id,preferredLanguage,original,user?.id],enabled,staleTime:300000,retry:false,queryFn:async()=>{
-  const data={kind,id,target:preferredLanguage};const existing=await cache({data});if(existing)return existing;if(!user)throw new Error("Sign in to request a new translation. Originals remain available.");return translate({data});
+  const data={kind,id,target:preferredLanguage};const existing=await cache({data});if(existing)return existing;if(!user)throw new Error(uiCopy.u_d729583811);return translate({data});
  }});
- return <div className="translated-content"><p dir={q.data&&!showOriginal?languageDirection(preferredLanguage):"auto"} lang={q.data&&!showOriginal?preferredLanguage:undefined} className="whitespace-pre-wrap break-words">{q.data&&!showOriginal?q.data.text:original}</p>{source!==preferredLanguage&&<div className="mt-1 flex flex-wrap items-center gap-2 text-xs"><Button size="sm" variant="ghost" className="h-7 px-1 text-xs text-primary" disabled={q.isFetching} onClick={()=>{setRequested(true);setShowOriginal(q.data?!showOriginal:false);}}><Languages size={13}/>{q.isFetching?"…":q.data?(showOriginal?words.translation:words.original):words.translate}</Button>{q.data&&!showOriginal&&<span className="text-muted-foreground">AI · {new Date(q.data.createdAt).toLocaleDateString(preferredLanguage)}</span>}{q.isError&&<span role="status" className="text-muted-foreground">{q.error.message}</span>}</div>}</div>;
+ return <div className="translated-content"><p dir={q.data&&!showOriginal?languageDirection(preferredLanguage):"auto"} lang={q.data&&!showOriginal?preferredLanguage:undefined} className="whitespace-pre-wrap break-words">{q.data&&!showOriginal?q.data.text:original}</p>{source!==preferredLanguage&&<div className="mt-1 flex flex-wrap items-center gap-2 text-xs"><Button size="sm" variant="ghost" className="h-7 px-1 text-xs text-primary" disabled={q.isFetching} onClick={()=>{setRequested(true);setShowOriginal(q.data?!showOriginal:false);}}><Languages size={13}/>{q.isFetching?"…":q.data?(showOriginal?words.translation:words.original):words.translate}</Button>{q.data&&!showOriginal&&<span className="text-muted-foreground">{uiCopy.u_a81d1b6ca9}{new Date(q.data.createdAt).toLocaleDateString(uiCopy.locale)}</span>}{q.isError&&<span role="status" className="text-muted-foreground">{q.error.message}</span>}</div>}</div>;
 }

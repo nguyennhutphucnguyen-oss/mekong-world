@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -19,18 +21,20 @@ export const Route = createFileRoute("/world_/$country")({
   component: CountryForum,
 });
 function CountryForum() {
+ const uiCopy = useUiCopy();
+
   const { country } = Route.useParams(), code = country.toUpperCase(), search = Route.useSearch(), navigate = Route.useNavigate();
   const { language } = useMekong(), en = language === "en", page = search.page ?? 0;
   const { data } = useSuspenseQuery(forumQuery(code, page, search.post));
   const section = search.post ? "community" : search.section ?? COUNTRY_GUIDE_TABS[0];
-  return <div className="page-width forum-page fade-in"><Link to="/world" className="section-link"><ArrowLeft size={14}/>{en ? "All countries" : "Tất cả quốc gia"}</Link><header className="country-header">
+  return <div className="page-width forum-page fade-in"><Link to="/world" className="section-link"><ArrowLeft size={14}/>{en ? uiCopy.u_1fc5ecde87 : uiCopy.u_1fc5ecde87}</Link><header className="country-header">
       <h1 className="forum-country-title"><span><CountryFlag code={code} language={language}/></span>{countryName(code, language)}</h1>
       <CountryIntro country={code}/>
-      <Button asChild size="lg" className="country-share"><Link to="/world/compose" search={{ country: code }}><Camera/>{en ? "Share a story" : "Chia sẻ câu chuyện"}</Link></Button>
+      <Button asChild size="lg" className="country-share"><Link to="/world/compose" search={{ country: code }}><Camera/>{en ? uiCopy.u_b0efa11dd4 : uiCopy.u_b0efa11dd4}</Link></Button>
     </header>
     <CountryGuidePanel country={code} section={section} onSection={next => navigate({ search: { section: next } })}/>
-    {section === "community" && <>{search.post && <Button asChild variant="link" className="mb-5"><Link to="/world/$country" params={{ country: code }} search={{}}>{en ? "All stories" : "Tất cả câu chuyện"}</Link></Button>}
-    {data.posts.length ? <section className="gallery-masonry forum-stories" aria-label={en ? "Country stories" : "Câu chuyện quốc gia"}>{data.posts.map(p => <MomentCard key={p.id} moment={p} avatars={data.avatars}/>)}</section> : <section className="gallery-empty"><Globe2 size={40}/><h2>{en ? "A world of stories starts with you." : "Thế giới câu chuyện bắt đầu từ bạn."}</h2><p>{search.post ? (en ? "This story is not available publicly." : "Câu chuyện này chưa công khai.") : (en ? "No published stories yet." : "Chưa có câu chuyện được đăng.")}</p></section>}
-    {!search.post && data.total > 24 && <nav className="flex justify-center items-center gap-4 my-8" aria-label={en ? "Forum pages" : "Trang diễn đàn"}><Button variant="outline" size="icon" aria-label={en ? "Previous page" : "Trang trước"} disabled={page === 0} onClick={() => navigate({ search: { section: "community", page: page - 1 } })}><ArrowLeft/></Button><span>{page + 1} / {Math.ceil(data.total / 24)}</span><Button variant="outline" size="icon" aria-label={en ? "Next page" : "Trang sau"} disabled={(page + 1) * 24 >= data.total} onClick={() => navigate({ search: { section: "community", page: page + 1 } })}><ArrowRight/></Button></nav>}</>}
+    {section === "community" && <>{search.post && <Button asChild variant="link" className="mb-5"><Link to="/world/$country" params={{ country: code }} search={{}}>{en ? uiCopy.u_bfeb61d874 : uiCopy.u_bfeb61d874}</Link></Button>}
+    {data.posts.length ? <section className="gallery-masonry forum-stories" aria-label={en ? uiCopy.u_c2d9202a68 : uiCopy.u_c2d9202a68}>{data.posts.map(p => <MomentCard key={p.id} moment={p} avatars={data.avatars}/>)}</section> : <section className="gallery-empty"><Globe2 size={40}/><h2>{en ? uiCopy.u_2858ca9c72 : uiCopy.u_2858ca9c72}</h2><p>{search.post ? (en ? uiCopy.u_ece8f8bbf2 : uiCopy.u_ece8f8bbf2) : (en ? uiCopy.u_902da7d406 : uiCopy.u_902da7d406)}</p></section>}
+    {!search.post && data.total > 24 && <nav className="flex justify-center items-center gap-4 my-8" aria-label={en ? uiCopy.u_a75fc51f08 : uiCopy.u_a75fc51f08}><Button variant="outline" size="icon" aria-label={en ? uiCopy.u_d676ae2541 : uiCopy.u_d676ae2541} disabled={page === 0} onClick={() => navigate({ search: { section: "community", page: page - 1 } })}><ArrowLeft/></Button><span>{page + 1} / {Math.ceil(data.total / 24)}</span><Button variant="outline" size="icon" aria-label={en ? "Next page" : uiCopy.u_48201dec5b} disabled={(page + 1) * 24 >= data.total} onClick={() => navigate({ search: { section: "community", page: page + 1 } })}><ArrowRight/></Button></nav>}</>}
   </div>;
 }

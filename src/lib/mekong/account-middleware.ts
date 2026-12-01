@@ -1,4 +1,5 @@
 import { createMiddleware } from "@tanstack/react-start";
+import { ownerAccessAllowed } from "./owner-access";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const requireActiveAccount = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
@@ -13,9 +14,9 @@ export const requireAdministrator = createMiddleware({ type: "function" })
   .server(async ({ context, next }) => {
     const role = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
-      _role: "admin",
+      _role: "owner",
     });
-    if (role.error || role.data !== true) throw new Error("Administrator permission required");
+    if (!ownerAccessAllowed(role)) throw new Error("Owner permission required");
     return next();
   });
 export const requireFounder = createMiddleware({ type: "function" })

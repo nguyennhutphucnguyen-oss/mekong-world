@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
+import { ownsProfilePath } from "./validation";
+import { notificationPostAllowed } from "./notification-target";
 import { NOTIFICATION_TYPES } from "./notifications";
 
 const PAGE = 20;
@@ -16,20 +18,31 @@ export const listNotifications = createServerFn({ method: "POST" }).middleware([
     const actorIds = [...new Set(r.data.flatMap(n => n.actor_ids.slice(0, 3)))];
     const postIds = [...new Set(r.data.map(n => n.post_id).filter((x): x is string => !!x))];
     const [people, posts] = await Promise.all([
-      actorIds.length ? context.supabase.from("profiles").select("id,username,handle,avatar_path").in("id", actorIds) : Promise.resolve({ data: [] as { id: string; username: string; handle: string; avatar_path: string | null }[] }),
-      postIds.length ? context.supabase.from("posts").select("id,user_id,status,media_path,media_type,forum_country,is_gallery,is_flow").in("id", postIds) : Promise.resolve({ data: [] as { id: string; user_id: string; status: string; media_path: string | null; media_type: string | null; forum_country: string | null; is_gallery: boolean; is_flow: boolean }[] }),
+      actorIds.length ? context.supabase.from("profiles").select("id,username,handle,avatar_path").in("id", actorIds) : Promise.resolve({ error: null, data: [] as { id: string; username: string; handle: string; avatar_path: string | null }[] }),
+      postIds.length ? context.supabase.from("posts").select("id,user_id,status,media_path,media_type,forum_country,is_gallery,is_flow,is_draft,media_visibility,audience").in("id", postIds) : Promise.resolve({ error: null, data: [] as { id: string; user_id: string; status: string; media_path: string | null; media_type: string | null; forum_country: string | null; is_gallery: boolean; is_flow: boolean; is_draft:boolean; media_visibility:string; audience:string }[] }),
     ]);
-    const { signProfileMedia, signAuthorizedMedia } = await import("./media.server");
-    const prof = people.data ?? [];
-    const avatars = await signProfileMedia(prof.map(p => ({ ownerId: p.id, path: p.avatar_path }))).catch(() => ({} as Record<string, string>));
-    const thumbs: Record<string, string | null> = {};
-    for (const p of posts.data ?? []) {
-      const visible = p.status === "published" || p.user_id === context.userId;
-      thumbs[p.id] = visible && p.media_path && p.media_type !== "video" ? await signAuthorizedMedia(p.media_path).catch(() => null) : null;
-    }
-    const actors = Object.fromEntries(prof.map(p => [p.id, { username: p.username, handle: p.handle, avatarUrl: p.avatar_path ? avatars[p.avatar_path] ?? null : null }]));
+    // Recipient-scoped notification rows authorize this narrow privacy check and profile signing.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ids=[...new Set([...actorIds,...(posts.data??[]).map(p=>p.user_id)])];
+    const [blocks, controls, following]=ids.length?await Promise.all([
+      supabaseAdmin.from("member_blocks").select("user_id,blocked_id").or(`and(user_id.eq.${context.userId},blocked_id.in.(${ids.join(",")})),and(blocked_id.eq.${context.userId},user_id.in.(${ids.join(",")}))`).limit(200),
+      supabaseAdmin.from("account_controls").select("user_id").eq("suspended",true).in("user_id",ids).limit(100),
+      context.supabase.from("follows").select("following_id").eq("follower_id",context.userId).in("following_id",ids).limit(100),
+    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+    if(blocks.error||controls.error||following.error||people.error||posts.error)throw new Error("Notifications unavailable");
+    const blocked=new Set((blocks.data??[]).map(b=>b.user_id===context.userId?b.blocked_id:b.user_id));
+    const suspended=new Set((controls.data??[]).map(c=>c.user_id));
+    const follows=new Set((following.data??[]).map(f=>f.following_id));
+    const prof=(people.data??[]).filter(p=>!blocked.has(p.id)&&!suspended.has(p.id));
+    const paths=prof.filter(p=>p.avatar_path&&ownsProfilePath(p.avatar_path,p.id)).flatMap(p=>p.avatar_path?[p.avatar_path]:[]);
+    const signed=paths.length?await supabaseAdmin.storage.from("profile-media").createSignedUrls(paths,300):{data:[],error:null};
+    const avatars=Object.fromEntries((signed.data??[]).flatMap(s=>s.path&&s.signedUrl?[[s.path,s.signedUrl]]:[]));
+    const { signAuthorizedMedia } = await import("./media.server");
+    const thumbs:Record<string,string|null>={};
+    for(const p of posts.data??[]){const allowed=!suspended.has(p.user_id)&&notificationPostAllowed(p,context.userId,follows.has(p.user_id),blocked.has(p.user_id));thumbs[p.id]=allowed&&p.media_path&&p.media_type!=="video"?await signAuthorizedMedia(p.media_path).catch(()=>null):null;}
+    const actors=Object.fromEntries(prof.map(p=>[p.id,{username:p.username,handle:p.handle,avatarUrl:p.avatar_path?avatars[p.avatar_path]??null:null,following:follows.has(p.id)}]));
     const postMeta = Object.fromEntries((posts.data ?? []).map(p => [p.id, { forum_country: p.forum_country, is_gallery: p.is_gallery, is_flow: p.is_flow }]));
-    return { rows: r.data.map(n => ({ ...n, actor_ids: n.actor_ids.slice(0, 3), thumb: n.post_id ? thumbs[n.post_id] ?? null : null, post: n.post_id ? postMeta[n.post_id] ?? null : null })), actors, more: r.data.length === PAGE };
+    return { rows: r.data.map(n => ({ ...n, actor_ids: n.actor_ids.filter(id=>!!actors[id]).slice(0, 3), thumb: n.post_id ? thumbs[n.post_id] ?? null : null, post: n.post_id ? postMeta[n.post_id] ?? null : null })), actors, more: r.data.length === PAGE };
   });
 
 export const countUnreadNotifications = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {

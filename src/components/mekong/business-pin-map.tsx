@@ -1,8 +1,11 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Point } from "@/lib/mekong/place-links";
 export default function BusinessPinMap({ point, onChange }: { point: Point | null; onChange: (point: Point) => void }) {
+ const uiCopy = useUiCopy();
+
   const container = useRef<HTMLDivElement>(null), map = useRef<LeafletMap | null>(null), marker = useRef<Marker | null>(null), callback = useRef(onChange);
   callback.current = onChange;
   useEffect(() => {
@@ -39,5 +42,5 @@ export default function BusinessPinMap({ point, onChange }: { point: Point | nul
       map.current.setView([point.latitude,point.longitude],17);
     });return()=>{active=false;};
   }, [point]);
-  return <div className="business-entrance-map"><div ref={container} aria-label="Business entrance map" /></div>;
+  return <div className="business-entrance-map"><div ref={container} aria-label={uiCopy.u_d7d8180ec2} /></div>;
 }

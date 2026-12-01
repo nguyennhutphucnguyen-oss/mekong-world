@@ -1,3 +1,4 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
@@ -23,10 +24,12 @@ type ChartContextProps = {
 const ChartContext = React.createContext<ChartContextProps | null>(null);
 
 function useChart() {
+ const uiCopy = useUiCopy();
+
   const context = React.useContext(ChartContext);
 
   if (!context) {
-    throw new Error("useChart must be used within a <ChartContainer />");
+    throw new Error(uiCopy.u_f5a3da2c32);
   }
 
   return context;
@@ -121,6 +124,8 @@ const ChartTooltipContent = React.forwardRef<
     },
     ref,
   ) => {
+ const uiCopy = useUiCopy();
+
     const { config } = useChart();
 
     const tooltipLabel = React.useMemo(() => {
@@ -222,7 +227,7 @@ const ChartTooltipContent = React.forwardRef<
                         </div>
                         {item.value && (
                           <span className="font-mono font-medium tabular-nums text-foreground">
-                            {item.value.toLocaleString()}
+                            {item.value.toLocaleString(uiCopy.locale)}
                           </span>
                         )}
                       </div>

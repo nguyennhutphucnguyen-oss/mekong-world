@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,6 +13,8 @@ import { useMekong } from "./context";
 import { Money } from "./money";
 type Item = Awaited<ReturnType<typeof getPlaceItems>>[number];
 export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
+ const uiCopy = useUiCopy();
+
   const { user, language } = useMekong();
   const en = language === "en";
   const [editing, setEditing] = useState<Item | "new" | null>(null);
@@ -65,7 +69,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
   return (
     <section className="founder-section">
       <div className="founder-section-title">
-        <h2>{en ? "Menu, products & services" : "Thực đơn, sản phẩm & dịch vụ"}</h2>
+        <h2>{en ? uiCopy.u_9ec3b72536 : uiCopy.u_9ec3b72536}</h2>
         <Button
           type="button"
           size="sm"
@@ -75,10 +79,10 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           }}
         >
           <Plus />
-          {en ? "Add item" : "Thêm mục"}
+          {en ? uiCopy.u_82527a4b72 : uiCopy.u_82527a4b72}
         </Button>
       </div>
-      {query.isPending && <p>{en ? "Loading…" : "Đang tải…"}</p>}
+      {query.isPending && <p>{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>}
       {query.isError && <p role="alert">{query.error.message}</p>}
       {query.data?.map((i) => (
         <div className="admin-row" key={i.id}>
@@ -86,7 +90,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
             <p>{i.name}</p>
             <small>
               {i.kind} · {originalPrice(i.price_amount, i.currency_code, language)} ·{" "}
-              {i.active ? (en ? "Visible" : "Hiện") : en ? "Hidden" : "Ẩn"}
+              {i.active ? (en ? uiCopy.u_36fd92c123 : uiCopy.u_36fd92c123) : en ? uiCopy.u_f4ea7c3071 : uiCopy.u_f4ea7c3071}
             </small>
             {i.price_amount!==null&&<Money amount={i.price_amount} currency={i.currency_code}/>}
           </div>
@@ -117,17 +121,17 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
       ))}
       {deleting && (
         <div className="place-confirm">
-          <p>{en ? "Delete this catalog item?" : "Xóa mục này?"}</p>
+          <p>{en ? uiCopy.u_fcfc4de6d9 : uiCopy.u_fcfc4de6d9}</p>
           <Button
             type="button"
             variant="destructive"
             disabled={deletion.isPending}
             onClick={() => deletion.mutate(deleting)}
           >
-            {en ? "Confirm deletion" : "Xác nhận xóa"}
+            {en ? uiCopy.u_386f8ff3a8 : uiCopy.u_386f8ff3a8}
           </Button>
           <Button type="button" variant="outline" onClick={() => setDeleting(null)}>
-            {en ? "Cancel" : "Hủy"}
+            {en ? uiCopy.u_34ca764caf : uiCopy.u_34ca764caf}
           </Button>
         </div>
       )}
@@ -142,20 +146,20 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
         >
           <div className="field-row">
             <div className="field">
-              <label htmlFor="item-kind">{en ? "Item type" : "Loại mục"}</label>
+              <label htmlFor="item-kind">{en ? uiCopy.u_32891c3ec3 : uiCopy.u_32891c3ec3}</label>
               <select
                 id="item-kind"
                 name="kind"
                 className="field-select"
                 defaultValue={item?.kind ?? "menu"}
               >
-                <option value="menu">{en ? "Menu" : "Thực đơn"}</option>
-                <option value="product">{en ? "Product" : "Sản phẩm"}</option>
-                <option value="service">{en ? "Service" : "Dịch vụ"}</option>
+                <option value="menu">{en ? uiCopy.u_589a003f80 : uiCopy.u_589a003f80}</option>
+                <option value="product">{en ? uiCopy.u_2a8479d859 : uiCopy.u_2a8479d859}</option>
+                <option value="service">{en ? uiCopy.u_2c50939960 : uiCopy.u_2c50939960}</option>
               </select>
             </div>
             <div className="field">
-              <label htmlFor="item-order">{en ? "Order" : "Thứ tự"}</label>
+              <label htmlFor="item-order">{en ? uiCopy.u_e207454bf8 : uiCopy.u_e207454bf8}</label>
               <Input
                 id="item-order"
                 name="sort_order"
@@ -168,7 +172,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           </div>
           <div className="field-row">
             <div className="field">
-              <label htmlFor="item-name">{en ? "English item name" : "Tên tiếng Anh"}</label>
+              <label htmlFor="item-name">{en ? uiCopy.u_cc08b1cc73 : uiCopy.u_cc08b1cc73}</label>
               <Input
                 id="item-name"
                 name="name"
@@ -178,7 +182,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
               />
             </div>
             <div className="field">
-              <label htmlFor="item-vi">{en ? "Vietnamese item name" : "Tên tiếng Việt"}</label>
+              <label htmlFor="item-vi">{en ? uiCopy.u_8e6d8b4631 : uiCopy.u_8e6d8b4631}</label>
               <Input
                 id="item-vi"
                 name="name_vi"
@@ -190,7 +194,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           <div className="field-row">
             <div className="field">
               <label htmlFor="item-description">
-                {en ? "English item description" : "Mô tả tiếng Anh"}
+                {en ? uiCopy.u_9a4bf63009 : uiCopy.u_9a4bf63009}
               </label>
               <Textarea
                 id="item-description"
@@ -201,7 +205,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
             </div>
             <div className="field">
               <label htmlFor="item-description-vi">
-                {en ? "Vietnamese item description" : "Mô tả tiếng Việt"}
+                {en ? uiCopy.u_83e9d352b7 : uiCopy.u_83e9d352b7}
               </label>
               <Textarea
                 id="item-description-vi"
@@ -213,7 +217,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           </div>
           <div className="field-row">
             <div className="field">
-              <label htmlFor="item-price">{en ? "Original price" : "Giá gốc"}</label>
+              <label htmlFor="item-price">{en ? uiCopy.u_70f6ecdea1 : uiCopy.u_70f6ecdea1}</label>
               <Input
                 id="item-price"
                 name="price_amount"
@@ -226,7 +230,7 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
             </div>
             <div className="field">
               <label htmlFor="item-currency">
-                {en ? "Original fiat currency" : "Mã tiền tệ gốc"}
+                {en ? uiCopy.u_b455a0f221 : uiCopy.u_b455a0f221}
               </label>
               <select
                 id="item-currency"
@@ -242,12 +246,12 @@ export function AdminPlaceCatalog({ placeId }: { placeId: string }) {
           </div>
           <label className="evidence-row">
             <input type="checkbox" name="active" defaultChecked={item?.active ?? true} />
-            {en ? "Visible" : "Hiển thị"}
+            {en ? uiCopy.u_2a48ea973e : uiCopy.u_2a48ea973e}
           </label>
           <div className="flex gap-2">
-            <Button disabled={mutation.isPending}>{en ? "Save item" : "Lưu mục"}</Button>
+            <Button disabled={mutation.isPending}>{en ? uiCopy.u_f41430e48d : uiCopy.u_f41430e48d}</Button>
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-              {en ? "Cancel" : "Hủy"}
+              {en ? uiCopy.u_34ca764caf : uiCopy.u_34ca764caf}
             </Button>
           </div>
         </form>

@@ -1,9 +1,13 @@
 import {describe,it,expect} from "vitest";
-import {audienceAllows,capabilityAllows,DEFAULT_CONTENT_PRIVACY,personalRewardAllowed} from "@/lib/mekong/content-privacy";
+import {audienceAllows,capabilityAllows,DEFAULT_CONTENT_PRIVACY,personalRewardAllowed,feedAudienceAllows,privacySchema} from "@/lib/mekong/content-privacy";
 import {profileSchema} from "@/lib/mekong/validation";
 import {visibleToVisitor} from "@/lib/mekong/public-profile";
 describe("owner content privacy",()=>{
- it("defaults new posts to public and discoverable",()=>expect(DEFAULT_CONTENT_PRIVACY).toMatchObject({audience:"public",discoverable:true}));
+ it("defaults new posts to public",()=>expect(DEFAULT_CONTENT_PRIVACY.audience).toBe("public"));
+ it("rejects retired discovery setting",()=>expect(privacySchema.safeParse({...DEFAULT_CONTENT_PRIVACY,discoverable:false}).success).toBe(false));
+ it("public posts appear in both feeds",()=>{expect(feedAudienceAllows("public","flow",false)).toBe(true);expect(feedAudienceAllows("public","explore",false)).toBe(true);});
+ it("followers posts appear only in follower Flow",()=>{expect(feedAudienceAllows("followers","flow",true)).toBe(true);expect(feedAudienceAllows("followers","flow",false)).toBe(false);expect(feedAudienceAllows("followers","explore",true)).toBe(false);});
+ it("private posts never appear in either feed",()=>{expect(feedAudienceAllows("only_me","flow",true)).toBe(false);expect(feedAudienceAllows("only_me","explore",true)).toBe(false);});
  it("followers-only audience denies nonfollowers",()=>{expect(audienceAllows("followers",false,false)).toBe(false);expect(audienceAllows("followers",false,true)).toBe(true);});
  it("only-me denies even followers",()=>{expect(audienceAllows("only_me",false,true)).toBe(false);expect(audienceAllows("only_me",true,false)).toBe(true);});
  it("blocks override public audience",()=>expect(audienceAllows("public",false,true,true)).toBe(false));

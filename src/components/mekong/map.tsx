@@ -1,9 +1,12 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { countryName } from "@/lib/mekong/countries";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Place } from "@/lib/mekong/queries";
 export default function MekongMap({ places, origin=null }: { places: Place[]; origin?:{latitude:number;longitude:number}|null }) {
+ const uiCopy = useUiCopy();
+
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -36,5 +39,5 @@ export default function MekongMap({ places, origin=null }: { places: Place[]; or
       map.remove();
     };
   }, [places,origin]);
-  return <div className="map-frame"><div ref={ref} className="h-full w-full" aria-label="Global place map" /></div>;
+  return <div className="map-frame"><div ref={ref} className="h-full w-full" aria-label={uiCopy.u_ba84fb6d37} /></div>;
 }

@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Flower2, House, Play, Plus, Languages, UserRound, ArrowLeft } from "lucide-react";
 import { PiSignInButton } from "./pi-signin";
@@ -15,10 +17,12 @@ const nav = [
 ] as const;
 const TAB_ROOTS: readonly string[] = HOME_TABS;
 export function Header() {
+ const uiCopy = useUiCopy();
+
   const { t, preferredLanguage, language } = useMekong(), en = language === "en";
   const path = useRouterState({ select: (s) => s.location.pathname });
   const router = useRouter();
-  const label = (key: typeof nav[number]["key"]) => key === "flow" ? "Flow" : key === "translate" ? navigationWords(preferredLanguage).translate : key === "create" ? (en ? "Post" : "Đăng") : key === "home" ? (en ? "Home" : "Trang chủ") : t[key];
+  const label = (key: typeof nav[number]["key"]) => key === "flow" ? uiCopy.u_86eff8eb78 : key === "translate" ? navigationWords(language).translate : key === "create" ? (en ? uiCopy.u_dc217fd06c : uiCopy.u_dc217fd06c) : key === "home" ? (en ? uiCopy.u_738a4cd148 : uiCopy.u_738a4cd148) : t[key];
   const active = (to: typeof HOME_TABS[number]) => path === to || (to !== "/" && path.startsWith(`${to}/`));
   const sub = path !== "/" && !TAB_ROOTS.includes(path);
   const back = () => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: "/" }); };
@@ -28,13 +32,13 @@ export function Header() {
       <header className="site-header">
         <div className="header-inner">
           <div className="header-start">
-            {sub && <Button variant="ghost" size="icon" className="header-icon" aria-label={en ? "Back" : "Quay lại"} onClick={back}><ArrowLeft /></Button>}
+            {sub && <Button variant="ghost" size="icon" className="header-icon" aria-label={en ? uiCopy.u_8a09e03d20 : uiCopy.u_8a09e03d20} onClick={back}><ArrowLeft /></Button>}
             <Link to="/" className="brand">
               {!sub && <span className="brand-mark"><Flower2 /></span>}
-              <span>MEKONG <strong>WORLD</strong><small>From Mekong to the World</small></span>
+              <span>{uiCopy.u_72a61c3465}<strong>{uiCopy.u_1a5db92679}</strong><small>{uiCopy.u_1b34623f1c}</small></span>
             </Link>
           </div>
-          <nav className="desktop-nav" aria-label="Main navigation">
+          <nav className="desktop-nav" aria-label={uiCopy.u_f03700cd5e}>
             {nav.map(({ to, key, icon: Icon }) => (
               <Button asChild variant="ghost" key={to} className={`${active(to) ? "nav-active" : ""} ${key === "create" ? "nav-create" : ""}`}>
                 <Link to={to} aria-current={active(to) ? "page" : undefined}><Icon />{label(key)}</Link>
@@ -44,7 +48,7 @@ export function Header() {
           <div className="header-tools"><NotificationBell /></div>
         </div>
       </header>
-      <nav className="mobile-nav" aria-label="Mobile navigation">
+      <nav className="mobile-nav" aria-label={uiCopy.u_464ee7c2cd}>
         {nav.map(({ to, key, icon: Icon }) => (
           <Button asChild variant="ghost" key={to} className={`${active(to) ? "nav-active" : ""} ${key === "create" ? "nav-create" : ""}`}>
             <Link to={to} aria-current={active(to) ? "page" : undefined} aria-label={label(key)}>
@@ -59,7 +63,9 @@ export function Header() {
 }
 /** One line on desktop only; policy and settings links live in Profile. */
 export function Footer() {
+ const uiCopy = useUiCopy();
+
   const path = useRouterState({ select: s => s.location.pathname });
   if (path === "/flow" || path.startsWith("/flow/") || path === "/create") return null;
-  return <footer className="site-footer"><small>© 2026 MEKONG WORLD · From Mekong to the World · Testnet MVP</small></footer>;
+  return <footer className="site-footer"><small>{uiCopy.u_8e3de6d245}</small></footer>;
 }

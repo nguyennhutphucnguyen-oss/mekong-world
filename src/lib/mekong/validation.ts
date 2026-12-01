@@ -61,7 +61,7 @@ export function ownsProfilePath(path: string, userId: string) {
 }
 export const PASSPORT_RANKS = [
   { id: "explorer", min: 0, en: "Explorer", vi: "Nhà khám phá" },
-  { id: "navigator", min: 50, en: "River Navigator", vi: "Người lái đò" },
+  { id: "navigator", min: 50, en: "River Navigator", vi: "Nhà Thám Hiểm Chuyên Nghiệp" },
   { id: "ambassador", min: 150, en: "Mekong Ambassador", vi: "Đại sứ Mekong" },
   { id: "legend", min: 300, en: "Delta Legend", vi: "Huyền thoại châu thổ" },
 ] as const;

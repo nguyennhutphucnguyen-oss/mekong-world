@@ -13,7 +13,7 @@
 - Protect numeric/contact literals mechanically and fail closed on missing/duplicated tokens; AI text remains labeled and originals/source links remain available for safety-critical details.
 
 ## Flow boundaries
-- Keep Flow as original posts and permissioned Beauty references; author music stays owner-selected, shared actions keep original reward keys, and deletion cascades permissions/attempts.
+- Flow retains original post/reward IDs and owner-selected music; audience alone controls feed visibility (public for everyone, followers for followers only, private never). Explore is public-only; ignore deprecated discovery flags and preserve blocking/media safety.
 - Authorize Flow candidate IDs with current private media evidence before public post reads; exclude suspended/fraud-ineligible sources and never treat capture dates as live conditions.
 - Bound video checks to server-parsed H.264 MP4/AAC metadata and actual Gateway video input; all required modality evidence and revision/suspension checks must pass before publication.
 - Keep music private and founder-reviewed with explicit license evidence and bounded author-selected playback; use no fabricated tracks when the library is empty.
@@ -65,3 +65,7 @@
 - Notifications are created only by DB triggers/RPCs; `push_notification` skips self, suspended and muted types and groups by group_key within 24h; `/business` only links existing owner screens.
 - Merchant centre (`/business`) reuses existing editors/insights; checklist/to-do/period rules live in `business-hub.ts`, publication stays gated by finalize_connect_place so pending owners edit privately.
 - Founder Console analytics: app_events written only by triggers/`account_active_touch` (no coordinates/content); reads go through founder_guard() SECURITY DEFINER RPCs, so first-party metrics never leave the founder.
+
+- Owner authorization uses the immutable sole owner row in user_roles and has_role(..., owner); legacy admin checks alias to owner, never old delegated admin rows. Profile country_code is nullable and normalized from retained legacy country text; unknown values require member selection, never list-order fallback.
+
+- UI copy lives in ui-copy.ts and words; useUiCopy selects only vi/en. Translation-language preferences remain separate, and no interface lookup translates member content. Interface values use vi-VN/en-US; the shell is always LTR.

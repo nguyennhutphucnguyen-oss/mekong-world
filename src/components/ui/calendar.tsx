@@ -1,3 +1,4 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 "use client";
 
 import * as React from "react";
@@ -19,6 +20,8 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
+ const uiCopy = useUiCopy();
+
   const defaultClassNames = getDefaultClassNames();
 
   return (
@@ -32,7 +35,7 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString("default", { month: "short" }),
+        formatMonthDropdown: (date) => date.toLocaleString(uiCopy.locale, { month: "short" }),
         ...formatters,
       }}
       classNames={{
@@ -142,6 +145,8 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
+ const uiCopy = useUiCopy();
+
   const defaultClassNames = getDefaultClassNames();
 
   const ref = React.useRef<HTMLButtonElement>(null);
@@ -154,7 +159,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString()}
+      data-day={day.date.toLocaleDateString(uiCopy.locale)}
       data-selected-single={
         modifiers["selected"] &&
         !modifiers["range_start"] &&

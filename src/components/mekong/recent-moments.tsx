@@ -1,3 +1,5 @@
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
+import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
@@ -14,6 +16,8 @@ const recentQuery = queryOptions({ queryKey: ["gallery", 0, ""], queryFn: () => 
 
 /** Latest approved public Beauty photos (the gallery query already excludes private, unchecked and duplicate media). */
 export function RecentMoments({ country }: { country?: string | null }) {
+ const uiCopy = useUiCopy();
+
   const { language } = useMekong(), en = language === "en";
   const { data } = useQuery(recentQuery);
   const track = useRef<HTMLDivElement | null>(null);
@@ -53,13 +57,13 @@ export function RecentMoments({ country }: { country?: string | null }) {
   const release = () => { if (resume.current) clearTimeout(resume.current); resume.current = setTimeout(() => setHeld(false), 3000); };
   useEffect(() => () => { if (resume.current) clearTimeout(resume.current); }, []);
   if (!posts.length) return null;
-  return <section className="recent-moments" aria-label={en ? "Recent moments" : "Khoảnh khắc mới"}>
-    <div className="home-section-heading"><div><p className="section-eyebrow">{en ? "FROM THE COMMUNITY" : "TỪ CỘNG ĐỒNG"}</p><h2>{en ? "Recent moments" : "Khoảnh khắc mới"}</h2></div>
-      <Button variant="ghost" size="icon" onClick={() => setPlaying(p => !p)} aria-label={playing ? (en ? "Pause moments" : "Tạm dừng") : (en ? "Play moments" : "Phát tiếp")}>{playing ? <Pause/> : <Play/>}</Button></div>
+  return <section className="recent-moments" aria-label={en ? uiCopy.u_1729bfb6a8 : uiCopy.u_1729bfb6a8}>
+    <div className="home-section-heading"><div><p className="section-eyebrow">{en ? uiCopy.u_0d9b7c0e50 : uiCopy.u_0d9b7c0e50}</p><h2>{en ? uiCopy.u_1729bfb6a8 : uiCopy.u_1729bfb6a8}</h2></div>
+      <Button variant="ghost" size="icon" onClick={() => setPlaying(p => !p)} aria-label={playing ? (en ? uiCopy.u_b8d3bf3110 : uiCopy.u_b8d3bf3110) : (en ? uiCopy.u_32ef7e5bb4 : uiCopy.u_32ef7e5bb4)}>{playing ? <Pause/> : <Play/>}</Button></div>
     <div ref={track} className="recent-moments-track" onPointerDown={hold} onPointerUp={release} onPointerCancel={release} onMouseEnter={hold} onMouseLeave={release} onTouchStart={hold} onTouchEnd={release} onFocus={hold} onBlur={release}>
       {(loop ? [...posts, ...posts] : posts).map((p, i) => { const copy = i >= posts.length; const prov = readProvenance(p.photo_provenance), c = p.gallery_country ?? p.forum_country, label = shortPlaceName(prov?.locality, prov?.province);
-        return <Link key={`${p.id}-${copy ? 1 : 0}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="recent-moment" to="/gallery" search={{ photo: p.id }} aria-label={p.body || label || (en ? "Community photo" : "Ảnh cộng đồng")}>
-          <MomentMedia postId={p.id} path={p.media_path} type="image" alt={p.body || label || "Community photo"}/>
+        return <Link key={`${p.id}-${copy ? 1 : 0}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="recent-moment" to="/gallery" search={{ photo: p.id }} aria-label={p.body || label || (en ? uiCopy.u_c52b833437 : uiCopy.u_c52b833437)}>
+          <MomentMedia postId={p.id} path={p.media_path} type="image" alt={p.body || label || uiCopy.u_c52b833437}/>
           {(c || label) && <span className="recent-moment-place">{c && <CountryFlag code={c} language={language}/>}{label && <span>{label}</span>}</span>}
         </Link>; })}
     </div>

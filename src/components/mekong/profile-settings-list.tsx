@@ -1,12 +1,14 @@
+import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift } from "lucide-react";
-import { FIAT_CODES } from "@/lib/mekong/place-validation";
-import { LANGUAGES, languageSchema } from "@/lib/mekong/languages";
+import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift, CircleHelp, Info } from "lucide-react";
+import { INTERFACE_LANGUAGES } from "@/lib/mekong/interface-language";
 import { supabase } from "@/integrations/supabase/client";
 import { getManagedBusinesses } from "@/lib/mekong/business-hub.functions";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useMekong } from "./context";
@@ -22,73 +24,62 @@ function RowBody({ icon: I, label, sub, value, danger }: RowProps) {
     {!danger && <ChevronRight size={18} className="shrink-0 text-muted-foreground" />}</>;
 }
 const rowCls = "settings-row";
-function Row(p: RowProps & { onClick: () => void }) { return <li><button type="button" className={rowCls} onClick={p.onClick}><RowBody {...p} /></button></li>; }
+function Row(p: RowProps & { onClick: () => void }) { return <li><Button type="button" variant="ghost" className={rowCls} onClick={p.onClick}><RowBody {...p} /></Button></li>; }
 function LinkRow(p: RowProps & { to: "/journey" | "/policies" | "/privacy" | "/terms" | "/guidelines" | "/integration" | "/admin" | "/connect" | "/business" }) { return <li><Link to={p.to} className={rowCls}><RowBody {...p} /></Link></li>; }
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section className="settings-group"><h3>{title}</h3><ul>{children}</ul></section>;
 }
 
 /** One consistent grouped settings list. Account rows need a signed-in profile; founder rows re-check on the server. */
-export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }: { profile?: { handle: string; is_private: boolean }; onOpen?: (view: string) => void; onSignOut?: () => void; showRewards?: boolean }) {
-  const { user, language, preferredLanguage, setPreferredLanguage, localCurrency, setLocalCurrency } = useMekong(), en = language === "en";
+export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }: { profile?: { handle: string; is_private: boolean; account_type?: string }; onOpen?: (view: string) => void; onSignOut?: () => void; showRewards?: boolean }) {
+ const uiCopy = useUiCopy();
+
+  const { user, language, setLanguage } = useMekong(), en = language === "en";
   const founder = useQuery({ queryKey: ["private", "is-founder", user?.id], enabled: !!user, staleTime: 600_000, queryFn: async () => (await supabase.rpc("is_founder")).data === true });
   const getBiz = useServerFn(getManagedBusinesses);
-  const biz = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => getBiz(), enabled: !!user && !!profile, retry: false, staleTime: 60_000 });
-  const [picker, setPicker] = useState<"language" | "currency" | null>(null), [confirm, setConfirm] = useState(false);
+  const biz = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => getBiz(), enabled: !!user && !!profile && (profile.account_type === "business" || founder.data === true), retry: false, staleTime: 60_000 });
+  const [picker, setPicker] = useState<"language" | "about" | null>(null), [confirm, setConfirm] = useState(false);
   const owned = (biz.data?.rows ?? []).filter(r => r.mine || r.contributor || biz.data?.founder), pendingBiz = owned.filter(r => r.status === "pending").length;
   const attention = owned.some(r => r.status !== "verified" || r.checklist.some(c => !c.done));
-  const langName = LANGUAGES.find(l => l.code === preferredLanguage)?.name ?? preferredLanguage;
-  const currencies = [...new Set(["VND", "USD", "EUR", ...FIAT_CODES])];
-  return <nav aria-label={en ? "Settings" : "Cài đặt"} className="settings-list">
+  const langName = INTERFACE_LANGUAGES.find(l => l.code === language)?.name ?? language;
+  return <nav aria-label={en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2} className="settings-list">
     {profile && onOpen && <>
-      <Group title={en ? "Account" : "Tài khoản"}>
-        <Row icon={UserRound} label={en ? "Edit profile" : "Sửa hồ sơ"} sub={`@${profile.handle} · ${profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}`} onClick={() => onOpen("edit")} />
-        <LinkRow to="/integration" icon={ShieldCheck} label={en ? "Pi identity & security" : "Danh tính Pi & bảo mật"} sub={en ? "Pi, devices, sessions" : "Pi, thiết bị, phiên"} />
-        <Row icon={ImagePlus} label={en ? "Content privacy" : "Quyền riêng tư nội dung"} sub={en ? "Audience, comments & sharing" : "Người xem, bình luận & chia sẻ"} onClick={() => onOpen("sharing")} />
+      <Group title={en ? uiCopy.u_4a60abe525 : uiCopy.u_4a60abe525}>
+        <Row icon={UserRound} label={en ? uiCopy.u_b70d1e2772 : uiCopy.u_b70d1e2772} sub={`@${profile.handle} · ${profile.is_private ? (en ? uiCopy.u_01493cb16c : uiCopy.u_01493cb16c) : (en ? uiCopy.u_cde252312d : uiCopy.u_cde252312d)}`} onClick={() => onOpen("edit")} />
+        <LinkRow to="/integration" icon={ShieldCheck} label={en ? uiCopy.u_4d7c0bc5f0 : uiCopy.u_4d7c0bc5f0} sub={en ? uiCopy.u_217f19dcbc : uiCopy.u_217f19dcbc} />
+        <Row icon={Bell} label={en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2} onClick={() => onOpen("notifications")} />
       </Group>
-      <Group title={en ? "Activity" : "Hoạt động"}>
-        <Row icon={Stamp} label={en ? "Passport & stamps" : "Hộ chiếu & dấu"} onClick={() => onOpen("passport")} />
-        {showRewards && <><Row icon={History} label={en ? "Points history" : "Lịch sử Điểm"} onClick={() => onOpen("history")} /><Row icon={Gift} label={en ? "Rewards" : "Phần thưởng"} onClick={() => onOpen("rewards")} /></>}
-        <LinkRow to="/journey" icon={Plane} label={en ? "My Trip" : "Chuyến đi của tôi"} />
-        <Row icon={Bookmark} label={en ? "Saved" : "Đã lưu"} onClick={() => onOpen("saved")} />
-        <Row icon={Heart} label={en ? "Favourite places" : "Địa điểm yêu thích"} onClick={() => onOpen("favorites")} />
-        <LinkRow to="/journey" icon={Ticket} label={en ? "Flight quote requests" : "Yêu cầu báo giá vé"} />
+      <Group title={en ? uiCopy.u_3db9ee71af : uiCopy.u_3db9ee71af}>
+        <LinkRow to="/journey" icon={Plane} label={en ? uiCopy.u_28198a6582 : uiCopy.u_28198a6582} />
+        <Row icon={Stamp} label={en ? uiCopy.u_bb02051e91 : uiCopy.u_bb02051e91} onClick={() => onOpen("passport")} />
+        {showRewards && <><Row icon={History} label={en ? uiCopy.u_57832ad3e4 : uiCopy.u_57832ad3e4} onClick={() => onOpen("history")} /><Row icon={Gift} label={en ? uiCopy.u_57aa6fd75c : uiCopy.u_57aa6fd75c} onClick={() => onOpen("rewards")} /></>}
       </Group>
-      <Group title={en ? "Business" : "Doanh nghiệp"}>
-        {owned.length ? <LinkRow to="/business" icon={Building2} label={en ? "Business management" : "Quản lý doanh nghiệp"} sub={[en ? `${owned.length} business${owned.length > 1 ? "es" : ""}` : `${owned.length} doanh nghiệp`, ...(pendingBiz ? [en ? `${pendingBiz} pending` : `${pendingBiz} chờ duyệt`] : [])].join(" · ")} value={attention ? <span className="mc-dot" role="img" aria-label={en ? "Needs attention" : "Cần chú ý"} /> : undefined} />
-          : <LinkRow to="/connect" icon={Building2} label={en ? "Register a business" : "Đăng ký doanh nghiệp"} />}
+      <Group title={en ? uiCopy.u_15541185c5 : uiCopy.u_15541185c5}>
+        <Row icon={ImagePlus} label={en ? uiCopy.u_15541185c5 : uiCopy.u_15541185c5} sub={en ? uiCopy.u_298becb8b3 : uiCopy.u_298becb8b3} onClick={() => onOpen("sharing")} />
       </Group>
+      {(profile.account_type === "business" || owned.length > 0) && <Group title={en ? uiCopy.u_42d662171e : uiCopy.u_42d662171e}>
+        {owned.length ? <LinkRow to="/business" icon={Building2} label={en ? uiCopy.u_60c7394bd4 : uiCopy.u_60c7394bd4} sub={[en ? formatUi(uiCopy.u_44aca8db0b, [owned.length, owned.length > 1 ? "es" : ""]) : formatUi(uiCopy.u_44aca8db0b, [owned.length]), ...(pendingBiz ? [en ? formatUi(uiCopy.u_3afdc6c1a1, [pendingBiz]) : formatUi(uiCopy.u_3afdc6c1a1, [pendingBiz])] : [])].join(" · ")} value={attention ? <span className="mc-dot" role="img" aria-label={en ? uiCopy.u_c69d4f4a7b : uiCopy.u_c69d4f4a7b} /> : undefined} />
+          : <LinkRow to="/connect" icon={Building2} label={en ? uiCopy.u_255c4aa833 : uiCopy.u_255c4aa833} />}
+      </Group>}
     </>}
-    <Group title={en ? "App" : "Ứng dụng"}>
-      {profile && onOpen && <Row icon={Bell} label={en ? "Notifications" : "Thông báo"} onClick={() => onOpen("notifications")} />}
-      <Row icon={Languages} label={en ? "Language" : "Ngôn ngữ"} value={langName} onClick={() => setPicker("language")} />
-      <Row icon={Coins} label={en ? "Display currency" : "Tiền tệ hiển thị"} value={`${localCurrency} · π`} onClick={() => setPicker("currency")} />
+    {!profile && <Group title={en ? uiCopy.u_4a60abe525 : uiCopy.u_4a60abe525}><Row icon={Languages} label={en ? uiCopy.u_65074a8565 : uiCopy.u_65074a8565} value={langName} onClick={() => setPicker("language")} /></Group>}
+    <Group title={en ? uiCopy.u_ed2a55ae3b : uiCopy.u_ed2a55ae3b}>
+      <li><Button asChild variant="ghost" className={rowCls}><a href="mailto:nguyennhutphucnguyen@gmail.com?subject=MEKONG%20WORLD%20feedback"><RowBody icon={CircleHelp} label={en ? uiCopy.u_479580d1b3 : uiCopy.u_479580d1b3}/></a></Button></li>
+      <LinkRow to="/policies" icon={FileText} label={en ? uiCopy.u_3e9a03bcba : uiCopy.u_3e9a03bcba} />
+      <Row icon={Info} label={en ? uiCopy.u_a598b6c56f : uiCopy.u_a598b6c56f} value={APP_VERSION} onClick={() => setPicker("about")} />
     </Group>
-    <Group title={en ? "Information" : "Thông tin"}>
-      <LinkRow to="/policies" icon={FileText} label={en ? "Policies & transparency" : "Chính sách & minh bạch"} />
-      <LinkRow to="/privacy" icon={Lock} label={en ? "Privacy" : "Quyền riêng tư"} />
-      <LinkRow to="/terms" icon={ScrollText} label={en ? "Terms" : "Điều khoản"} />
-      <LinkRow to="/guidelines" icon={Users} label={en ? "Community guidelines" : "Nguyên tắc cộng đồng"} />
-      <LinkRow to="/integration" icon={Network} label="Pi Network" />
-    </Group>
-    {founder.data && <Group title={en ? "Administration" : "Quản trị"}>
-      <LinkRow to="/admin" icon={Settings2} label={en ? "Admin dashboard" : "Bảng quản trị"} />
-      <LinkRow to="/integration" icon={FlaskConical} label="Testnet" />
-      <LinkRow to="/business" icon={BarChart3} label="Insights" />
-    </Group>}
-    {onSignOut && <section className="settings-group"><ul><li><button type="button" className={rowCls} onClick={() => setConfirm(true)}><RowBody icon={LogOut} label={en ? "Sign out" : "Đăng xuất"} danger /></button></li></ul></section>}
-    <p className="py-4 text-center text-xs text-muted-foreground">MEKONG WORLD · {en ? "Version" : "Phiên bản"} {APP_VERSION}</p>
+    {founder.data && <section className="settings-group"><ul><LinkRow to="/admin" icon={Settings2} label={en ? uiCopy.u_4623fc8c85 : uiCopy.u_4623fc8c85} value={<span className="pf-chip">{en ? uiCopy.u_152f9b37b1 : uiCopy.u_152f9b37b1}</span>} /></ul></section>}
+    {onSignOut && <section className="settings-group"><ul><li><button type="button" className={rowCls} onClick={() => setConfirm(true)}><RowBody icon={LogOut} label={en ? uiCopy.u_d513aac0be : uiCopy.u_d513aac0be} danger /></button></li></ul></section>}
 
     <Sheet open={picker !== null} onOpenChange={o => { if (!o) setPicker(null); }}>
       <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto">
-        <SheetHeader><SheetTitle>{picker === "language" ? (en ? "Language" : "Ngôn ngữ") : (en ? "Display currency" : "Tiền tệ hiển thị")}</SheetTitle></SheetHeader>
-        <ul className="settings-group mt-3">{picker === "language" ? LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { const p = languageSchema.safeParse(l.code); if (p.success) setPreferredLanguage(p.data); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{preferredLanguage === l.code && <Check size={18} className="text-primary" />}</button></li>)
-          : currencies.map(c => <li key={c}><button type="button" className={rowCls} onClick={() => { setLocalCurrency(c); setPicker(null); }}><span className="flex-1 text-left text-base">{c} · π</span>{localCurrency === c && <Check size={18} className="text-primary" />}</button></li>)}</ul>
-      </SheetContent>
+        <SheetHeader><SheetTitle>{picker === "about" ? (en ? uiCopy.u_fab57af0e8 : uiCopy.u_fab57af0e8) : (en ? uiCopy.u_65074a8565 : uiCopy.u_65074a8565)}</SheetTitle></SheetHeader>
+        <>{picker === "about" ? <div className="grid gap-3 py-5"><strong>{uiCopy.u_ad6016449d}</strong><p>{uiCopy.u_1b34623f1c}</p><p className="text-sm text-muted-foreground">{en ? uiCopy.u_ba3f384884 : uiCopy.u_ba3f384884} {APP_VERSION}</p></div> : <ul className="settings-group mt-3">{INTERFACE_LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { setLanguage(l.code); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{language === l.code && <Check size={18} className="text-primary" />}</button></li>)}</ul>}</>
+        </SheetContent>
     </Sheet>
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>{en ? "Sign out?" : "Đăng xuất?"}</AlertDialogTitle><AlertDialogDescription>{en ? "You can sign in again with Pi at any time." : "Bạn có thể đăng nhập lại bằng Pi bất cứ lúc nào."}</AlertDialogDescription></AlertDialogHeader>
-      <AlertDialogFooter><AlertDialogCancel>{en ? "Cancel" : "Huỷ"}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => onSignOut?.()}>{en ? "Sign out" : "Đăng xuất"}</AlertDialogAction></AlertDialogFooter>
+      <AlertDialogHeader><AlertDialogTitle>{en ? uiCopy.u_51cca71e02 : uiCopy.u_51cca71e02}</AlertDialogTitle><AlertDialogDescription>{en ? uiCopy.u_05236168c1 : uiCopy.u_05236168c1}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogFooter><AlertDialogCancel>{en ? uiCopy.u_33639e921b : uiCopy.u_33639e921b}</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => onSignOut?.()}>{en ? uiCopy.u_d513aac0be : uiCopy.u_d513aac0be}</AlertDialogAction></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>
   </nav>;
 }

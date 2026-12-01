@@ -1,3 +1,5 @@
+import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,6 +22,8 @@ const ASKED = "mekong-checkin-asked";
 
 /** Auto-fill order: photo GPS → device location → empty. Manual picks anywhere in the world are always allowed. */
 export function CheckinPicker({ value, onChange, auto, photoPoint = null }: { value: Checkin; onChange: (c: Checkin) => void; auto: boolean; photoPoint?: Pt | null }) {
+ const uiCopy = useUiCopy();
+
   const { language } = useMekong(), en = language === "en", lang = en ? "en" : "vi";
   const reverse = useServerFn(detectMomentLocation), nearbyFn = useServerFn(getNearbyBusinesses), findApp = useServerFn(findFeedbackPlaces), findOsm = useServerFn(findWeatherLocation);
   const [open, setOpen] = useState(false), [ask, setAsk] = useState(false), [point, setPoint] = useState<Pt | null>(null), [busy, setBusy] = useState(false);
@@ -47,35 +51,35 @@ export function CheckinPicker({ value, onChange, auto, photoPoint = null }: { va
   const app = useQuery({ queryKey: ["checkin-app", dq], queryFn: () => findApp({ data: { name: dq, address: "" } }), enabled: open && dq.length >= 2, staleTime: 30000, retry: false });
   const osm = useQuery({ queryKey: ["checkin-osm", dq, lang], queryFn: () => findOsm({ data: { q: dq, language: lang } }), enabled: open && dq.length >= 3, staleTime: 300000, retry: false });
   const pick = (c: Omit<Checkin, "level">) => { setOrigin(null); onChange({ ...c, level }); setOpen(false); };
-  const label = value.level === "none" || !value.country ? (en ? "Add check-in" : "Thêm check-in")
+  const label = value.level === "none" || !value.country ? (en ? uiCopy.u_32ca19e61e : uiCopy.u_32ca19e61e)
     : value.level === "country" ? countryName(value.country, language) : [value.name, value.city, countryName(value.country, language)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ");
   return <>
-    <button type="button" className="checkin-chip" onClick={() => setOpen(true)} aria-label={en ? "Change check-in" : "Đổi check-in"}>
-      {busy ? <Loader2 size={16} className="animate-spin" /> : <MapPin size={16} />}<span className="min-w-0 truncate"><strong>Check-in:</strong> {label}</span>
+    <button type="button" className="checkin-chip" onClick={() => setOpen(true)} aria-label={en ? uiCopy.u_940e047c5a : uiCopy.u_940e047c5a}>
+      {busy ? <Loader2 size={16} className="animate-spin" /> : <MapPin size={16} />}<span className="min-w-0 truncate"><strong>{uiCopy.u_a263bd3759}</strong> {label}</span>
       {value.country && <CountryFlag code={value.country} language={language} />}
     </button>
-    {origin && value.level !== "none" && <p className="text-xs text-muted-foreground">{origin === "photo" ? (en ? "From the photo's location" : "Theo vị trí chụp ảnh") : (en ? "From your current location" : "Theo vị trí hiện tại")}</p>}
-    {ask && <div className="checkin-ask" role="dialog" aria-label={en ? "Use your location" : "Dùng vị trí của bạn"}>
-      <p>{en ? "Use your location to suggest a check-in? Only the place name is shown, never your exact position." : "Dùng vị trí để gợi ý check-in? Chỉ hiện tên địa điểm, không bao giờ lưu vị trí chính xác."}</p>
-      <div className="flex gap-2"><Button type="button" size="sm" onClick={() => { localStorage.setItem(ASKED, "yes"); setAsk(false); locate(); }}>{en ? "Allow" : "Cho phép"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { localStorage.setItem(ASKED, "no"); setAsk(false); }}>{en ? "Not now" : "Để sau"}</Button></div>
+    {origin && value.level !== "none" && <p className="text-xs text-muted-foreground">{origin === "photo" ? (en ? uiCopy.u_1683ea1dcc : uiCopy.u_1683ea1dcc) : (en ? uiCopy.u_a701ab25dc : uiCopy.u_a701ab25dc)}</p>}
+    {ask && <div className="checkin-ask" role="dialog" aria-label={en ? uiCopy.u_c20117e278 : uiCopy.u_c20117e278}>
+      <p>{en ? uiCopy.u_2e7b516b51 : uiCopy.u_2e7b516b51}</p>
+      <div className="flex gap-2"><Button type="button" size="sm" onClick={() => { localStorage.setItem(ASKED, "yes"); setAsk(false); locate(); }}>{en ? uiCopy.u_66b3fd3db3 : uiCopy.u_66b3fd3db3}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { localStorage.setItem(ASKED, "no"); setAsk(false); }}>{en ? uiCopy.u_fe71eacd2b : uiCopy.u_fe71eacd2b}</Button></div>
     </div>}
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
-        <SheetHeader><SheetTitle>Check-in</SheetTitle><SheetDescription>{en ? "Only names are saved, never exact coordinates." : "Chỉ lưu tên địa điểm, không lưu tọa độ chính xác."}</SheetDescription></SheetHeader>
+        <SheetHeader><SheetTitle>{uiCopy.u_48431e7fc6}</SheetTitle><SheetDescription>{en ? uiCopy.u_5e3c03fa46 : uiCopy.u_5e3c03fa46}</SheetDescription></SheetHeader>
         <div className="mt-3 grid gap-3">
-          <div className="checkin-levels" role="radiogroup" aria-label={en ? "Shown publicly" : "Hiển thị công khai"}>
-            {([["local", en ? "Local" : "Địa phương"], ["country", en ? "Country only" : "Chỉ quốc gia"]] as const).map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={value.level === id} onClick={() => onChange({ ...value, level: id })}>{l}</button>)}
+          <div className="checkin-levels" role="radiogroup" aria-label={en ? uiCopy.u_2422730a66 : uiCopy.u_2422730a66}>
+            {([["local", en ? uiCopy.u_0fdc1db3bc : uiCopy.u_0fdc1db3bc], ["country", en ? uiCopy.u_222f001f96 : uiCopy.u_222f001f96]] as const).map(([id, l]) => <button key={id} type="button" role="radio" aria-checked={value.level === id} onClick={() => onChange({ ...value, level: id })}>{l}</button>)}
           </div>
-          {value.level === "country" && <label className="field">{en ? "Country / territory" : "Quốc gia / lãnh thổ"}<CountrySelect value={value.country} onChange={code => { setOrigin(null); onChange({ level: "country", name: "", city: "", country: code, placeId: null }); }} language={language} label={en ? "Check-in country" : "Quốc gia check-in"} placeholder={en ? "Choose a country" : "Chọn quốc gia"}/></label>}
-          <label className="checkin-search"><Search size={16} /><Input aria-label={en ? "Search a place" : "Tìm địa điểm"} placeholder={en ? "Search a place…" : "Tìm địa điểm…"} value={q} onChange={e => setQ(e.target.value)} maxLength={120} /></label>
+          {value.level === "country" && <label className="field">{en ? uiCopy.u_cf5fbc4680 : uiCopy.u_cf5fbc4680}<CountrySelect value={value.country} onChange={code => { setOrigin(null); onChange({ level: "country", name: "", city: "", country: code, placeId: null }); }} language={language} label={en ? uiCopy.u_2a459ea2d5 : uiCopy.u_2a459ea2d5} placeholder={en ? uiCopy.u_3488cac67b : uiCopy.u_3488cac67b}/></label>}
+          <label className="checkin-search"><Search size={16} /><Input aria-label={en ? uiCopy.u_b9cc85579c : uiCopy.u_b9cc85579c} placeholder={en ? uiCopy.u_e3875030d2 : uiCopy.u_e3875030d2} value={q} onChange={e => setQ(e.target.value)} maxLength={120} /></label>
           <ul className="checkin-results">
-            {!dq && (nearby.data?.places ?? []).slice(0, 6).map(p => <li key={p.id}><button type="button" onClick={() => pick({ name: en ? p.name : (p.name_vi || p.name), city: p.city, country: value.country, placeId: p.id })}><MapPin size={14} /><span><strong>{en ? p.name : (p.name_vi || p.name)}</strong><small>{p.city} · {p.distance_km} km</small></span></button></li>)}
-            {dq && (app.data ?? []).filter(p => !p.is_demo && p.is_published).slice(0, 5).map(p => <li key={p.id}><button type="button" onClick={() => pick({ name: p.name, city: p.locality || p.city, country: p.country_code, placeId: p.id })}><MapPin size={14} /><span><strong>{p.name}</strong><small>{p.city} · MEKONG</small></span></button></li>)}
-            {dq && (osm.data?.rows ?? []).filter(r => r.country_code).map(r => { const parts = r.name.split(",").map(s => s.trim()); return <li key={r.name}><button type="button" onClick={() => { setPoint({ latitude: r.latitude, longitude: r.longitude }); pick({ name: parts[0] ?? "", city: parts[1] ?? "", country: r.country_code!, placeId: null }); }}><MapPin size={14} /><span><strong>{parts[0]}</strong><small className="truncate">{parts.slice(1, 3).join(", ")} · OpenStreetMap</small></span></button></li>; })}
-            {dq && (app.isFetching || osm.isFetching) && <li className="checkin-note">{en ? "Searching…" : "Đang tìm…"}</li>}
+            {!dq && (nearby.data?.places ?? []).slice(0, 6).map(p => <li key={p.id}><button type="button" onClick={() => pick({ name: en ? p.name : (p.name_vi || p.name), city: p.city, country: value.country, placeId: p.id })}><MapPin size={14} /><span><strong>{en ? p.name : (p.name_vi || p.name)}</strong><small>{p.city} · {p.distance_km}{uiCopy.u_08ec69f5be}</small></span></button></li>)}
+            {dq && (app.data ?? []).filter(p => !p.is_demo && p.is_published).slice(0, 5).map(p => <li key={p.id}><button type="button" onClick={() => pick({ name: p.name, city: p.locality || p.city, country: p.country_code, placeId: p.id })}><MapPin size={14} /><span><strong>{p.name}</strong><small>{p.city}{uiCopy.u_0503986074}</small></span></button></li>)}
+            {dq && (osm.data?.rows ?? []).filter(r => r.country_code).map(r => { const parts = r.name.split(",").map(s => s.trim()); return <li key={r.name}><button type="button" onClick={() => { setPoint({ latitude: r.latitude, longitude: r.longitude }); pick({ name: parts[0] ?? "", city: parts[1] ?? "", country: r.country_code!, placeId: null }); }}><MapPin size={14} /><span><strong>{parts[0]}</strong><small className="truncate">{parts.slice(1, 3).join(", ")}{uiCopy.u_0003b2e3a8}</small></span></button></li>; })}
+            {dq && (app.isFetching || osm.isFetching) && <li className="checkin-note">{en ? uiCopy.u_d568a52f70 : uiCopy.u_d568a52f70}</li>}
           </ul>
           {point && <Suspense fallback={null}><div className="checkin-map"><PinMap point={point} onChange={p => { if (Math.abs(p.latitude - point.latitude) + Math.abs(p.longitude - point.longitude) > 1e-6) { setPoint(p); void lookup(p); } }} /></div></Suspense>}
-          <Button type="button" variant="ghost" className="justify-start" onClick={() => { setOrigin(null); onChange(NO_CHECKIN); setOpen(false); }}><X />{en ? "No check-in" : "Không check-in"}</Button>
+          <Button type="button" variant="ghost" className="justify-start" onClick={() => { setOrigin(null); onChange(NO_CHECKIN); setOpen(false); }}><X />{en ? uiCopy.u_9b28220544 : uiCopy.u_9b28220544}</Button>
         </div>
       </SheetContent>
     </Sheet>
