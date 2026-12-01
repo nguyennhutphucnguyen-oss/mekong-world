@@ -1,3 +1,3 @@
 # Roadmap
-- [x] Social notifications + Settings redesign + /business hub
-- [x] Profile identity chip inline with display name
+- [x] Profile identity line: single-line name+emblem(+crown), line 2 handle·roles, no chip, avatar emblem for visitors
+- [ ] Merchant centre redesign of /business (owner brief)

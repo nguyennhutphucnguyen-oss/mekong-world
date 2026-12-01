@@ -1,4 +1,4 @@
-import { useIdentity, IdentityCorner, IdentityChip } from "@/components/mekong/identity-badge";
+import { useIdentity, IdentityCorner, ProfileIdentityLines } from "@/components/mekong/identity-badge";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -58,9 +58,7 @@ function PublicProfile() {
     <div className="pf-body">
       <div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined} badge={<IdentityCorner identity={identity} />} /></div>
       <div className="pf-identity">
-        <h1 className="pf-name-line"><span>{p.username}</span><IdentityChip identity={identity} part="chip" />{p.piVerified && <span className="pf-pi-badge">Pi ✓</span>}</h1>
-        <p className="pf-handle">@{p.handle}</p>
-        <IdentityChip identity={identity} part="extras" />
+        <ProfileIdentityLines identity={identity} name={p.username} handle={p.handle} extra={p.piVerified && <span className="pf-pi-badge">Pi ✓</span>} />
         {p.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{p.bio}</p>}
         {p.bio && p.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
         {p.country && <div className="pf-chips"><span className="pf-chip">{code && <CountryFlag code={code} language={language} />}{code ? countryName(code, language) : p.country}</span></div>}

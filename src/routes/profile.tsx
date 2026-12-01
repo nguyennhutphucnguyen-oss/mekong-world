@@ -35,7 +35,7 @@ import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
-import { useIdentity, IdentityChip } from "@/components/mekong/identity-badge";
+import { useIdentity, ProfileIdentityLines } from "@/components/mekong/identity-badge";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
@@ -184,9 +184,7 @@ function Profile() {
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         <div className="pf-identity">
-          <h1 className="pf-name-line"><span>{profile.username}</span><IdentityChip identity={myIdentity} own part="chip" />{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
-          <p className="pf-handle">@{piName ?? profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
-          <IdentityChip identity={myIdentity} own part="extras" />
+          <ProfileIdentityLines identity={myIdentity} own name={profile.username} handle={piName ?? profile.handle} extra={<>{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}{profile.is_private && <Lock size={14} className="shrink-0" aria-label={en ? "Private" : "Riêng tư"} />}</>} />
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
           {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
           <div className="pf-chips">

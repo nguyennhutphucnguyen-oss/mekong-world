@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, Check, Crown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { explorerRanks } from "@/lib/mekong/explorer";
-import { RankEmblem } from "./rank-emblem";
+import { RankEmblem, RANK_THEMES } from "./rank-emblem";
 import { identityOf, type Identity, type IdentityRow } from "@/lib/mekong/identity";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useMekong } from "./context";
@@ -36,7 +36,6 @@ export function useIdentity(userId: string | null | undefined) {
 
 export function IdentityCorner({ identity }: { identity: Identity | null }) {
   if (!identity) return null;
-  if (identity.kind === "founder") return <span className="identity-corner founder" aria-hidden="true"><Crown size={10}/></span>;
   if (identity.kind === "business") return <span className="identity-corner business" aria-hidden="true"><Building2 size={10}/></span>;
   return <span className="identity-corner rank"><RankEmblem index={identity.level} size={18}/></span>;
 }
@@ -73,3 +72,28 @@ export function IdentityChip({ identity, own = false, part = "all" }: { identity
   </div>;
 }
 export function UserIdentityInline({ userId }: { userId: string | null | undefined }) { return <IdentityInline identity={useIdentity(userId)}/>; }
+
+/** Profile name block: line 1 name + emblem (+ crown), line 2 @handle · roles. Never wraps. */
+export function ProfileIdentityLines({ identity, name, handle, extra, own = false }: { identity: Identity | null; name: string; handle: string; extra?: React.ReactNode; own?: boolean }) {
+  const { language } = useMekong(), en = language === "en", [open, setOpen] = useState(false);
+  const ranked = identity && identity.kind !== "business" ? identity : null;
+  return <>
+    <h1 className="pf-name-line"><span className="pf-name">{name}</span>
+      {identity?.kind === "business" ? <span className="pf-line-icon business" role="img" aria-label={en ? "Verified business" : "Doanh nghiệp đã xác minh"}><Building2 size={20}/><Check size={11} className="pf-bcheck"/></span>
+        : ranked && <button type="button" className="pf-line-icon" onClick={() => setOpen(true)} aria-label={en ? `Rank: ${ranked.rank.rank.en}` : `Cấp bậc: ${ranked.rank.rank.vi}`}><RankEmblem index={ranked.level} size={22} en={en}/></button>}
+      {identity?.kind === "founder" && <Crown size={18} className="pf-crown" aria-label={en ? "Founder" : "Nhà sáng lập"}/>}
+      {extra}
+    </h1>
+    <p className="pf-handle-line"><span className="pf-handle-text">@{handle}</span>
+      {identity?.kind === "founder" && <><span aria-hidden="true">·</span><span className="pf-founder-text">{en ? "Founder" : "Nhà sáng lập"}</span></>}
+      {ranked && <><span aria-hidden="true">·</span><span className="pf-rank-text" style={{ color: RANK_THEMES[Math.min(Math.max(ranked.level, 0), 6)]!.ink }}>{en ? ranked.rank.rank.en : ranked.rank.rank.vi}</span></>}
+      {identity?.kind === "business" && <><span aria-hidden="true">·</span><span className="pf-rank-text">{en ? "Verified business" : "Doanh nghiệp đã xác minh"}</span></>}
+    </p>
+    {own && ranked?.rank.next && <div className="identity-progress"><div className="identity-bar"><span style={{ width: `${Math.max(3, ranked.rank.percent)}%` }}/></div><small>{en ? `${ranked.rank.remaining} more check-ins to reach ${ranked.rank.next.en}` : `Còn ${ranked.rank.remaining} check-in nữa để lên ${ranked.rank.next.vi}`}</small></div>}
+    {identity?.kind === "business" && <IdentityChip identity={identity} part="extras"/>}
+    <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+      <SheetHeader><SheetTitle>{en ? "Explorer ranks" : "Cấp bậc thám hiểm"}</SheetTitle><SheetDescription>{en ? "Each verified check-in at a different place counts once." : "Mỗi lần check-in đã xác minh tại một địa điểm khác nhau được tính một lần."}</SheetDescription></SheetHeader>
+      <ol className="identity-ranks">{explorerRanks.map((r, i) => <li key={r.min} aria-current={(ranked && i === ranked.level) || undefined}><RankEmblem index={i} size={32} en={en}/><span><strong>{en ? r.en : r.vi}</strong><small>{r.min} check-in</small></span></li>)}</ol>
+    </SheetContent></Sheet>
+  </>;
+}

@@ -181,6 +181,7 @@
   --lotus: oklch(0.66 0.12 4);
   --river: oklch(0.51 0.085 220);
   --gold: oklch(0.76 0.12 87);
+  --gold-ink: oklch(0.5 0.1 75);
   --hero-ink: oklch(1 0 0);
   --hero-shade: oklch(0.16 0.035 157);
   --hero-overlay: linear-gradient(
@@ -3263,6 +3264,14 @@ main:has(.flow-page) { padding-inline: 0; }
 .settings-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 /* Name + identity chip on one line; chip wraps under the name, never truncates */
-.pf-name-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; }
-.pf-name-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.pf-name-line .identity-chip { min-height: 24px; height: 24px; padding: 0 9px; gap: 4px; font-size: 13px; line-height: 1; white-space: nowrap; flex-shrink: 0; }
+.pf-name-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.pf-name-line > * { flex-shrink: 0; }
+.pf-name-line > .pf-name { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-line-icon { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -3px; border-radius: 999px; color: var(--primary); }
+.pf-line-icon .pf-bcheck { position: absolute; right: 1px; bottom: 2px; background: var(--background); border-radius: 999px; }
+.pf-crown { color: var(--gold-ink); }
+.pf-handle-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; min-width: 0; font-size: 14px; line-height: 1.4; color: var(--muted-foreground); white-space: nowrap; }
+.pf-handle-line > * { flex-shrink: 0; }
+.pf-handle-line > .pf-handle-text { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pf-founder-text { color: var(--gold-ink); font-weight: 600; }
+.pf-rank-text { color: var(--rank-ink, var(--primary)); font-weight: 600; }
