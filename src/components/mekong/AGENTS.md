@@ -16,3 +16,7 @@
 - Profile keeps two content tabs (Moments, Reviews); Passport, history, trips, business, saved content and authorized administration open from Settings.
 - Registration orders photos before country/identity/location/contact/hours/payment/link fields; approved-owner management reuses the catalog and insights controls.
 - Explorer ranks come from fixed thresholds in `explorer.ts` over verified unique place check-ins, independent of MK Point; reward indicators hide when `my_reward_visibility` is false (Founder/business).
+
+## Post cards
+- Emoji reactions live on `likes.reaction` (one row per member/post, default love); add/remove still go through `set_reward_like` so counts, rankings and rewards are unchanged; only the reaction column is member-updatable.
+- Flow feature/music consent is account-level in `member_reuse_preferences` (defaults off via `reuse-defaults.ts`); post cards never show per-post Flow/mood controls, and stored per-post consents stay as they were.

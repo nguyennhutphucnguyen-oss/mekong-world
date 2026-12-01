@@ -74,5 +74,3 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Business/Founder earnings are blocked by earning RPCs, a ledger trigger and server reward checks, without changing metrics.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
-- Emoji reactions live on `likes.reaction` (one row per member/post, default love); add/remove still go through `set_reward_like` so counts, rankings and rewards are unchanged; only the reaction column is member-updatable.
-- Flow feature/music consent is account-level in `member_reuse_preferences` (defaults off via `reuse-defaults.ts`); post cards never show per-post Flow/mood controls, and stored per-post consents stay as they were.
