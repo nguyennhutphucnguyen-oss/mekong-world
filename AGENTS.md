@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- Country-card intros use a separate native-source cache; full travel data stays intact to avoid loss.
 - Pi sign-in verifies /v2/me, resolves unique Pi links or server-provenance synthetic accounts, and redeems one-use admin links through an isolated client; never merge by name/email or expose link hashes. Existing-account linking and devices retain fresh-session guards to prevent takeover.
 - Refresh original-post projections through the shared moment synchronization helper after writes and interactions; this keeps profile, Beauty, Flow, country counts and place feedback consistent without duplicating posts or rewards.
 - Keep trips owner-only and revision-checked; sourced care/culture expire and guide claims are atomic; business insights expose aggregates only to verified owners/founder, never reward evidence.

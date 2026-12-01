@@ -37,7 +37,7 @@
 ## Smart Check-in
 - Check-ins are written only by `record_explorer_checkin` into `explorer_checkins` (legacy `place_checkins` is read-only/deprecated): one-use nonce, ≤90 s fix, ≤150 m accuracy, ≤100 m + accuracy distance, unique per member and canonical place key (reference `canonical_ref` / listing `reference_id` / same-name ≤75 m); identity merges keep verified records and audit the rest; coordinates are never stored. Travel-speed/burst signals hold rather than reject, and founder review/appeals change status so ranks recalculate from verified rows.
 - Reference places come only from Wikidata (CC0) or OpenStreetMap (ODbL) with source URLs; OSM duplicates of a Wikidata item point at it via `canonical_ref`; demo listings are never check-in targets.
-- Country Guide displays use a separate compact cache/projection for all ISO territories: facts, cover, nature and heritage only; no prose extraction or AI overlays. Full caches and on-demand travel consumers remain unchanged so stored advice and itineraries are preserved.
+- Country Guide displays use a compact cache/projection for all ISO territories: facts, cover, nature and heritage plus a separate 30-day native Wikipedia intro (two complete sentences, ≤240 characters, English fallback); no AI overlays. Full travel caches remain unchanged to preserve advice and itineraries.
 
 - Global Knowledge caches use country/language/section/source-version fingerprints and entity-matched documentary licensing; localized-source and AI/original statuses remain distinct to prevent false translation claims.
 - Country Guide scheduled enrichment is disabled and stale authenticated callbacks no-op; rate and safety schedules remain independent to preserve other travel features.

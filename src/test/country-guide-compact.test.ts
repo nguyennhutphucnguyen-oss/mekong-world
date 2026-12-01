@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRY_CODES } from "@/lib/mekong/countries";
-import { COUNTRY_GUIDE_TABS, COUNTRY_GUIDE_KINDS, compactGuide, countryGuideSchema } from "@/lib/mekong/knowledge";
+import { pickCountryCover } from "@/components/mekong/country-guide";
+import { COUNTRY_GUIDE_TABS, COUNTRY_GUIDE_KINDS, compactGuide, countryGuideSchema, countrySummaryText } from "@/lib/mekong/knowledge";
 
 const full = countryGuideSchema.parse({
   country: "CL", checked_at: "2026-12-01T04:50:00Z", version: "v7",
@@ -12,6 +13,26 @@ const full = countryGuideSchema.parse({
   photos: ["Q1", "Q2", "Q3"].map(entity_id => ({ entity_id, url: `https://upload.wikimedia.org/${entity_id}.jpg`, label: entity_id, author: "Photographer", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/", source: `https://commons.wikimedia.org/wiki/File:${entity_id}.jpg` })), unavailable: [],
 });
 describe("Shared compact Country Guide data policy", () => {
+  it("prefers a scenery entity photo over the stored cover without changing source credits", () => {
+    const stored = full.photos.find(p => p.entity_id === "Q2");
+    if (!stored) throw new Error("Missing fixture cover");
+    const photo = pickCountryCover({ ...full, cover: stored });
+    expect(photo?.entity_id).toBe("Q1");
+    expect(photo?.label).toBe("Natural scenery");
+    expect(photo?.author).toBe("Photographer");
+    expect(pickCountryCover({ ...full, attractions: [], cover: stored })).toEqual(stored);
+  });
+  it("keeps a nullable introduction compatible with existing stored guides", () => {
+    expect(full.summary).toBeNull();
+    expect(compactGuide({ ...full, summary: "Chile is in South America." }).summary).toBe("Chile is in South America.");
+  });
+  it("limits Wikipedia intros to two complete sentences and 240 characters", () => {
+    expect(countrySummaryText("Vietnam is in Asia. Hanoi is its capital. A third sentence.")).toBe("Vietnam is in Asia. Hanoi is its capital.");
+    expect(countrySummaryText(`Chile is in South America. ${"A".repeat(230)}.`)).toBe("Chile is in South America.");
+    expect(countrySummaryText(`${"A".repeat(240)}.`)).toBeNull();
+    expect(countrySummaryText("")).toBeNull();
+    expect(countrySummaryText("Việt Nam ở châu Á. Thủ đô là Hà Nội. Câu thứ ba.", "vi")).toBe("Việt Nam ở châu Á. Thủ đô là Hà Nội.");
+  });
   it("defaults to Community and exposes only the three requested destinations", () => {
     expect(COUNTRY_GUIDE_TABS).toEqual(["community", "scenery", "heritage"]);
   });

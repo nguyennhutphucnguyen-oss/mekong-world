@@ -73,6 +73,8 @@
 }
 
 :root {
+  --country-credit-background: oklch(0.30 0.035 125 / 72%);
+  --country-credit-foreground: oklch(1 0 0);
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -2904,13 +2906,6 @@ select {
 .country-guide-photos figure { scroll-snap-align: start; margin: 0; }
 .country-guide-photos img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .9rem; }
 .country-guide-photos figcaption { font-size: .68rem; color: var(--muted-foreground); margin-top: .25rem; }
-.country-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
-.country-facts div { border: 1px solid var(--border); border-radius: .75rem; padding: .55rem .7rem; }
-.country-facts dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); }
-.country-facts dd { font-weight: 600; margin: 0; }
-.country-visit { justify-self: start; }
-.country-guide-tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
-.country-guide-tabs [aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
 .country-guide-body { display: grid; gap: 1.25rem; }
 .country-guide-block h3 { font-weight: 700; margin-bottom: .35rem; }
 .country-guide-block p { line-height: 1.6; margin-bottom: .5rem; }
@@ -2960,10 +2955,26 @@ select {
 .country-entity h3 { font-weight: 600; margin-top: .5rem; overflow-wrap: anywhere; }
 .country-entity figcaption { font-size: .7rem; color: var(--muted-foreground); margin-top: .25rem; }
 .country-guide-cover { margin: 0; }
-.country-guide-cover img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; }
-.country-guide-cover figcaption { font-size: .68rem; color: var(--muted-foreground); margin-top: .25rem; }
 .country-identity { font-size: .875rem; line-height: 1.5; }
 .country-identity strong { display: block; margin-bottom: .15rem; }
 .country-event-meta { font-size: .75rem; color: var(--muted-foreground); margin-top: .2rem; }
 .country-event-meta [data-status="ongoing"], .country-event-meta [data-status="upcoming"] { color: var(--primary); font-weight: 600; }
 .country-event-meta [data-status="cancelled"], .country-event-meta [data-status="postponed"] { color: var(--destructive); font-weight: 600; }
+
+/* Country travel-card layout shared by all territories. */
+.country-header { display:grid; gap:1rem; margin:.75rem 0 1.25rem; }
+.country-intro { font-size:1.05rem; line-height:1.55; color:var(--foreground); margin:0; max-width:42rem; }
+.country-share, .country-visit { width:100%; justify-content:center; border-radius:.9rem; min-height:3.25rem; font-size:1.05rem; }
+.country-cover-frame { position:relative; }
+.country-guide-cover img { width:100%; aspect-ratio:16/11; object-fit:cover; border-radius:1.25rem; }
+.country-cover-credit { position:absolute; left:.75rem; bottom:.75rem; padding:.3rem .75rem; border-radius:999px; background:var(--country-credit-background); color:var(--country-credit-foreground); font-size:.8rem; font-weight:600; backdrop-filter:blur(6px); text-decoration:none; }
+.country-guide-cover figcaption { font-size:.85rem; color:var(--muted-foreground); margin-top:.5rem; }
+.country-cover-license { margin-left:.35rem; font-size:.7rem; opacity:.7; }
+.country-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.country-facts div { border:1px solid var(--border); border-radius:1rem; padding:.85rem 1rem; background:var(--card); }
+.country-facts dt { font-size:.85rem; text-transform:none; letter-spacing:0; color:var(--muted-foreground); }
+.country-facts dd { font-size:1.35rem; font-weight:700; margin:.15rem 0 0; overflow-wrap:anywhere; }
+.country-guide-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; border-bottom:0; padding-bottom:0; }
+.country-guide-tabs button { border-radius:.9rem; min-height:3rem; font-size:1rem; background:var(--muted); }
+.country-guide-tabs [aria-pressed="true"] { background:var(--primary); color:var(--primary-foreground); }
+@media (min-width:900px){ .country-facts{ grid-template-columns:repeat(4,minmax(0,1fr)); } .country-share,.country-visit{ width:auto; justify-self:start; padding-inline:2rem; } }

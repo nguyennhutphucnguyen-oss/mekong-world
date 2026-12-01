@@ -4,7 +4,7 @@ import { canonicalEntities, currentStatement, wikiLanguage, SCENERY_TYPES, physi
 import { resolveLanguage } from "./languages";
 import { licensed } from "./local-landmarks.server";
 import { meters, normName } from "./reference-sync.server";
-import { countryGuideSchema, textBlockSchema, excerpt, referencePlaceSchema, SECTION_SOURCES, COUNTRY_GUIDE_KINDS, compactGuide, splitExtract, type CountryGuide, type ReferencePlace, type TextBlock } from "./knowledge";
+import { countryGuideSchema, countrySummaryText, textBlockSchema, excerpt, referencePlaceSchema, SECTION_SOURCES, COUNTRY_GUIDE_KINDS, compactGuide, splitExtract, type CountryGuide, type ReferencePlace, type TextBlock } from "./knowledge";
 const UA = "MEKONG-WORLD/1.0 (nguyennhutphucnguyen@gmail.com)";
 const flights = new Map<string, Promise<unknown>>();
 const memo = new Map<string, { at: number; value: unknown }>();
@@ -162,8 +162,8 @@ function candidateQuery(country: string, compact = false) {
   return `SELECT DISTINCT ?item ?kind WHERE { ${groups.map(g => `{ SELECT DISTINCT ?item ?kind WHERE { ${g} } LIMIT ${g.includes('BIND("nature"') ? 3 : 24} }`).join(" UNION ")} }`;
 }
 /** Two SPARQL requests on a cold catalog, one on a warm catalog; bounded entity API batches handle multivalues. */
-export async function countryGuide(code: string, basic = false, compact = false): Promise<CountryGuide> {
-  return cached(`${compact ? "guide:compact" : "guide"}:${KNOWLEDGE_VERSION}:${code}:${basic ? "basic" : "full"}`, 7 * 86400_000, v => { const g = parseGuide(v); return g && compact ? compactGuide(g) : g; }, async () => {
+export async function countryGuide(code: string, basic = false, compact = false, language = "en"): Promise<CountryGuide> {
+  const guide = await cached<CountryGuide>(`${compact ? "guide:compact" : "guide"}:${KNOWLEDGE_VERSION}:${code}:${basic ? "basic" : "full"}`, 7 * 86400_000, v => { const g = parseGuide(v); return g && compact ? compactGuide(g) : g; }, async () => {
     if (compact) {
       // Reuse existing source-verified data without regenerating removed content or overwriting full caches.
       const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -240,10 +240,34 @@ export async function countryGuide(code: string, basic = false, compact = false)
     const eventIds = festivals.flatMap(f => [f.recurring, f.location]).filter((v): v is string => !!v);
     const eventLabels = eventIds.length ? await entities(eventIds).catch(() => ({} as Record<string, Entity>)) : {};
     for (const f of festivals) { f.recurring = f.recurring ? eventLabels[f.recurring]?.labels?.["en"]?.value ?? null : null; f.location = f.location ? eventLabels[f.location]?.labels?.["en"]?.value ?? null : null; }
-    return { country: code, version: KNOWLEDGE_VERSION, language: "en", translation_status: "original", checked_at: new Date().toISOString(),
+    return { country: code, summary: null, version: KNOWLEDGE_VERSION, language: "en", translation_status: "original", checked_at: new Date().toISOString(),
       facts: { language_scope_verified: true, capital: ids(country, "P36").map(name).filter(Boolean).join(", ") || null, population: amount(country, "P1082"), area_km2: amount(country, "P2046"), currencies: [...new Set(ids(country, "P38").flatMap(id => related[id] ? values(related[id], "P498").filter((v): v is string => typeof v === "string" && /^[A-Z]{3}$/.test(v)) : []))], languages: splitLanguageClaims(statements(country, "P37")).official.flatMap(c => { const v = c.mainsnak?.datavalue?.value; return v && typeof v === "object" && "id" in v && typeof v.id === "string" && name(v.id) ? [name(v.id) as string] : []; }), regional_languages: splitLanguageClaims(statements(country, "P37")).regional.flatMap(c => { const v = c.mainsnak?.datavalue?.value; return v && typeof v === "object" && "id" in v && typeof v.id === "string" && name(v.id) ? [name(v.id) as string] : []; }), ethnic_groups: ids(country, "P172").map(name).filter((n): n is string => !!n), calling_code: str(country, "P474"), driving_side: ids(country, "P1622").map(name).filter(Boolean).join(", ") || null, wikidata: item },
       sections, heritage: canonicalEntities(heritage), attractions: canonicalEntities(attractions), cities: canonicalEntities(cities), festivals: canonicalEntities(festivals), dishes: canonicalEntities(dishes), photos, cover, unavailable };
   });
+  return basic || compact ? { ...guide, summary: await countrySummary(guide.facts.wikidata, language) } : guide;
+}
+
+/** Independent native-source cache also enriches legacy compact/basic records without rewriting them. */
+async function countrySummary(id: string | null, language: string): Promise<string | null> {
+  if (!id) return null;
+  const lang = wikiLanguage(resolveLanguage(language));
+  try {
+    const entity = (await entities([id], language))[id];
+    for (const sourceLanguage of [...new Set([lang, "en"])]) {
+      const title = entity?.sitelinks?.[`${sourceLanguage}wiki`]?.title;
+      if (!title) continue;
+      const summary = await cached(`knowledge:summary:v1:${sourceLanguage}:${id}:${title}`, 30 * 86400_000,
+        v => typeof v === "string" && v.trim() ? v : null,
+        async () => {
+          const data = await getJson(`https://${sourceLanguage}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&titles=${encodeURIComponent(title)}`);
+          const text = countrySummaryText(String(data.query?.pages?.[0]?.extract ?? ""), sourceLanguage);
+          if (!text) throw new Error("No short Wikipedia introduction");
+          return text;
+        }).catch(() => null);
+      if (summary) return summary;
+    }
+  } catch { /* Intro failures never prevent an existing guide from rendering. */ }
+  return null;
 }
 const sha = async (text: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
 /** Daily ceiling on uncached AI section translations across all visitors (each ≈0.1–0.4 credits). */
@@ -306,7 +330,7 @@ async function sectionOverlay(original: CountryGuide, code: string, target: stri
 }
 /** Base guide plus the selected section in the reader's language, for guests and members alike. */
 export async function localizedGuide(code: string, language: string, section: string, allowAI = true, compact = false): Promise<CountryGuide> {
-  const original = await countryGuide(code, false, compact); const target = resolveLanguage(language); if (target === "en" || (compact && section === "community")) return original;
+  const original = await countryGuide(code, false, compact, language); const target = resolveLanguage(language); if (target === "en" || (compact && section === "community")) return original;
   const lang = wikiLanguage(target);
   const [overlay, labels] = await Promise.all([
     compact ? Promise.resolve({ translation_status: "localized" as const, heading_source: null, blocks: [] }) : sectionOverlay(original, code, target, section, allowAI),

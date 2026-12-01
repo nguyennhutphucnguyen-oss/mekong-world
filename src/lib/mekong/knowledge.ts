@@ -17,6 +17,7 @@ export const referencePlaceSchema = z.object({
 });
 export type ReferencePlace = z.infer<typeof referencePlaceSchema>;
 export const countryGuideSchema = z.object({
+  summary: z.string().nullable().default(null),
   country: z.string(), checked_at: z.string(), version: z.string().default("legacy"), language: z.string().default("en"), translation_status: z.enum(["original", "localized", "ai", "unavailable"]).default("original"),
   facts: z.object({ capital: z.string().nullable(), population: z.number().nullable(), area_km2: z.number().nullable(), currencies: z.array(z.string()), languages: z.array(z.string()), regional_languages: z.array(z.string()).default([]), language_scope_verified: z.boolean().default(false), ethnic_groups: z.array(z.string()).default([]), calling_code: z.string().nullable(), driving_side: z.string().nullable(), wikidata: z.string().nullable() }),
   sections: z.record(z.string(), z.array(textBlockSchema)),
@@ -31,6 +32,19 @@ export const countryGuideSchema = z.object({
 });
 export type CountryGuide = z.infer<typeof countryGuideSchema>;
 export type TextBlock = z.infer<typeof textBlockSchema>;
+
+/** At most two complete introductory sentences, never a cut-off paragraph. */
+export function countrySummaryText(text: string, language = "en"): string | null {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const sentences = [...new Intl.Segmenter(language, { granularity: "sentence" }).segment(clean)].slice(0, 2);
+  let summary = "";
+  for (const sentence of sentences) {
+    const next = [summary, sentence.segment.trim()].filter(Boolean).join(" ");
+    if (next.length > 240 || !/[.!?。！？]["'”’)]?$/.test(next)) break;
+    summary = next;
+  }
+  return summary || null;
+}
 
 /** A read-only projection: never overwrite or delete the original full travel cache. */
 export function compactGuide(guide: CountryGuide): CountryGuide {

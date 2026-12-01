@@ -1,4 +1,7 @@
 # MEKONG WORLD MVP
+## Country-page travel-card layout (feature freeze)
+- [x] Apply the supplied layout globally and add short native Wikipedia introductions with a 30-day cache, no AI.
+- [x] Angola, Vietnam and Chile mobile photos/credits, 2×2 facts and tabs verified; desktop four-column facts and build OK, Pi sign-in untouched, no publication. Angola uses the permitted English intro fallback.
 ## Country Guide simplification
 - [x] Globally show Community (default), Scenery, Heritage; keep cover, flag, facts and travel action.
 - [x] Restrict guide-only retrieval to retained content and stop guide scheduled enrichment; preserve stored data and other travel consumers.
