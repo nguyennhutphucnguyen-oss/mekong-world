@@ -1,45 +1,65 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), update: vi.fn(), eq: vi.fn() }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: () => ({ update: mocks.update }) } }));
-import { refreshSharedRates } from "@/lib/mekong/pricing-refresh.server";
+import { buildCmcPiPrice, decidePiPrice, lockPiQuote } from "@/lib/mekong/pricing";
+import { refreshPiPrice } from "@/lib/mekong/pricing-refresh.server";
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: {} }));
 
-beforeEach(() => {
-  vi.restoreAllMocks();
-  mocks.rpc.mockReset().mockResolvedValue({ data: true, error: null });
-  mocks.eq.mockReset().mockResolvedValue({ error: null });
-  mocks.update.mockReset().mockReturnValue({ eq: mocks.eq });
-});
-describe("Shared free API refresh", () => {
-  it("makes no external request when the durable refresh lease is already held", async () => {
-    mocks.rpc.mockResolvedValue({ data: false, error: null });
-    const fetch = vi.spyOn(globalThis, "fetch");
-    expect(await refreshSharedRates()).toBe(false);
-    expect(fetch).not.toHaveBeenCalled();
+/** Minimal chainable stand-in for the service client that records writes. */
+function fakeDb(cache: { pi_usd: number | null; pi_source: string; pi_api_calls: number }, lastSample: { price_usd: number; status: string } | null = null) {
+  const writes: { table: string; op: string; value: Record<string, unknown> }[] = [];
+  const chain = (table: string) => {
+    const c: Record<string, unknown> = {};
+    const self = () => c;
+    Object.assign(c, {
+      select: self, order: self, limit: self, eq: (..._a: unknown[]) => c,
+      single: async () => ({ data: cache, error: null }), maybeSingle: async () => ({ data: lastSample, error: null }),
+      update: (value: Record<string, unknown>) => { writes.push({ table, op: "update", value }); return { eq: async () => ({ error: null }) }; },
+      insert: async (value: Record<string, unknown>) => { writes.push({ table, op: "insert", value }); return { error: null }; },
+    });
+    return c;
+  };
+  return { db: { from: chain } as never, writes };
+}
+const cmc = (price: number, at = "2026-12-01T12:00:00.000Z") => Response.json({ data: [{ id: 35697, quote: [{ symbol: "USD", price, last_updated: at }] }] });
+const NOW = Date.parse("2026-12-01T12:01:00Z");
+
+describe("CoinMarketCap Pi price feed", () => {
+  beforeEach(() => vi.restoreAllMocks());
+  it("without the secret stores not_configured and makes no request", async () => {
+    const { db, writes } = fakeDb({ pi_usd: 0.05, pi_source: "coingecko", pi_api_calls: 0 }); const f = vi.fn();
+    expect(await refreshPiPrice(db, undefined, f, NOW)).toBe("not_configured");
+    expect(f).not.toHaveBeenCalled();
+    expect(writes[0]?.value).toMatchObject({ pi_status: "not_configured" });
   });
-  it("uses only the approved free reference and Pi market endpoints and stores their real quotes", async () => {
-    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async input => String(input).includes("frankfurter")
-      ? Response.json([{ base: "USD", quote: "VND", rate: 25867, date: "2026-11-27" }])
-      : Response.json({ "pi-network": { usd: 0.04993837, last_updated_at: 1796002184 } }));
-    expect(await refreshSharedRates()).toBe(true);
-    expect(fetch).toHaveBeenCalledWith("https://api.frankfurter.dev/v2/rates?base=USD", expect.any(Object));
-    expect(fetch).toHaveBeenCalledWith("https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd&include_last_updated_at=true", expect.any(Object));
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ fiat: { VND: 25867, USD: 1 } }));
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ pi_usd: 0.04993837 }));
+  it("calls the v3 endpoint with the server-side key header and accepts the first price", async () => {
+    const { db, writes } = fakeDb({ pi_usd: null, pi_source: "", pi_api_calls: 3 }); const f = vi.fn(async () => cmc(0.21));
+    expect(await refreshPiPrice(db, "k", f as never, NOW)).toBe("accepted");
+    expect(f).toHaveBeenCalledWith(expect.stringContaining("pro-api.coinmarketcap.com/v3/cryptocurrency/quotes/latest?id=35697"), expect.objectContaining({ headers: expect.objectContaining({ "X-CMC_PRO_API_KEY": "k" }) }));
+    expect(writes.find(w => w.value["pi_status"] === "ok")?.value).toMatchObject({ pi_usd: 0.21, pi_source: "coinmarketcap" });
   });
-  it("preserves last-good prices during outages and releases the lease", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Provider offline"));
-    await refreshSharedRates();
-    expect(mocks.update.mock.calls.map(call => call[0])).toEqual([{ fiat_error: "Provider offline" }, { pi_error: "Provider offline" }, { lease_until: null }]);
+  it("holds a jump over 25% and keeps the last accepted price", async () => {
+    const { db, writes } = fakeDb({ pi_usd: 0.2, pi_source: "coinmarketcap", pi_api_calls: 0 });
+    expect(await refreshPiPrice(db, "k", (async () => cmc(0.3)) as never, NOW)).toBe("held");
+    expect(writes.some(w => w.value["pi_usd"] === 0.3 && w.table === "exchange_rate_cache")).toBe(false);
   });
-  it("records provider backoff separately without fabricating a future checked timestamp", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 429, headers: { "Retry-After": "600" } }));
-    const before = Date.now();
-    await refreshSharedRates();
-    const updates = mocks.update.mock.calls.map(call => call[0] as Record<string, unknown>);
-    const delay = updates.find(update => typeof update["retry_after"] === "string");
-    expect(delay).toBeDefined();
-    expect(Date.parse(String(delay?.["retry_after"])) - before).toBeGreaterThanOrEqual(600000);
-    expect(updates.some(update => "checked_at" in update || "fiat" in update || "pi_usd" in update)).toBe(false);
+  it("accepts the jump when the next fetch confirms it", () => {
+    expect(decidePiPrice(0.2, 0.3, 0.31)).toBe("accepted");
+    expect(decidePiPrice(0.2, null, 0.24)).toBe("accepted");
+    expect(decidePiPrice(0.2, null, 0.26)).toBe("held");
+  });
+  it("keeps the last-good price on provider errors", async () => {
+    const { db, writes } = fakeDb({ pi_usd: 0.2, pi_source: "coinmarketcap", pi_api_calls: 0 });
+    expect(await refreshPiPrice(db, "k", (async () => new Response("", { status: 500 })) as never, NOW)).toBe("error");
+    expect(writes.some(w => w.table === "exchange_rate_cache" && "pi_usd" in w.value)).toBe(false);
+  });
+  it("rejects responses for other coins or future timestamps", () => {
+    expect(() => buildCmcPiPrice({ data: [{ id: 1, quote: [{ symbol: "USD", price: 1, last_updated: "2026-12-01T00:00:00Z" }] }] })).toThrow();
+    expect(() => buildCmcPiPrice({ data: [{ id: 35697, quote: [{ symbol: "USD", price: 1, last_updated: "2030-01-01T00:00:00Z" }] }] }, NOW)).toThrow();
+  });
+  it("locks checkout quotes for ten minutes and refuses stale or unconfigured feeds", () => {
+    const q = lockPiQuote(52000, "VND", { VND: 26000, USD: 1 }, 0.2, "2026-12-01T11:50:00Z", "ok", NOW);
+    expect(q?.amountPi).toBeCloseTo(10, 5);
+    expect(Date.parse(q!.expiresAt) - NOW).toBe(600000);
+    expect(lockPiQuote(52000, "VND", { VND: 26000 }, 0.2, "2026-12-01T11:20:00Z", "ok", NOW)).toBeNull();
+    expect(lockPiQuote(52000, "VND", { VND: 26000 }, 0.2, "2026-12-01T11:59:00Z", "not_configured", NOW)).toBeNull();
   });
 });

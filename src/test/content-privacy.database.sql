@@ -15,7 +15,7 @@ BEGIN
   IF NOT public.account_reward_excluded(a) THEN RAISE EXCEPTION 'Unlinked personal account rewarded'; END IF;
   INSERT INTO public.pi_identity_links(user_id,pi_uid,pi_username) VALUES(a,a::text,'test_'||replace(a::text,'-','')),(business,business::text,'test_'||replace(business::text,'-',''));
   IF public.account_reward_excluded(a) THEN RAISE EXCEPTION 'Linked personal account incorrectly excluded'; END IF;
-  IF NOT public.account_reward_excluded(business) THEN RAISE EXCEPTION 'Linked business can earn'; END IF;
+  IF public.account_reward_excluded(business) THEN RAISE EXCEPTION 'Pi-linked business must earn (owner decision)'; END IF;
   BEGIN
     INSERT INTO public.posts(user_id,body,status) VALUES(business,'Rollback-only profile completion check','pending');
     RAISE EXCEPTION 'Incomplete business profile allowed posting';

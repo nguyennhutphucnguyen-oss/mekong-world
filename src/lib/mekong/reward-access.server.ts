@@ -5,5 +5,5 @@ export async function requireRewardRecipient(db: SupabaseClient<Database>, userI
   const result = userId
     ? await db.rpc("reward_recipient_eligible", { _user: userId })
     : await db.rpc("my_reward_eligibility");
-  if (result.error || result.data !== true) throw new Error("Business and Founder accounts cannot receive rewards; normal interactions remain available.");
+  if (result.error || result.data !== true) throw new Error("This account cannot receive rewards: link a verified Pi account (Founder accounts never earn); normal interactions remain available.");
 }

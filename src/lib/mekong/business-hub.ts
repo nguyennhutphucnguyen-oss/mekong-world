@@ -1,5 +1,6 @@
+import { missingDetails } from "./business-templates";
 /** Client-safe merchant-centre rules: profile checklist, to-do counts and period comparison. */
-export type ChecklistInput = { name: string; description: string | null; cover: boolean; photos: number; located: boolean; hours: string | null; pricedItems: number; contact: string | null; links: number; piDeclared: boolean };
+export type ChecklistInput = { name: string; description: string | null; cover: boolean; photos: number; located: boolean; hours: string | null; pricedItems: number; contact: string | null; links: number; piDeclared: boolean; template?: string | null; details?: unknown };
 export type ChecklistKey = "basic" | "photos" | "map" | "hours" | "catalog" | "contact" | "pi";
 export function businessChecklist(b: ChecklistInput): { key: ChecklistKey; done: boolean; view: string }[] {
   return [
@@ -7,7 +8,8 @@ export function businessChecklist(b: ChecklistInput): { key: ChecklistKey; done:
     { key: "photos", done: b.cover && b.photos >= 3, view: "details" },
     { key: "map", done: b.located, view: "details" },
     { key: "hours", done: !!b.hours?.trim(), view: "details" },
-    { key: "catalog", done: b.pricedItems >= 1, view: "catalog" },
+    // Category templates use the same required list as registration validation and the approval sheet.
+    { key: "catalog", done: b.template ? missingDetails(b.template, b.details).length === 0 : b.pricedItems >= 1, view: "details" },
     { key: "contact", done: !!b.contact?.trim() || b.links > 0, view: "details" },
     { key: "pi", done: b.piDeclared, view: "payments" },
   ];
@@ -25,3 +27,5 @@ export function todoCounts(t: { reviews: { replied: boolean }[]; quotes: { statu
   return { unreplied: t.reviews.filter(r => !r.replied).length, quotes: t.quotes.filter(q => q.status === "requested").length,
     photos: t.mediaState === "approved" ? 0 : t.photoCount, info: t.checklist.filter(c => !c.done).length };
 }
+/** Next unfinished items first, capped for the compact merchant card. */
+export function nextUnfinished<T extends { done: boolean }>(items: T[], limit = 3) { return items.filter(i => !i.done).slice(0, limit); }

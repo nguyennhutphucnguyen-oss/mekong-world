@@ -354,6 +354,49 @@ export type Database = {
           },
         ]
       }
+      business_drafts: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          place_id: string | null
+          step: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          id?: string
+          place_id?: string | null
+          step?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          place_id?: string | null
+          step?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_drafts_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_insight_events: {
         Row: {
           created_at: string
@@ -388,6 +431,42 @@ export type Database = {
             foreignKeyName: "business_insight_events_place_id_fkey"
             columns: ["place_id"]
             isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_private_details: {
+        Row: {
+          licence_number: string
+          licence_path: string | null
+          place_id: string
+          representative_name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          licence_number?: string
+          licence_path?: string | null
+          place_id: string
+          representative_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          licence_number?: string
+          licence_path?: string | null
+          place_id?: string
+          representative_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_private_details_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: true
             referencedRelation: "places"
             referencedColumns: ["id"]
           },
@@ -636,8 +715,12 @@ export type Database = {
           fiat_error: string
           id: string
           lease_until: string | null
+          pi_api_calls: number
           pi_at: string | null
+          pi_checked_at: string | null
           pi_error: string
+          pi_source: string
+          pi_status: string
           pi_usd: number | null
           refresh_seconds: number
           retry_after: string | null
@@ -651,8 +734,12 @@ export type Database = {
           fiat_error?: string
           id: string
           lease_until?: string | null
+          pi_api_calls?: number
           pi_at?: string | null
+          pi_checked_at?: string | null
           pi_error?: string
+          pi_source?: string
+          pi_status?: string
           pi_usd?: number | null
           refresh_seconds?: number
           retry_after?: string | null
@@ -665,8 +752,12 @@ export type Database = {
           fiat_error?: string
           id?: string
           lease_until?: string | null
+          pi_api_calls?: number
           pi_at?: string | null
+          pi_checked_at?: string | null
           pi_error?: string
+          pi_source?: string
+          pi_status?: string
           pi_usd?: number | null
           refresh_seconds?: number
           retry_after?: string | null
@@ -2153,6 +2244,156 @@ export type Database = {
           },
         ]
       }
+      pi_orders: {
+        Row: {
+          amount_pi: number
+          created_at: string
+          fiat_amount: number | null
+          fiat_currency: string | null
+          id: string
+          item_id: string | null
+          item_name: string
+          kind: string
+          memo: string
+          payer_id: string
+          payment_id: string | null
+          pi_usd: number | null
+          place_id: string | null
+          quote_expires_at: string
+          sandbox: boolean
+          status: string
+          txid: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_pi: number
+          created_at?: string
+          fiat_amount?: number | null
+          fiat_currency?: string | null
+          id?: string
+          item_id?: string | null
+          item_name?: string
+          kind: string
+          memo: string
+          payer_id: string
+          payment_id?: string | null
+          pi_usd?: number | null
+          place_id?: string | null
+          quote_expires_at: string
+          sandbox?: boolean
+          status?: string
+          txid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_pi?: number
+          created_at?: string
+          fiat_amount?: number | null
+          fiat_currency?: string | null
+          id?: string
+          item_id?: string | null
+          item_name?: string
+          kind?: string
+          memo?: string
+          payer_id?: string
+          payment_id?: string | null
+          pi_usd?: number | null
+          place_id?: string | null
+          quote_expires_at?: string
+          sandbox?: boolean
+          status?: string
+          txid?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pi_orders_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "place_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pi_orders_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pi_orders_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pi_payment_events: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          order_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          order_id: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pi_payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "pi_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pi_price_samples: {
+        Row: {
+          error: string
+          fetched_at: string
+          id: string
+          price_usd: number | null
+          source: string
+          source_updated_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string
+          fetched_at?: string
+          id?: string
+          price_usd?: number | null
+          source?: string
+          source_updated_at?: string | null
+          status: string
+        }
+        Update: {
+          error?: string
+          fetched_at?: string
+          id?: string
+          price_usd?: number | null
+          source?: string
+          source_updated_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       pi_security_events: {
         Row: {
           action: string
@@ -2387,7 +2628,9 @@ export type Database = {
           accepted_cryptocurrencies: string[]
           address: string
           business_status: string
+          business_template: string | null
           category: string
+          category_details: NonNullable<Json>
           category_id: string | null
           city: string
           contact: string
@@ -2409,6 +2652,7 @@ export type Database = {
           is_business: boolean
           is_demo: boolean
           is_published: boolean
+          is_test: boolean
           latest_experience: string | null
           latitude: number | null
           listing_decision: string
@@ -2445,7 +2689,9 @@ export type Database = {
           accepted_cryptocurrencies?: string[]
           address?: string
           business_status?: string
+          business_template?: string | null
           category: string
+          category_details?: NonNullable<Json>
           category_id?: string | null
           city?: string
           contact?: string
@@ -2467,6 +2713,7 @@ export type Database = {
           is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
+          is_test?: boolean
           latest_experience?: string | null
           latitude?: number | null
           listing_decision?: string
@@ -2502,7 +2749,9 @@ export type Database = {
           accepted_cryptocurrencies?: string[]
           address?: string
           business_status?: string
+          business_template?: string | null
           category?: string
+          category_details?: NonNullable<Json>
           category_id?: string | null
           city?: string
           contact?: string
@@ -2524,6 +2773,7 @@ export type Database = {
           is_business?: boolean
           is_demo?: boolean
           is_published?: boolean
+          is_test?: boolean
           latest_experience?: string | null
           latitude?: number | null
           listing_decision?: string
@@ -3806,7 +4056,9 @@ export type Database = {
           accepted_cryptocurrencies: string[]
           address: string
           business_status: string
+          business_template: string | null
           category: string
+          category_details: NonNullable<Json>
           category_id: string | null
           city: string
           contact: string
@@ -3828,6 +4080,7 @@ export type Database = {
           is_business: boolean
           is_demo: boolean
           is_published: boolean
+          is_test: boolean
           latest_experience: string | null
           latitude: number | null
           listing_decision: string
@@ -4081,6 +4334,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      manages_business: { Args: { _place: string }; Returns: boolean }
       media_usage_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       my_passport: { Args: Record<PropertyKey, never>; Returns: Json }
       my_reward_eligibility: {
@@ -4105,6 +4359,18 @@ export type Database = {
       owner_catalog_change: {
         Args: { _action: string; _user: string; _values: Json }
         Returns: Json
+      }
+      owner_create_test_business: {
+        Args: { _category: string; _template: string }
+        Returns: string
+      }
+      owner_delete_test_businesses: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      owner_review_business: {
+        Args: { _approve: boolean; _place: string; _reason: string }
+        Returns: string
       }
       owns_verified_place: { Args: { _place: string }; Returns: boolean }
       passport_identities: { Args: { _users: string[] }; Returns: Json }

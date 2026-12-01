@@ -701,6 +701,27 @@
       "when": 1796123211275,
       "tag": "0099_first_run_profile_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796128657554,
+      "tag": "0100_merchant_approval_test_business_wizard_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796128720060,
+      "tag": "0101_pi_price_feed_and_testnet_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796128827089,
+      "tag": "0102_exclude_test_businesses_from_analytics",
+      "breakpoints": true
     }
   ]
 }

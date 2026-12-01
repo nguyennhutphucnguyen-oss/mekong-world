@@ -6,7 +6,8 @@ export const DEFAULT_CONTENT_PRIVACY: ContentPrivacy = { audience: "public", com
 export const AUDIENCE_LABELS = { public: ["Công khai","Public"], followers: ["Người theo dõi","Followers"], only_me: ["Chỉ mình tôi","Only me"] } as const;
 export function audienceAllows(audience: ContentPrivacy["audience"], owner: boolean, follower: boolean, blocked = false) { return owner || (!blocked && (audience === "public" || (audience === "followers" && follower))); }
 export function capabilityAllows(policy: string, follower: boolean, blocked = false) { return !blocked && (policy === "everyone" || (policy === "followers" && follower)); }
-export function personalRewardAllowed(piLinked: boolean, business: boolean, founder: boolean) { return piLinked && !business && !founder; }
+/** Owner decision: any account with a verified Pi link earns (business included); Google-only accounts and the Founder never do. */
+export function personalRewardAllowed(piLinked: boolean, _business: boolean, founder: boolean) { return piLinked && !founder; }
 
 /** Feed visibility is audience-only; owner access does not put private media in a feed. */
 export function feedAudienceAllows(audience: ContentPrivacy["audience"], surface: "flow" | "explore", follower: boolean, blocked = false) { return !blocked && (audience === "public" || (surface === "flow" && audience === "followers" && follower)); }

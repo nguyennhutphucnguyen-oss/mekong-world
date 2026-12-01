@@ -2,7 +2,11 @@ import { UI_COPY, translateUiValue } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
+import { MERCHANT_COPY } from "@/lib/mekong/merchant-copy";
+import { BusinessPiPayments } from "@/components/mekong/pi-payments";
 import { useServerFn } from "@tanstack/react-start";
 import { LineChart, Line, XAxis, ResponsiveContainer, Tooltip } from "recharts";
 import { Building2, Eye, Navigation, Bookmark, Star, Pencil, Images, Utensils, Clock, MessageSquareText, Inbox, QrCode, BarChart3, LifeBuoy, ChevronRight, ChevronDown, BadgeCheck, Check, Plus, Share2, ShieldCheck, Coins, TrendingUp, TrendingDown } from "lucide-react";
@@ -11,8 +15,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { useMekong } from "@/components/mekong/context";
 import { AgentQuoteInbox } from "@/components/mekong/flight-agents-ui";
 import { ShareSheet } from "@/components/mekong/share-sheet";
-import { getManagedBusinesses, getBusinessReviews } from "@/lib/mekong/business-hub.functions";
-import { checklistPercent, periodChange, todoCounts, ownerCanEdit, type ChecklistKey } from "@/lib/mekong/business-hub";
+import { getManagedBusinesses, getBusinessReviews, reviewBusiness } from "@/lib/mekong/business-hub.functions";
+import { checklistPercent, periodChange, todoCounts, ownerCanEdit, nextUnfinished, type ChecklistKey } from "@/lib/mekong/business-hub";
 import { getBusinessInsight } from "@/lib/mekong/journey.functions";
 import { getAgentQuoteInbox } from "@/lib/mekong/flight-agents.functions";
 import { FLIGHT_AGENT_CATEGORY } from "@/lib/mekong/flight-agents";
@@ -22,6 +26,7 @@ import { pageHead } from "@/lib/mekong/content";
 
 export const Route = createFileRoute("/business")({
   head: () => pageHead("Merchant centre", "Manage your MEKONG WORLD business: profile, photos, catalog and prices, opening hours, reviews, quote requests, statistics and QR code."),
+  validateSearch: (s: Record<string, unknown>): { id?: string } => typeof s["id"] === "string" && /^[0-9a-f-]{36}$/.test(s["id"]) ? { id: s["id"] } : {},
   component: BusinessHub,
 });
 
@@ -37,7 +42,7 @@ function BusinessHub() {
   const { user, ready, language } = useMekong(), en = language === "en";
   const get = useServerFn(getManagedBusinesses);
   const q = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => get(), enabled: !!user, retry: false });
-  const [pick, setPick] = useState<string | null>(null), [switcher, setSwitcher] = useState(false), [share, setShare] = useState(false);
+  const search = Route.useSearch(), [pick, setPick] = useState<string | null>(search.id ?? null), [switcher, setSwitcher] = useState(false), [share, setShare] = useState(false);
   const title = en ? uiCopy.u_c50d25de42 : uiCopy.u_c50d25de42;
   if (!ready) return <p className="page-width py-12">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>;
   if (!user) return <div className="page-width py-12"><h1 className="section-title">{title}</h1><Button asChild className="mt-5"><Link to="/auth">{en ? uiCopy.u_1d5caf099f : uiCopy.u_1d5caf099f}</Link></Button></div>;
@@ -45,10 +50,12 @@ function BusinessHub() {
   if (q.isPending) return <p className="page-width py-12" aria-busy="true">{en ? uiCopy.u_577a1d5910 : uiCopy.u_577a1d5910}</p>;
   if (q.isError) return <p className="page-width py-12" role="alert">{en ? uiCopy.u_f6cbb5e6fb : uiCopy.u_f6cbb5e6fb}</p>;
   if (!biz) return <div className="page-width py-6"><h1 className="section-title mb-4">{title}</h1><section className="biz-empty"><Building2 size={36} className="text-primary" /><p>{en ? uiCopy.u_606654a8f9 : uiCopy.u_606654a8f9}</p><Button asChild><Link to="/connect">{en ? uiCopy.u_255c4aa833 : uiCopy.u_255c4aa833}</Link></Button></section></div>;
-  const canEdit = ownerCanEdit(biz.status, biz.mine, biz.contributor), pct = checklistPercent(biz.checklist);
+  const canEdit = ownerCanEdit(biz.status, biz.mine, biz.contributor), pct = checklistPercent(biz.checklist), mc = MERCHANT_COPY[language];
   const cat = en ? biz.categoryName : biz.categoryNameVi || biz.categoryName;
+  const hint = biz.isTest ? mc.testHint : biz.status === "verified" ? mc.verifiedHint : biz.status === "pending" ? mc.pendingHint : mc.rejectedHint;
   return <div className="mc-page">
     <h1 className="sr-only">{title}</h1>
+    {q.data?.founder && <OwnerBar biz={biz} />}
     <section className="mc-cover" style={biz.coverUrl ? { backgroundImage: `url(${biz.coverUrl})` } : undefined} />
     <div className="page-width">
       <section className="mc-head">
@@ -57,20 +64,20 @@ function BusinessHub() {
           <span>{biz.name}</span><ChevronDown size={18} className="shrink-0" />
         </button>
         <p className="mc-sub">{[biz.city, cat].filter(Boolean).join(" · ")}</p>
-        <div className="mc-meta"><StatusChip status={biz.status} en={en} />
+        <div className="mc-meta"><StatusChip status={biz.status} en={en} />{biz.isTest && <span className="biz-chip test">{mc.testBadge}</span>}
           {biz.ratingCount > 0 && biz.rating !== null && <span className="mc-rating"><Star size={14} className="fill-current" />{biz.rating.toFixed(1)} <small>({biz.ratingCount})</small></span>}</div>
-        {biz.status === "pending" && <p className="mc-note">{en ? uiCopy.u_e666cfd51e : uiCopy.u_e666cfd51e}</p>}
-        {biz.status === "rejected" && <div className="mc-reject"><p>{biz.reason || (en ? uiCopy.u_b0e87a01f2 : uiCopy.u_b0e87a01f2)}</p>{canEdit && <Link to="/connect" search={{ edit: biz.id, view: "details" }} className="mc-link">{en ? uiCopy.u_8e4a662865 : uiCopy.u_8e4a662865}<ChevronRight size={16} /></Link>}</div>}
+        <p className="mc-note">{biz.status === "rejected" && biz.reason ? biz.reason : hint}</p>
+        {biz.status === "rejected" && canEdit && <Link to="/connect" search={{ edit: biz.id }} className="mc-link">{en ? uiCopy.u_8e4a662865 : uiCopy.u_8e4a662865}<ChevronRight size={16} /></Link>}
         <div className="mc-actions">
           {biz.published ? <Button asChild variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? uiCopy.u_378ac5949a : uiCopy.u_378ac5949a}</Link></Button>
-            : <Button variant="outline" className="h-11" disabled>{en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb}</Button>}
+            : <Button variant="outline" className="h-11" disabled>{biz.isTest ? mc.testPreview : en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb}</Button>}
           <Button variant="outline" className="h-11" onClick={() => setShare(true)} disabled={!biz.published}><Share2 />{en ? uiCopy.u_1cb9508032 : uiCopy.u_1cb9508032}</Button>
-          {q.data?.founder && biz.status === "pending" && <Button asChild className="h-11"><Link to="/admin"><ShieldCheck />{en ? uiCopy.u_74c8ac4790 : uiCopy.u_74c8ac4790}</Link></Button>}
         </div>
       </section>
 
-      {(biz.status !== "verified" || pct < 100) && <Checklist biz={biz} en={en} pct={pct} canEdit={canEdit} />}
+      {pct < 100 && <Checklist biz={biz} en={en} pct={pct} canEdit={canEdit} />}
       <Dashboard key={biz.id} biz={biz} en={en} canEdit={canEdit} />
+      {(biz.mine || q.data?.founder) && <BusinessPiPayments placeId={biz.id} />}
     </div>
 
     <Sheet open={switcher} onOpenChange={setSwitcher}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
@@ -92,16 +99,53 @@ function StatusChip({ status, en }: { status: "verified" | "pending" | "rejected
 }
 
 function Checklist({ biz, en, pct, canEdit }: { biz: Biz; en: boolean; pct: number; canEdit: boolean }) {
- const uiCopy = useUiCopy();
-
+  const uiCopy = useUiCopy(), mc = MERCHANT_COPY[en ? "en" : "vi"], [all, setAll] = useState(false);
+  const done = biz.checklist.filter(c => c.done).length, shown = all ? biz.checklist : nextUnfinished(biz.checklist);
   return <section className="biz-card mt-4" aria-labelledby="mc-check">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-      <h2 id="mc-check" className="text-base font-semibold">{en ? uiCopy.u_cf415fd050 : uiCopy.u_cf415fd050}</h2>
+      <div className="min-w-0"><h2 id="mc-check" className="text-base font-semibold">{mc.profileDone} {done}/{biz.checklist.length}</h2>
+        <div className="mc-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /></div></div>
       <span className="mc-ring" style={{ "--pct": `${pct * 3.6}deg` } as React.CSSProperties} role="img" aria-label={`${pct}%`}><span>{pct}%</span></span>
     </div>
-    <ul className="mc-checks">{biz.checklist.map(c => { const body = <><span className={`mc-tick${c.done ? " done" : ""}`}>{c.done && <Check size={14} />}</span><span className="min-w-0 flex-1">{translateUiValue(CHECK_LABELS[c.key][en ? 0 : 1], uiCopy.locale)}</span><ChevronRight size={16} className="shrink-0 text-muted-foreground" /></>;
+    <ul className="mc-checks">{shown.map(c => { const body = <><span className={`mc-tick${c.done ? " done" : ""}`}>{c.done && <Check size={14} />}</span><span className="min-w-0 flex-1">{translateUiValue(CHECK_LABELS[c.key][en ? 0 : 1], uiCopy.locale)}</span><ChevronRight size={16} className="shrink-0 text-muted-foreground" /></>;
       return <li key={c.key}>{canEdit ? <Link to="/connect" search={{ edit: biz.id, view: c.view }}>{body}</Link> : <span>{body}</span>}</li>; })}</ul>
+    <button type="button" className="mc-link mt-2" onClick={() => setAll(a => !a)} aria-expanded={all}>{all ? mc.collapse : mc.seeAll}</button>
   </section>;
+}
+
+/** Owner-only review bar; merchants never see approve/reject. The server rechecks the owner role. */
+function OwnerBar({ biz }: { biz: Biz }) {
+  const { language, user } = useMekong(), mc = MERCHANT_COPY[language], uiCopy = useUiCopy(), client = useQueryClient(), review = useServerFn(reviewBusiness);
+  const [sheet, setSheet] = useState<null | "approve" | "reject">(null), [reason, setReason] = useState("");
+  const key = ["private", "managed-businesses", user?.id];
+  const m = useMutation({
+    mutationFn: (approve: boolean) => review({ data: { place_id: biz.id, approve, reason: approve ? "" : reason.trim() } }),
+    onSuccess: r => {
+      client.setQueryData(key, (old: Awaited<ReturnType<typeof getManagedBusinesses>> | undefined) => old && { ...old, rows: old.rows.map(x => x.id === biz.id ? { ...x, status: r.status, reason: r.status === "rejected" ? reason.trim() : "" } : x) });
+      toast.success(r.status === "verified" ? mc.approved : mc.rejected); setSheet(null); setReason("");
+      void client.invalidateQueries({ queryKey: key }); void client.invalidateQueries({ queryKey: ["private", "approval-queue"] });
+    },
+    onError: e => toast.error(`${mc.failed}: ${e instanceof Error ? e.message : String(e)}`),
+  });
+  const missing = biz.checklist.filter(c => !c.done);
+  return <div className="mc-ownerbar" role="region" aria-label={mc.adminMode}>
+    <ShieldCheck size={16} /><span className="min-w-0 flex-1 truncate">{mc.adminMode}</span>
+    {biz.status !== "verified" && <Button size="sm" className="h-9" onClick={() => setSheet("approve")}>{mc.approve}</Button>}
+    {biz.status !== "rejected" && <Button size="sm" variant="outline" className="h-9" onClick={() => setSheet("reject")}>{mc.reject}</Button>}
+    <Sheet open={sheet !== null} onOpenChange={o => !o && setSheet(null)}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+      <SheetHeader><SheetTitle>{sheet === "approve" ? mc.approveTitle : mc.rejectTitle}</SheetTitle><SheetDescription>{biz.name}</SheetDescription></SheetHeader>
+      {sheet === "approve" ? <div className="grid gap-3 p-4">
+        {missing.length ? <><p className="text-sm font-semibold">{mc.unfinished}</p><ul className="mc-checks">{missing.map(c => <li key={c.key}><span><span className="mc-tick" /><span className="min-w-0 flex-1">{translateUiValue(CHECK_LABELS[c.key][language === "en" ? 0 : 1], uiCopy.locale)}</span></span></li>)}</ul></> : <p className="text-sm">{mc.allDone}</p>}
+        <Button className="h-12" disabled={m.isPending} onClick={() => m.mutate(true)}>{missing.length ? mc.stillApprove : mc.approve}</Button>
+        <Button variant="outline" className="h-12" onClick={() => setSheet(null)}>{mc.cancel}</Button>
+      </div> : <form className="grid gap-3 p-4" onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 5) m.mutate(false); }}>
+        <label className="form-label" htmlFor="reject-reason">{mc.reasonLabel}</label>
+        <Textarea id="reject-reason" value={reason} onChange={e => setReason(e.target.value)} rows={4} maxLength={500} required minLength={5} aria-describedby="reject-hint" />
+        <small id="reject-hint" className="text-muted-foreground">{mc.reasonHint}</small>
+        <Button type="submit" variant="destructive" className="h-12" disabled={m.isPending || reason.trim().length < 5}>{mc.reject}</Button>
+      </form>}
+    </SheetContent></Sheet>
+  </div>;
 }
 
 function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boolean }) {
@@ -148,13 +192,6 @@ function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boole
   ];
   const shown = panel === "reviews" ? reviews : reviews.slice(0, 3);
   return <>
-    {verified && <section className="mt-5" aria-label={en ? uiCopy.u_adf1a7730b : uiCopy.u_adf1a7730b}>
-      <div className="mb-3 flex gap-2" role="tablist">{([1, 7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d === 1 ? (en ? uiCopy.u_0048b6a408 : uiCopy.u_0048b6a408) : `${d} ${en ? uiCopy.u_8ccdd04078 : uiCopy.u_8ccdd04078}`}</button>)}</div>
-      <div className="mc-kpis">{kpis.map(k => <article key={k.l}><k.i size={18} className="text-primary" /><strong>{cur.isPending ? "…" : k.v}</strong><span>{k.l}</span>
-        {k.c !== null && <em className={k.c >= 0 ? "up" : "down"}>{k.c >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{k.c >= 0 ? "▲" : "▼"} {Math.abs(k.c)}%</em>}</article>)}</div>
-      {days > 1 && (s?.trend.length ?? 0) > 1 && <div className="biz-card mt-3 h-40"><ResponsiveContainer width="100%" height="100%"><LineChart data={s!.trend}><XAxis dataKey="day" tickFormatter={(d: string) => d.slice(8)} fontSize={11} /><Tooltip /><Line type="monotone" dataKey="views" stroke="var(--primary)" strokeWidth={2} dot={false} name={en ? uiCopy.u_06209dea62 : uiCopy.u_06209dea62} /></LineChart></ResponsiveContainer></div>}
-    </section>}
-
     <section className="mt-5" aria-labelledby="mc-todo"><h2 id="mc-todo" className="mc-h2">{en ? uiCopy.u_33183420a2 : uiCopy.u_33183420a2}</h2>
       <div className="mc-todo">{todos.map(t => { const body = <><strong>{t.n}</strong><span>{t.l}</span></>, cls = `mc-todo-item${t.n ? "" : " zero"}`;
         return "go" in t ? <button key={t.k} type="button" className={cls} onClick={t.go}>{body}</button> : <Link key={t.k} className={cls} {...("link" in t ? t.link : {}) as Parameters<typeof Link>[0]}>{body}</Link>; })}</div>
@@ -165,6 +202,13 @@ function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boole
         if (t.soon) return <span key={t.label} className="mc-tool disabled" aria-disabled="true">{body}</span>;
         return t.onClick ? <button key={t.label} type="button" className="mc-tool" onClick={t.onClick}>{body}</button> : <Link key={t.label} className="mc-tool" {...(t.link as Parameters<typeof Link>[0])}>{body}</Link>; })}</div>
     </nav>
+    {verified && <section className="mt-5" aria-label={en ? uiCopy.u_adf1a7730b : uiCopy.u_adf1a7730b}>
+      <div className="mb-3 flex gap-2" role="tablist">{([1, 7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d === 1 ? (en ? uiCopy.u_0048b6a408 : uiCopy.u_0048b6a408) : `${d} ${en ? uiCopy.u_8ccdd04078 : uiCopy.u_8ccdd04078}`}</button>)}</div>
+      <div className="mc-kpis">{kpis.map(k => <article key={k.l}><k.i size={18} className="text-primary" /><strong>{cur.isPending ? "…" : k.v}</strong><span>{k.l}</span>
+        {k.c !== null && <em className={k.c >= 0 ? "up" : "down"}>{k.c >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{k.c >= 0 ? "▲" : "▼"} {Math.abs(k.c)}%</em>}</article>)}</div>
+      {days > 1 && (s?.trend.length ?? 0) > 1 && <div className="biz-card mt-3 h-40"><ResponsiveContainer width="100%" height="100%"><LineChart data={s!.trend}><XAxis dataKey="day" tickFormatter={(d: string) => d.slice(8)} fontSize={11} /><Tooltip /><Line type="monotone" dataKey="views" stroke="var(--primary)" strokeWidth={2} dot={false} name={en ? uiCopy.u_06209dea62 : uiCopy.u_06209dea62} /></LineChart></ResponsiveContainer></div>}
+    </section>}
+
     {panel === "quotes" && agent && <section className="biz-card mt-4"><AgentQuoteInbox placeId={biz.id} /></section>}
 
     <section className="mt-5" aria-labelledby="mc-rev"><h2 id="mc-rev" className="mc-h2">{panel === "reviews" ? (en ? uiCopy.u_30333d8358 : uiCopy.u_30333d8358) : (en ? uiCopy.u_e76a3a3595 : uiCopy.u_e76a3a3595)}</h2>

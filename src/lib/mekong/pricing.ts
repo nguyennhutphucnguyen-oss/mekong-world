@@ -59,3 +59,41 @@ export function conversionStatus(from: string, to: string, dates: Record<string,
     sourceAt: at(from), targetAt: at(to),
   };
 }
+/** CoinMarketCap v3 quotes/latest for Pi (UCID 35697), USD quote only. */
+export const PI_CMC_ID = 35697;
+export const PI_JUMP_LIMIT = 0.25;
+export const PI_STALE_MS = 30 * 60_000;
+const cmcQuote = z.object({ price: z.number().finite().positive(), last_updated: z.string().refine(s => Number.isFinite(Date.parse(s))) });
+export const cmcResponseSchema = z.object({ data: z.union([
+  z.array(z.object({ id: z.number(), quote: z.union([z.array(z.object({ symbol: z.string().optional(), id: z.number().optional() }).and(cmcQuote)), z.record(z.string(), cmcQuote)]) })),
+  z.record(z.string(), z.object({ id: z.number(), quote: z.record(z.string(), cmcQuote) })),
+]) });
+/** Extracts the native Pi/USD price; rejects other coins, missing USD quotes and future timestamps. */
+export function buildCmcPiPrice(value: unknown, now = Date.now()) {
+  const data = cmcResponseSchema.parse(value).data;
+  const coin = Array.isArray(data) ? data.find(c => c.id === PI_CMC_ID) : data[String(PI_CMC_ID)];
+  if (!coin) throw new Error("Pi missing from CoinMarketCap response");
+  const quotes = coin.quote;
+  const usd = Array.isArray(quotes) ? quotes.find(q => q.symbol === "USD" || q.id === 2781) : quotes["USD"];
+  if (!usd) throw new Error("Pi USD quote missing");
+  const at = Date.parse(usd.last_updated);
+  if (at > now + 300000) throw new Error("Invalid Pi source timestamp");
+  return { price: usd.price, sourceAt: new Date(at).toISOString() };
+}
+/**
+ * Outlier guard: accept within ±25% of the last accepted price; otherwise hold it and accept only when
+ * the next fetch confirms (within 25% of the held value). The first-ever value is accepted.
+ */
+export function decidePiPrice(lastAccepted: number | null, held: number | null, next: number): "accepted" | "held" {
+  if (!lastAccepted) return "accepted";
+  if (Math.abs(next - lastAccepted) / lastAccepted <= PI_JUMP_LIMIT) return "accepted";
+  if (held && Math.abs(next - held) / held <= PI_JUMP_LIMIT) return "accepted";
+  return "held";
+}
+/** Ten-minute checkout quote from a fiat price; null when the π feed is unconfigured or stale. */
+export function lockPiQuote(amount: number, currency: string, rates: Record<string, number>, piUsd: number | null, piAt: string | null, status: string, now = Date.now()) {
+  if (status === "not_configured" || !piUsd || !piAt || now - Date.parse(piAt) > PI_STALE_MS) return null;
+  const pi = convertPrice(amount, currency, "PI", rates, piUsd);
+  if (pi === null || pi <= 0) return null;
+  return { amountPi: Math.ceil(pi * 1e7) / 1e7, piUsd, expiresAt: new Date(now + 10 * 60_000).toISOString() };
+}

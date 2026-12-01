@@ -33,6 +33,8 @@ import { AdminModeration } from "@/components/mekong/admin-moderation";
 import { AdminAudit } from "@/components/mekong/admin-audit";
 import { AdminMediaTrust } from "@/components/mekong/admin-media-trust";
 import { AdminPlaces } from "@/components/mekong/admin-places";
+import { AdminBusinessQueue } from "@/components/mekong/admin-business-queue";
+import { AdminPiRevenue } from "@/components/mekong/admin-pi-revenue";
 import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
 import { AdminPassport } from "@/components/mekong/admin-passport";
 import { AdminRewards } from "@/components/mekong/admin-rewards";
@@ -400,6 +402,8 @@ export default function AdminWorkspace() {
               <AdminModeration key={module} module={module} />
             )}
             {module === "media" && <AdminMediaTrust/>}
+            {module === "businesses" && data.isFounder && <AdminBusinessQueue />}
+            {module === "revenue" && data.isFounder && <AdminPiRevenue />}
             {(module === "places" || module === "businesses") && (
               <><AdminPlaces key={module} businesses={module === "businesses"} />{data.isFounder&&<AdminRatingReviews/>}</>
             )}

@@ -219,7 +219,7 @@ function Profile() {
           <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc}</small></button>
           <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? uiCopy.u_c16ea6613a : uiCopy.u_c16ea6613a}</small></button>
         </div>
-        {profile.account_type==="business" && <p className="text-sm text-muted-foreground my-3">{en?uiCopy.u_b4c1bfe463:uiCopy.u_b4c1bfe463}</p>}
+        {profile.account_type==="business" && !showRewards && <p className="text-sm text-muted-foreground my-3">{en?uiCopy.u_b4c1bfe463:uiCopy.u_b4c1bfe463}</p>}
       <div className="pf-actions">
           <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? uiCopy.u_085de759b0 : uiCopy.u_085de759b0}</Button>
           <Button variant="outline" size="icon" aria-label={en ? uiCopy.u_1cb9508032 : uiCopy.u_1cb9508032} onClick={() => setShareOpen(true)}><Share2 /></Button>
@@ -249,7 +249,7 @@ function Profile() {
           {settings === "notifications" && <NotificationSettings />}
           {settings === "drafts" && (drafts.length ? drafts.map((p) => <MomentCard key={p.id} moment={p} />) : <p className="muted-note py-8">{en ? uiCopy.u_397c269be0 : uiCopy.u_397c269be0}</p>)}
           {settings === "sharing" && <ReuseSettings/>}
-          {settings === "passport" && <PassportSheet en={en} name={profile.username} handle={piName ?? profile.handle} userId={profile.id} memberSince={user.created_at} avatarUrl={ex?.avatarUrl} identity={myIdentity} lifetime={lifetime} available={passport.data?.redeemable ?? 0} explored={explored} business={profile.account_type === "business"} stamps={stampPlaces.map(p => {
+          {settings === "passport" && <PassportSheet en={en} name={profile.username} handle={piName ?? profile.handle} userId={profile.id} memberSince={user.created_at} avatarUrl={ex?.avatarUrl} identity={myIdentity} lifetime={lifetime} available={passport.data?.redeemable ?? 0} explored={explored} business={profile.account_type === "business" && !showRewards} stamps={stampPlaces.map(p => {
             const place = discovery.places.find(x => x.id === p.place_id);
             return {id: p.place_id ?? p.id, name: place ? (en ? place.name : place.name_vi || place.name) : p.business_name || (en ? uiCopy.u_2118164171 : uiCopy.u_2118164171), date: p.visit_date ?? p.created_at, country: place?.country_code ?? null};
           })}/>}

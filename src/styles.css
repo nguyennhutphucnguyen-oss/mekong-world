@@ -3551,3 +3551,14 @@ main:has(.flow-page) { padding-inline: 0; }
 .post-location-chip.overlay .country-flag { width:14px; height:10px; }
 .flow-caption .post-location-chip { color:var(--media-chip-foreground); border-color:var(--media-chip-foreground); margin-top:8px; }
 .mekong-passport-card .profile-founder-label { --founder-label-bg:var(--passport-cover-start); }
+
+/* Merchant centre v2: owner bar, compact checklist, equal to-do tiles */
+.mc-ownerbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 600; }
+.mc-ownerbar .bg-primary, .mc-ownerbar button[data-variant="default"] { background: var(--card); color: var(--primary); }
+.mc-ownerbar button { min-height: 36px; }
+.biz-chip.test { background: color-mix(in oklab, var(--destructive) 14%, transparent); color: var(--destructive); letter-spacing: .04em; }
+.mc-bar { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--secondary); overflow: hidden; }
+.mc-bar > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+.mc-todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+.mc-todo-item { min-width: 0; max-width: none; }
+.form-label { font-size: 14px; font-weight: 600; }

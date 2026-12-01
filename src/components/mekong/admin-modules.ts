@@ -31,7 +31,7 @@ export const adminModules = [
   { id: "content-insights", en: "Content insights", vi: "Phân tích nội dung", group: "content", icon: ChartNoAxesCombined, status: "readonly", founderOnly: true },
   { id: "business-insights", en: "Business insights", vi: "Phân tích doanh nghiệp", group: "business", icon: ChartNoAxesCombined, status: "readonly", founderOnly: true },
   { id: "travel-ai", en: "Smart Journey & AI", vi: "Smart Journey & AI", group: "travel", icon: Sparkles, status: "readonly", founderOnly: true },
-  { id: "revenue", en: "Revenue & Pi", vi: "Doanh thu & Pi", group: "revenue", icon: Wallet, status: "disabled", founderOnly: true },
+  { id: "revenue", en: "Revenue & Pi", vi: "Doanh thu & Pi", group: "revenue", icon: Wallet, status: "readonly", founderOnly: true },
   { id: "system", en: "Jobs & system", vi: "Tác vụ & hệ thống", group: "system", icon: Server, status: "readonly", founderOnly: true },
   {
     id: "overview",

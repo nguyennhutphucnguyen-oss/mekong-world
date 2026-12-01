@@ -20,6 +20,8 @@ describe("owner content privacy",()=>{
  it("profile country persists ISO instead of free text",()=>expect(profileSchema.parse({username:"Member",handle:"member_1",is_private:false,country:"Việt Nam",bio:"",language:"vi"}).country).toBe("VN"));
  it("rejects invented countries",()=>expect(profileSchema.safeParse({username:"Member",handle:"member_1",is_private:false,country:"Atlantis",bio:"",language:"vi"}).success).toBe(false));
  it("personal rewards require a linked Pi identity",()=>{expect(personalRewardAllowed(false,false,false)).toBe(false);expect(personalRewardAllowed(true,false,false)).toBe(true);});
- it("business rewards remain zero after Pi linking",()=>expect(personalRewardAllowed(true,true,false)).toBe(false));
+ it("Pi-linked business accounts earn rewards",()=>expect(personalRewardAllowed(true,true,false)).toBe(true));
+ it("Google-only business accounts stay at zero",()=>expect(personalRewardAllowed(false,true,false)).toBe(false));
+ it("Founder stays at zero even with Pi linked",()=>expect(personalRewardAllowed(true,false,true)).toBe(false));
  it("founder rewards remain zero",()=>expect(personalRewardAllowed(true,false,true)).toBe(false));
 });

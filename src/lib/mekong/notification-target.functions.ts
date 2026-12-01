@@ -30,6 +30,7 @@ export const resolveNotificationTarget=createServerFn({method:"POST"}).middlewar
     if(n.comment_id){const comment=await db.from("comments").select("id").eq("id",n.comment_id).eq("post_id",n.post_id).eq("status","published").maybeSingle();if(!comment.data)return {kind:"unavailable"};}
     return post.data.user_id===viewer&&(post.data.status!=="published"||post.data.audience!=="public"||post.data.is_draft||post.data.media_visibility!=="public")?{kind:"ownPost",postId:n.post_id,commentId:n.comment_id}:{kind:"post",postId:n.post_id,commentId:n.comment_id};
   }
+  if(n.place_id&&(n.type==="business_approved"||n.type==="business_rejected"||n.type==="payment_received"))return {kind:"business"};
   if(n.place_id){const place=await db.from("places").select("id,is_published,owner_id,contributor_id,deleted_at").eq("id",n.place_id).maybeSingle();if(place.data&&!place.data.deleted_at)return place.data.is_published?{kind:"place",placeId:place.data.id}:place.data.owner_id===viewer||place.data.contributor_id===viewer?{kind:"business"}:{kind:"unavailable"};}
   return {kind:"unavailable"};
 });

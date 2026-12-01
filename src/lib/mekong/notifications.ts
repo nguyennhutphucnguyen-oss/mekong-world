@@ -1,4 +1,4 @@
-export const NOTIFICATION_TYPES = ["reaction", "comment", "reply", "mention", "follow", "share", "post_approved", "post_rejected", "quote_received", "quote_accepted"] as const;
+export const NOTIFICATION_TYPES = ["reaction", "comment", "reply", "mention", "follow", "share", "post_approved", "post_rejected", "quote_received", "quote_accepted", "business_approved", "business_rejected", "payment_received"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /** Settings rows: moderation results and quotes share one toggle each. */
@@ -11,6 +11,7 @@ export const NOTIFICATION_SETTINGS: { types: NotificationType[]; vi: string; en:
   { types: ["share"], vi: "Chia sẻ", en: "Shares" },
   { types: ["post_approved", "post_rejected"], vi: "Kết quả kiểm duyệt", en: "Moderation results" },
   { types: ["quote_received", "quote_accepted"], vi: "Báo giá vé", en: "Flight quotes" },
+  { types: ["business_approved", "business_rejected", "payment_received"], vi: "Doanh nghiệp", en: "Business" },
 ];
 
 export const badgeCount = (n: number) => (n > 99 ? "99+" : String(n));
@@ -30,6 +31,9 @@ export function notificationText(n: { type: string; actor_count: number; emoji: 
     case "post_rejected": return en ? "Your moment was not approved. Open it to see why or appeal." : "Khoảnh khắc của bạn không được duyệt. Mở để xem lý do hoặc kháng nghị.";
     case "quote_received": return en ? "You received a new flight quote" : "Bạn nhận được báo giá vé mới";
     case "quote_accepted": return en ? `${a} accepted your flight quote` : `${a} đã chấp nhận báo giá vé của bạn`;
+    case "business_approved": return en ? "Your business was approved" : "Doanh nghiệp của bạn đã được duyệt";
+    case "business_rejected": return en ? "Your business needs changes. Open it to see the reason." : "Doanh nghiệp của bạn cần chỉnh sửa. Mở để xem lý do.";
+    case "payment_received": return en ? "You received a Pi Testnet payment" : "Bạn nhận được thanh toán Pi Testnet";
     default: return en ? "New notification" : "Thông báo mới";
   }
 }
