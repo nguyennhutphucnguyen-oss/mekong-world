@@ -8,7 +8,7 @@ const piEmbeddingMiddleware = createMiddleware().server(async ({ next }) => {
   const result = await next();
   const headers = new Headers(result.response.headers);
   headers.delete("X-Frame-Options");
-  headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com; connect-src 'self' https: wss: https://api.minepi.com https://socialchain.app https://sdk.minepi.com");
+  headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://lovable.dev https://*.lovable.dev https://*.lovable.app; connect-src 'self' https: wss: https://api.minepi.com https://socialchain.app https://sdk.minepi.com");
   return { ...result, response: new Response(result.response.body, { status: result.response.status, statusText: result.response.statusText, headers }) };
 });
 

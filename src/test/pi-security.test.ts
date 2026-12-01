@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { PI_SCOPES, PI_SDK_OPTIONS, PI_PAYMENTS_ENABLED, PI_IDENTITY_URL, validatedPiIdentity, piOriginAllowed, piLinkAllowed, assertPiPaymentDisabled, passkeyOrigin } from "@/lib/mekong/pi";
 import { verifyPiIdentity } from "@/lib/mekong/pi-identity.server";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
@@ -6,6 +7,11 @@ import { referencePi } from "@/lib/mekong/rewards";
 const now = Date.parse("2026-11-30T07:00:00Z");
 const identity = { uid: "api-verified-test-uid", username: "test-pioneer", credentials: { scopes: ["username"], valid_until: { timestamp: (now + 3600000) / 1000, iso8601: "2026-11-30T08:00:00Z" } } };
 describe("Pi identity and Testnet boundaries", () => {
+  it("allows only the specified Pi and Lovable preview frame ancestors", () => {
+    const source = readFileSync("src/start.ts", "utf8");
+    const policy = source.match(/headers\.set\("Content-Security-Policy", "([^"]+)"\)/)?.[1];
+    expect(policy?.split(";")[0]).toBe("frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://lovable.dev https://*.lovable.dev https://*.lovable.app");
+  });
   it("keeps SDK v2 sandbox selection runtime-only", () => expect(PI_SDK_OPTIONS).toEqual({ version: "2.0" }));
   it("requests the specified Pi identity and payment scopes without enabling payments", () => expect(PI_SCOPES).toEqual(["username", "payments"]));
   it("keeps every payment entry point disabled", () => { expect(PI_PAYMENTS_ENABLED).toBe(false); expect(() => assertPiPaymentDisabled()).toThrow("disabled"); });
