@@ -14,5 +14,3 @@ export function identityOf(row: IdentityRow | null | undefined): Identity {
   return { kind: "individual", explorer: n, rank, level: rankLevel(n) };
 }
 export function rankLevel(n: number) { const r = explorerRank(n).rank.min; return [0, 10, 30, 50, 100, 200, 300].indexOf(r); }
-/** Bronze → legendary purple-gold; one colour pair per explorer rank. */
-export const RANK_COLORS = [["#a0612b", "#d79a5e"], ["#7b8794", "#c4ccd4"], ["#b8860b", "#f2c94c"], ["#0f766e", "#2dd4bf"], ["#047857", "#34d399"], ["#1d4ed8", "#60a5fa"], ["#6b21a8", "#f2c94c"]] as const;

@@ -14,6 +14,7 @@ import { useProfileExtras } from "@/components/mekong/use-profile-extras";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { getPublicProfile } from "@/lib/mekong/public-profile.functions";
 import { toggleFollow } from "@/lib/mekong/data.functions";
+import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl, PUBLISHED_ORIGIN } from "@/lib/mekong/site-url";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
@@ -51,7 +52,7 @@ function PublicProfile() {
   const p = data.profile, code = countryFromProfile(p.country ?? "");
   const list = tab === "posts" ? data.moments : data.reviews;
 
-  return <div className="profile-page fade-in">
+  return <div className="profile-page fade-in" style={identity?.kind === "individual" ? rankTheme(identity.level) : undefined}>
     
     <section className="pf-cover" style={p.coverUrl ? { backgroundImage: `url(${p.coverUrl})` } : undefined} />
     <div className="pf-body">

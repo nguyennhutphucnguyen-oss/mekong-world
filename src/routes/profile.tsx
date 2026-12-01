@@ -35,6 +35,7 @@ import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/meko
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
 import { useIdentity, IdentityInline, IdentityChip } from "@/components/mekong/identity-badge";
+import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
@@ -168,7 +169,7 @@ function Profile() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Sign-out unavailable."); }
   }
   return (
-    <div className="profile-page fade-in">
+    <div className="profile-page fade-in" style={myIdentity?.kind === "individual" ? rankTheme(myIdentity.level) : undefined}>
       <section className="pf-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
         <label className="pf-cover-edit">
           <Camera size={15} /><span>{en ? "Cover" : "Ảnh bìa"}</span>

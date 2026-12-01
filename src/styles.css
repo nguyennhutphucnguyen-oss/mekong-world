@@ -3217,3 +3217,13 @@ main:has(.flow-page) { padding-inline: 0; }
 .identity-ranks li[aria-current] { background: #ecfdf5; } .identity-ranks span { display: grid; } .identity-ranks small { color: #5f6368; }
 .live-weather-chip { cursor: pointer; border: 0; }
 .live-weather-chip.severe { background: rgba(217, 119, 6, .88) !important; color: #fff; }
+/* Profile tone by explorer rank (vars set on .profile-page; fallbacks = app green) */
+.identity-corner.rank { background: transparent; box-shadow: none; width: 22px; height: 22px; }
+.avatar-wrap:has(.avatar-lg) .identity-corner.rank { width: 32px; height: 32px; }
+.avatar-wrap:has(.avatar-lg) .identity-corner.rank svg { width: 32px; height: 32px; }
+.profile-page .pf-cover { background-image: linear-gradient(135deg, var(--rank-a, #1f5f45), var(--rank-b, #4f8f73)); }
+.profile-page .pf-avatar .avatar { border: 3px solid #fff; box-shadow: 0 0 0 2px var(--rank-b, #4f8f73), 0 4px 14px rgb(0 0 0 / .15); }
+.profile-page .identity-chip:not(.business):not(.founder) { background: var(--rank-soft, #f1f5f4); color: var(--rank-ink, #1f2937); border-color: color-mix(in srgb, var(--rank-a, #1f5f45) 25%, transparent); }
+.profile-page .identity-bar span { background: linear-gradient(90deg, var(--rank-a, #0f766e), var(--rank-b, #0f766e)); }
+.profile-page .pf-tabs button[aria-selected="true"] { color: var(--rank-ink, var(--primary)); border-color: var(--rank-a, var(--primary)); }
+.profile-page .pf-stats { border-top: 2px solid var(--rank-b, var(--border)); }
