@@ -2,7 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
-import { piOriginAllowed, piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
+import { piLinkAllowed, piSettingsSchema, piTokenSchema } from "./pi";
+import { needsLegacyPiLink } from "./pi-auth-policy";
+
+export const getLegacyPiAccess = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
+  setResponseHeader("Cache-Control", "no-store");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [identity, link, profile] = await Promise.all([
+    supabaseAdmin.auth.admin.getUserById(context.userId),
+    context.supabase.from("pi_identity_links").select("pi_username").eq("user_id", context.userId).maybeSingle(),
+    context.supabase.from("profiles").select("account_type").eq("id", context.userId).single(),
+  ]);
+  if (identity.error || !identity.data.user || link.error || profile.error) throw new Error("Account verification unavailable");
+  return { needsLink: needsLegacyPiLink(identity.data.user.identities?.some(i => i.provider === "google") === true, !!link.data), business: profile.data.account_type === "business" };
+});
 
 export const signInWithPi = createServerFn({ method: "POST" })
   .inputValidator(i => z.object({ access_token: piTokenSchema }).strict().parse(i))
@@ -52,10 +65,10 @@ export const configurePiSetup = createServerFn({ method: "POST" }).middleware([r
 export const beginPiLink = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
   setResponseHeader("Cache-Control", "no-store");
   const origin = new URL(getRequestUrl()).origin;
-  const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
-  if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Configure this exact Development URL in Pi first. Pi authentication remains disabled here.");
+  // The one-use challenge binds the authenticated session to this request origin.
+  // Official /v2/me verification, not a legacy Development URL flag, proves Pi identity.
   const recent = await context.supabase.rpc("recent_account_login");
-  if (recent.error || recent.data !== true) throw new Error("Sign in again with a secure account email link before linking Pi. An old or refreshed session is not enough.");
+  if (recent.error || recent.data !== true) throw new Error("Fresh owner-verified account access is required before linking Pi. An old or refreshed session is not enough.");
   const { verifiedSessionBinding } = await import("./account-session-binding.server");
   const session = await verifiedSessionBinding(context.supabase);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -66,8 +79,7 @@ export const beginPiLink = createServerFn({ method: "POST" }).middleware([requir
 export const finishPiLink = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => z.object({ challenge_id: z.uuid(), access_token: piTokenSchema, confirmed: z.literal(true) }).strict().parse(i)).handler(async ({ data, context }) => {
   setResponseHeader("Cache-Control", "no-store");
   const origin = new URL(getRequestUrl()).origin;
-  const setup = await context.supabase.from("pi_development_settings").select("development_origin,enabled").eq("id", true).single();
-  if (setup.error || !piOriginAllowed(setup.data.development_origin, setup.data.enabled, origin)) throw new Error("Pi verification is disabled for this origin.");
+  // Consumption below checks the same origin, user and fresh session atomically.
   const recent = await context.supabase.rpc("recent_account_login");
   if (recent.error || recent.data !== true) throw new Error("A fresh account sign-in is required before linking Pi.");
   const { verifiedSessionBinding } = await import("./account-session-binding.server");

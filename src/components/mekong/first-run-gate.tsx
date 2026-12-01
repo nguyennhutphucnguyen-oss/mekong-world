@@ -6,28 +6,37 @@ import {getOnboardingState} from "@/lib/mekong/onboarding.functions";
 import {onboardingTarget} from "@/lib/mekong/onboarding";
 import {useMekong} from "./context";
 import {Header,Footer} from "./shell";
+import {getLegacyPiAccess} from "@/lib/mekong/pi.functions";
+import {PiSignInButton} from "./pi-signin";
+import {PiSafetyCallout} from "./pi-browser-open";
+import {Button} from "@/components/ui/button";
+import {supabase} from "@/integrations/supabase/client";
 
 export function FirstRunGate({children}:{children:ReactNode}) {
-  const {user,ready,t} = useMekong(), path = useRouterState({select:s=>s.location.pathname}), navigate = useNavigate();
+  const {user,ready,t,language} = useMekong(), path = useRouterState({select:s=>s.location.pathname}), navigate = useNavigate();
+  const access = useServerFn(getLegacyPiAccess);
+  const legacy = useQuery({queryKey:["private","legacy-pi-access",user?.id],queryFn:()=>access(),enabled:ready&&!!user,retry:false,staleTime:0});
   const [checked,setChecked] = useState(false), get = useServerFn(getOnboardingState);
   const entry = path === "/" || path === "/auth" || path === "/profile";
   const q = useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user && entry,retry:false,staleTime:60000});
   useEffect(() => {
     if (!ready) return;
     if (user) localStorage.setItem("mekong-member-seen","1");
-    const recovery=path === "/auth" && new URLSearchParams(window.location.search).get("recovery")==="1";
-    if (!user && !recovery && (path === "/" || path === "/auth")) {
+    if (!user && (path === "/" || path === "/auth")) {
       const introduced = localStorage.getItem("mekong-onboarding-introduced") === "1", returning = localStorage.getItem("mekong-member-seen") === "1";
       if (path === "/auth" || !introduced || returning) {void navigate({to:"/welcome",search:{step: path === "/auth" || introduced || returning ? 2 : 1},replace:true}); return;}
     }
-    if (user && entry && q.data) {
+    if (user && legacy.data?.needsLink) { setChecked(true); return; }
+    if (user && entry && q.data && legacy.isSuccess) {
       const target=onboardingTarget({validSession:true,returning:true,completed:!!q.data.onboarding_completed_at,existingProfile:!q.data.onboarding_required,business:q.data.account_type==="business"});
       if (target===3) {void navigate({to:"/welcome",search:{step:3},replace:true});return;}
       if (target==="business") {void navigate({to:"/business",replace:true});return;}
-      if(path==="/auth" && sessionStorage.getItem("mekong-business-oauth")!=="pending") {void navigate({to:"/",replace:true});return;}
+      if(path==="/auth") {void navigate({to:"/",replace:true});return;}
     }
     setChecked(true);
-  },[ready,user?.id,path,q.data]);
+  },[ready,user?.id,path,q.data,legacy.data,legacy.isSuccess]);
+  if(ready&&user&&(legacy.isPending||legacy.isError)) return <div className="page-width py-10" role="status">{legacy.isError?<><p>{language==="en"?"Account verification unavailable. Please retry.":"Chưa xác minh được tài khoản. Vui lòng thử lại."}</p><Button onClick={()=>void legacy.refetch()}>{language==="en"?"Retry":"Thử lại"}</Button></>:t.loading}</div>;
+  if(ready&&user&&legacy.data?.needsLink) return <div className="page-width py-10"><section className="mx-auto grid max-w-md gap-4 text-center"><h1 className="text-2xl font-bold">{language==="en"?(legacy.data.business?"Your business account must link Pi Network to continue":"Link Pi Network to continue with your existing account"):(legacy.data.business?"Tài khoản doanh nghiệp cần liên kết Pi Network để tiếp tục":"Liên kết Pi Network để tiếp tục với tài khoản hiện có")}</h1><p className="text-sm text-muted-foreground">{language==="en"?"Your data stays in this account. Linking requires fresh, verified access; accounts are never matched by name or email.":"Dữ liệu vẫn được giữ trong tài khoản này. Liên kết cần quyền truy cập mới đã xác minh; không ghép tài khoản theo tên hoặc email."}</p><PiSignInButton linkExisting label={language==="en"?"Link and continue with Pi":"Liên kết và tiếp tục với Pi"}/><PiSafetyCallout/><Button variant="outline" onClick={()=>void supabase.auth.signOut()}>{language==="en"?"Sign out":"Đăng xuất"}</Button></section></div>;
   if(entry && (!ready || !checked)) return <p className="page-width py-10" role="status">{t.loading}</p>;
   return <>{path!=="/welcome" && <Header/>}{children}{path!=="/welcome" && <Footer/>}</>;
 }

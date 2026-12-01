@@ -28,3 +28,5 @@
 - Founder Console UI is loaded lazily only after server owner-role verification; customer and business menus never import it. Owner Testnet/music tools live inside that workspace, while account Pi security remains available to members.
 
 - "Open in Pi Browser" targets VITE_PINET_URL, then VITE_PUBLIC_SITE_URL (pi:// deep link on phones, QR on desktop); never the preview or fallback origin, so unpublished builds say so honestly.
+- Developer quick login uses server-checked preview origins, private atomic attempt reservations and the sole Pi-linked owner row; missing secrets or missing owner Pi linkage fail closed, preventing public access or identity guessing.
+- Legacy account access gates use server-read provider identities and Pi links; linking preserves the same user ID behind a fresh-session, one-use origin-bound challenge rather than matching editable names or email.

@@ -217,6 +217,7 @@ function SystemPanel({ en, go }: { en: boolean; go: Go }) {
   const ok = (bad: boolean) => <span className={`biz-chip ${bad ? "rejected" : "verified"}`}>{bad ? (en ? uiCopy.u_d290780737 : uiCopy.u_d290780737) : "OK"}</span>;
   return <>
     <Card title={en ? uiCopy.u_71d1001ea0 : uiCopy.u_71d1001ea0}><ul className="fc-list">
+      <li role="note" className="font-bold text-destructive">{en ? "Disable quick login before competition submission/Mainnet" : "Tắt đăng nhập nhanh trước khi nộp thi/Mainnet"}</li>
       <li><span>{en ? uiCopy.u_4a3b50cba9 : uiCopy.u_4a3b50cba9}<small className="block">{t(d.rates?.checked_at)}</small></span>{ok(!!(d.rates?.fiat_error || d.rates?.pi_error))}</li>
       <li><span>{en ? uiCopy.u_a517b7a201 : uiCopy.u_a517b7a201}<small className="block">{t(d.weather?.checked_at)}</small></span>{ok(Number(d.weather?.errors) > 0)}</li>
       <li><span>{en ? uiCopy.u_10a284791f : uiCopy.u_10a284791f}<small className="block">{t(d.knowledge?.checked_at)}</small></span>{ok(false)}</li>

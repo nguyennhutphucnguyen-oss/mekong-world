@@ -6,7 +6,7 @@ import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/reset-password")({
   head: () =>
-    pageHead(UI_COPY.en.u_3130514f2b, "Recover your MEKONG WORLD account with a secure email link, without entering a password or verification code."),
+    pageHead(UI_COPY.en.u_3130514f2b, "Access your MEKONG WORLD account through verified Pi Network sign-in only."),
   component: Reset,
 });
 function Reset() {

@@ -784,6 +784,34 @@ export type Database = {
         }
         Relationships: []
       }
+      dev_login_attempts: {
+        Row: {
+          admitted: boolean
+          created_at: string
+          id: string
+          origin_host: string
+          outcome: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admitted?: boolean
+          created_at?: string
+          id?: string
+          origin_host: string
+          outcome?: string
+          user_id?: string | null
+        }
+        Update: {
+          admitted?: boolean
+          created_at?: string
+          id?: string
+          origin_host?: string
+          outcome?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       device_verification_keys: {
         Row: {
           backed_up: boolean
@@ -4792,6 +4820,13 @@ export type Database = {
       reserve_content_translation: {
         Args: { _key: string; _model: string; _target: string }
         Returns: boolean
+      }
+      reserve_dev_login: {
+        Args: { _host: string; _permitted: boolean }
+        Returns: {
+          admitted: boolean
+          attempt_id: string
+        }[]
       }
       reserve_journey_ai_design: {
         Args: { _limit: number; _user: string }

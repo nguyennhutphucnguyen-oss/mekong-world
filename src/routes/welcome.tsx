@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient,useSuspenseQuery} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {z} from "zod";
-import {ArrowLeft,ArrowRight,CheckCircle2,Lock,UserCheck} from "lucide-react";
+import {ArrowLeft,ArrowRight,CheckCircle2} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {useMekong} from "@/components/mekong/context";
@@ -12,10 +12,10 @@ import {CountryFlag} from "@/components/mekong/country-flag";
 import {LanguagePicker} from "@/components/mekong/language-picker";
 import {PiSignInButton} from "@/components/mekong/pi-signin";
 import {PiSafetyCallout} from "@/components/mekong/pi-browser-open";
+import {DeveloperQuickLogin} from "@/components/mekong/developer-quick-login";
 import heroWide from "@/assets/onboarding/login-hero.webp";
 import heroSmall from "@/assets/onboarding/login-hero-800.webp";
 import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
-import {BusinessGoogleSignIn} from "@/components/mekong/business-google-signin";
 import {RankEmblem} from "@/components/mekong/rank-emblem";
 import {countryName} from "@/lib/mekong/countries";
 import {countryLandmarksQuery} from "@/lib/mekong/knowledge.queries";
@@ -58,12 +58,11 @@ function Welcome() {
   const start=()=>{localStorage.setItem("mekong-onboarding-introduced","1");setStep(user?3:2);};
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
   if(ready&&step===2&&!user)return <div className="pi-login-stage"><div className="pi-login">
-    <div className="pi-login-hero"><img src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="(min-width: 640px) 460px, 100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/>
-      <button type="button" className="pi-login-back" aria-label={copy.back} onClick={()=>setStep(1)}><ArrowLeft size={20}/></button></div>
-    <section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={88} height={88} alt="MEKONG WORLD"/></span><h1>{copy.connect}</h1><p className="pi-login-sub">{copy.connectCopy}</p>
-      <ul className="pi-login-trust"><li><span><UserCheck size={18}/></span>{copy.identity}</li><li><span><Lock size={18}/></span>{copy.secure}</li></ul>
-      <div className="pi-login-actions"><PiSignInButton label={copy.continuePi}/><PiSafetyCallout/></div>
-      <div className="pi-login-business"><BusinessGoogleSignIn/></div>{progress}</section></div></div>;
+    <div className="pi-login-hero"><img src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/></div>
+      <Button variant="ghost" size="icon" className="pi-login-back" aria-label={copy.back} onClick={()=>setStep(1)}><ArrowLeft size={20}/></Button>
+    <section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={88} height={88} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
+      <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p><PiSafetyCallout/></div>
+      <DeveloperQuickLogin/></section></div></div>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
     <header className="onboarding-header">{step===2||step===3?<Button variant="ghost" size="icon" aria-label={copy.back} onClick={()=>setStep(step===3&&user?1:step-1)}><ArrowLeft/></Button>:<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>

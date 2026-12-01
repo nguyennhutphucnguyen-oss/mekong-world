@@ -16,7 +16,7 @@ export function PiSafetyCallout() {
   return <div className="pi-safety" role="note"><ShieldAlert size={20} aria-hidden="true" className="shrink-0" /><div><strong>{w.warnTitle}</strong><p>{w.warn}</p></div></div>;
 }
 
-export function OpenInPiBrowser({ className, icon }: { className?: string; icon?: React.ReactNode }) {
+export function OpenInPiBrowser({ className, icon, label }: { className?: string; icon?: React.ReactNode; label?: string | undefined }) {
   const { language } = useMekong(), w = W[language === "en" ? "en" : "vi"];
   const [target, setTarget] = useState<string | null>(null), [mobile, setMobile] = useState<"ios" | "android" | null>(null);
   const [sheet, setSheet] = useState<"fallback" | "qr" | null>(null), [busy, setBusy] = useState(false), [qr, setQr] = useState("");
@@ -27,7 +27,7 @@ export function OpenInPiBrowser({ className, icon }: { className?: string; icon?
   useEffect(() => { if (sheet !== "qr" || !target) return; let live = true; void import("qrcode").then(m => m.toDataURL(target, { width: 320, margin: 2 })).then(d => { if (live) setQr(d); }).catch(() => undefined); return () => { live = false; }; }, [sheet, target]);
   async function copy() { if (!target) return; try { await navigator.clipboard.writeText(target); toast.success(w.copied); } catch { toast.error(w.copyFail); } }
   function open() {
-    if (!target) return;
+    if (!target) { toast.info(w.unpublished); return; }
     if (!mobile) { setSheet("qr"); return; }
     setBusy(true);
     const t = setTimeout(() => { setBusy(false); if (document.visibilityState === "visible") setSheet("fallback"); }, 1500);
@@ -35,9 +35,8 @@ export function OpenInPiBrowser({ className, icon }: { className?: string; icon?
     document.addEventListener("visibilitychange", left, { once: true });
     window.location.href = piDeepLink(target);
   }
-  if (!target) return <p role="status" className="pi-unpublished">{w.unpublished}</p>;
   return <>
-    <Button type="button" className={className} disabled={busy} onClick={open}>{busy ? <Loader2 className="animate-spin" /> : icon}{busy ? w.opening : w.open}</Button>
+    <Button type="button" className={className} disabled={busy} onClick={open}>{busy ? <Loader2 className="animate-spin" /> : icon}{busy ? w.opening : label ?? w.open}</Button>
     <Sheet open={sheet !== null} onOpenChange={o => { if (!o) setSheet(null); }}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
         <SheetHeader><SheetTitle>{sheet === "qr" ? w.scanTitle : w.notInstalled}</SheetTitle><SheetDescription>{sheet === "qr" ? w.scan : w.notInstalledCopy}</SheetDescription></SheetHeader>
