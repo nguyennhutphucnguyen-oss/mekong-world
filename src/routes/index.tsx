@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Search, ArrowRight, Navigation, MapPin, Globe2, Plane } from "lucide-react";
+import { Search, ArrowRight, Navigation, MapPin, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "@/components/mekong/context";
 import { SmartShowcase } from "@/components/mekong/smart-showcase";
@@ -87,12 +87,10 @@ function Home() {
       <HomeCountrySearch/>
       <HomeNearby point={nearbyPoint} approximate={!livePoint && !gps.position} onAllow={nearMe} locating={gps.locating}/>
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
+      <RecentMoments country={country}/>
       <section className="home-shortcuts" aria-label={en ? "Explore and plan" : "Khám phá và lên kế hoạch"}>
         <Link to="/world" className="home-shortcut"><Globe2 size={26} className="text-primary"/><span><strong>{en ? "Explore the world" : "Khám phá thế giới"}</strong><small>{en ? "249 countries & territories" : "249 quốc gia & vùng lãnh thổ"}</small></span><ArrowRight size={18}/></Link>
-        <Link to="/journey" className="home-shortcut home-shortcut-journey"><Plane size={26}/><span><strong>Smart Journey</strong><small>{en ? "AI designs your trip: itinerary, transport, costs" : "AI thiết kế chuyến đi: lịch trình, di chuyển, chi phí"}</small></span><ArrowRight size={18}/></Link>
       </section>
-      <RecentMoments country={country}/>
-      <section className="home-community-links"><Link to="/gallery">Mekong Beauty<ArrowRight size={15}/></Link><Link to="/community">{en ? "Local stories" : "Chuyện địa phương"}<ArrowRight size={15}/></Link><Link to="/world">MEKONG ❤️ WORLD<ArrowRight size={15}/></Link></section>
     </div>
   </div>;
 }
