@@ -23,6 +23,7 @@ import {
 } from "@/lib/mekong/data.functions";
 import { discoveryQuery, type Moment } from "@/lib/mekong/queries";
 import { Avatar } from "./avatar";
+import { AuthorLink } from "./author-link";
 import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
 import { useMekong } from "./context";
@@ -149,7 +150,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
     <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}`}>
       {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
       <header className="moment-header">
-        <div className="moment-author">
+        <AuthorLink handle={moment.profiles?.handle} className="moment-author">
           <Avatar
             name={moment.profiles?.username}
             url={avatarOf(moment.user_id, moment.profiles?.avatar_path)}
@@ -165,7 +166,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
               · {moment.language.toUpperCase()}
             </small>
           </div>
-        </div>
+        </AuthorLink>
         <div className="flex items-center gap-2">
           <MediaControls moment={moment}/>
           {!photoTile && user && user.id !== moment.user_id && (
@@ -183,13 +184,13 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
               </span>
             </Button>
           )}
-          <span className={`status-pill ${photoTile ? "hidden" : ""}`}>
+          {user?.id === moment.user_id && <span className={`status-pill ${photoTile ? "hidden" : ""}`}>
             {moment.media_visibility === "private" ? (language === "en" ? "Private" : "Riêng tư") : moment.media_visibility === "withdrawn" ? (language === "en" ? "Withdrawn" : "Đã rút") : moment.is_draft ? (language === "en" ? "Draft" : "Bản nháp") : moment.status === "pending"
               ? t.pending
               : moment.status === "hidden"
                 ? t.hidden
                 : t.published}
-          </span>
+          </span>}
           {!photoTile && user?.id === moment.user_id && <Button asChild variant="outline" size="sm">{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? "Edit" : "Sửa"}</Link>}</Button>}
           {!photoTile && user?.id === moment.user_id && (
             <Button
@@ -290,8 +291,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 {moment.comments.filter((c) => c.status === "published").map((c) => (
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
                     <strong className="comment-author">
-                      <Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} />
-                      {c.profiles?.username}
+                      <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} />
+                      {c.profiles?.username}</AuthorLink>
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>
                     <TranslatedContent kind="comment" id={c.id} original={c.body}/>

@@ -3150,3 +3150,8 @@ main:has(.flow-page) { padding-inline: 0; }
 .checkin-results span { display: grid; min-width: 0; }
 .checkin-results small, .checkin-note { color: #5f6368; font-size: 12px; }
 .checkin-map .business-entrance-map > div { height: 200px; border-radius: 1rem; }
+.pf-backbar { position: sticky; top: var(--header-height, 56px); z-index: 20; height: 0; padding-left: 8px; }
+.pf-backbar button { margin-top: 8px; background: rgb(255 255 255 / .85); backdrop-filter: blur(8px); border-radius: 999px; width: 44px; height: 44px; }
+.pf-tabs.pf-tabs-2 { grid-template-columns: repeat(2, 1fr); }
+.pf-stats > div { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; padding: 8px 2px; min-width: 0; }
+.pf-stats > div + div { border-left: 1px solid var(--border); }

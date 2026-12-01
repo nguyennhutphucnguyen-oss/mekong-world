@@ -33,6 +33,7 @@ import { Route as FlowUploadRouteImport } from './routes/flow_.upload'
 import { Route as GalleryUploadRouteImport } from './routes/gallery_.upload'
 import { Route as InsightsIdRouteImport } from './routes/insights.$id'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
+import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as WorldCountryRouteImport } from './routes/world_.$country'
 import { Route as WorldComposeRouteImport } from './routes/world_.compose'
 import { Route as ApiPublicJobsRefreshKnowledgeRouteImport } from './routes/api/public/jobs/refresh-knowledge'
@@ -159,6 +160,11 @@ const PlacesIdRoute = PlacesIdRouteImport.update({
   path: '/places/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UHandleRoute = UHandleRouteImport.update({
+  id: '/u/$handle',
+  path: '/u/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorldCountryRoute = WorldCountryRouteImport.update({
   id: '/world_/$country',
   path: '/world/$country',
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/gallery/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
+  '/u/$handle': typeof UHandleRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
@@ -244,6 +251,7 @@ export interface FileRoutesByTo {
   '/gallery/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
+  '/u/$handle': typeof UHandleRoute
   '/world/$country': typeof WorldCountryRoute
   '/world/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/gallery_/upload': typeof GalleryUploadRoute
   '/insights/$id': typeof InsightsIdRoute
   '/places/$id': typeof PlacesIdRoute
+  '/u/$handle': typeof UHandleRoute
   '/world_/$country': typeof WorldCountryRoute
   '/world_/compose': typeof WorldComposeRoute
   '/api/public/jobs/refresh-knowledge': typeof ApiPublicJobsRefreshKnowledgeRoute
@@ -309,6 +318,7 @@ export interface FileRouteTypes {
     | '/gallery/upload'
     | '/insights/$id'
     | '/places/$id'
+    | '/u/$handle'
     | '/world/$country'
     | '/world/compose'
     | '/api/public/jobs/refresh-knowledge'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/gallery/upload'
     | '/insights/$id'
     | '/places/$id'
+    | '/u/$handle'
     | '/world/$country'
     | '/world/compose'
     | '/api/public/jobs/refresh-knowledge'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/gallery_/upload'
     | '/insights/$id'
     | '/places/$id'
+    | '/u/$handle'
     | '/world_/$country'
     | '/world_/compose'
     | '/api/public/jobs/refresh-knowledge'
@@ -403,6 +415,7 @@ export interface RootRouteChildren {
   GalleryUploadRoute: typeof GalleryUploadRoute
   InsightsIdRoute: typeof InsightsIdRoute
   PlacesIdRoute: typeof PlacesIdRoute
+  UHandleRoute: typeof UHandleRoute
   WorldCountryRoute: typeof WorldCountryRoute
   WorldComposeRoute: typeof WorldComposeRoute
   ApiPublicJobsRefreshKnowledgeRoute: typeof ApiPublicJobsRefreshKnowledgeRoute
@@ -580,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$handle': {
+      id: '/u/$handle'
+      path: '/u/$handle'
+      fullPath: '/u/$handle'
+      preLoaderRoute: typeof UHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/world_/$country': {
       id: '/world_/$country'
       path: '/world/$country'
@@ -643,6 +663,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryUploadRoute: GalleryUploadRoute,
   InsightsIdRoute: InsightsIdRoute,
   PlacesIdRoute: PlacesIdRoute,
+  UHandleRoute: UHandleRoute,
   WorldCountryRoute: WorldCountryRoute,
   WorldComposeRoute: WorldComposeRoute,
   ApiPublicJobsRefreshKnowledgeRoute: ApiPublicJobsRefreshKnowledgeRoute,
