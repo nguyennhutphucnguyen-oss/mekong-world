@@ -64,3 +64,4 @@
 ## Notifications
 - Notifications are created only by DB triggers/RPCs; `push_notification` skips self, suspended and muted types and groups by group_key within 24h; `/business` only links existing owner screens.
 - Merchant centre (`/business`) reuses existing editors/insights; checklist/to-do/period rules live in `business-hub.ts`, publication stays gated by finalize_connect_place so pending owners edit privately.
+- Founder Console analytics: app_events written only by triggers/`account_active_touch` (no coordinates/content); reads go through founder_guard() SECURITY DEFINER RPCs, so first-party metrics never leave the founder.

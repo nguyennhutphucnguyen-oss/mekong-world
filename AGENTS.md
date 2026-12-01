@@ -75,4 +75,3 @@ use the editor.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
 
-- Founder Console analytics: app_events written only by triggers/`account_active_touch` (no coordinates/content); reads go through founder_guard() SECURITY DEFINER RPCs, so first-party metrics never leave the founder.
