@@ -3100,3 +3100,40 @@ main:has(.flow-page) { padding-inline: 0; }
 .home-country-list li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: .75rem; cursor: pointer; font-size: var(--text-base); }
 .home-country-list li.is-active { background: var(--muted); }
 .home-country-empty { color: var(--muted-foreground); cursor: default; }
+/* Profile redesign */
+.profile-page { width: 100%; max-width: 760px; margin: 0 auto; padding-bottom: calc(24px + env(safe-area-inset-bottom)); overflow-x: hidden; }
+.pf-cover { position: relative; aspect-ratio: 16 / 6; background: linear-gradient(135deg, #1f5f45, #4f8f73) center / cover no-repeat; border-radius: 0 0 1.25rem 1.25rem; }
+.pf-cover-edit { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .78); backdrop-filter: blur(8px); color: #1b1b1b; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pf-body { padding: 0 16px; }
+.pf-avatar { position: relative; display: inline-block; margin-top: -42px; cursor: pointer; }
+.pf-avatar .avatar { width: 84px !important; height: 84px !important; border: 3px solid #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .15); }
+.pf-avatar-badge { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); border: 2px solid #fff; }
+.pf-identity { margin-top: 8px; }
+.pf-identity h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 22px; font-weight: 700; line-height: 1.25; }
+.pf-pi-badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #ede7f6; color: #4527a0; }
+.pf-handle { font-size: 14px; color: #5f6368; }
+.pf-bio { margin-top: 8px; font-size: 15px; color: #2b2b2b; overflow-wrap: anywhere; }
+.pf-more { font-size: 14px; font-weight: 600; color: var(--primary); min-height: 32px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--muted); font-size: 13px; color: #3c4043; }
+.pf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.pf-stats button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; padding: 8px 2px; min-width: 0; }
+.pf-stats button + button { border-left: 1px solid var(--border); }
+.pf-stats strong { font-size: 18px; font-weight: 700; }
+.pf-stats small { font-size: 12px; color: #5f6368; text-align: center; line-height: 1.2; }
+.pf-actions { display: flex; gap: 8px; margin-top: 12px; }
+.pf-actions button { min-height: 44px; }
+.pf-actions button[data-size="icon"], .pf-actions .size-9 { width: 44px; }
+.pf-content { margin-top: 16px; }
+.pf-tabs { position: sticky; top: var(--header-height, 56px); z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-bottom: 1px solid var(--border); }
+.pf-tabs button { min-height: 46px; font-size: 14px; font-weight: 600; color: #5f6368; border-bottom: 2px solid transparent; transition: color .18s ease-out, border-color .18s ease-out; }
+.pf-tabs button[aria-selected="true"] { color: var(--primary); border-color: var(--primary); }
+.pf-drafts-pill { display: inline-flex; align-items: center; gap: 6px; margin: 12px 16px 0; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--muted); font-size: 13px; font-weight: 600; }
+.pf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-top: 12px; }
+.pf-grid .moment-card { margin: 0; border-radius: 0; aspect-ratio: 1; overflow: hidden; }
+.pf-grid .moment-card :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.pf-list { display: grid; gap: 12px; padding: 12px 16px 0; }
+.pf-saved { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 0; }
+.pf-empty { display: grid; justify-items: center; gap: 10px; padding: 40px 16px; text-align: center; color: #5f6368; }
+.pf-empty > span svg { width: 32px; height: 32px; color: var(--primary); }
+@media (prefers-reduced-motion: reduce) { .pf-tabs button { transition: none; } }

@@ -2,10 +2,10 @@ import { PiSignInButton } from "@/components/mekong/pi-signin";
 import { ReuseSettings } from "@/components/mekong/reuse-settings";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock, ChevronLeft, ChevronRight, UserRound, FileText } from "lucide-react";
+import { Share2, Star, Heart, LogOut, BookOpen, Settings, ShieldCheck, Camera, ImagePlus, Lock, ChevronLeft, ChevronRight, UserRound, FileText } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ import { LanguagePicker } from "@/components/mekong/language-picker";
 import { ProfileSettingsList } from "@/components/mekong/profile-settings-list";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
+import { CountryFlag } from "@/components/mekong/country-flag";
+import { countryFromProfile, countryName } from "@/lib/mekong/countries";
 import { explorerSummary } from "@/lib/mekong/explorer";
 export const Route = createFileRoute("/profile")({
   head: () =>
@@ -51,6 +53,9 @@ function Profile() {
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [bioOpen, setBioOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("settings") === "1") setSettings("menu"); }, []);
   const client = useQueryClient();
   const save = useServerFn(saveProfile);
   const mutation = useMutation({
@@ -146,63 +151,58 @@ function Profile() {
   const ex = extras.data;
   const en = language === "en";
   const favoritePlaces = discovery.places.filter((p) => favorites.some((f) => f.place_id === p.id));
+  const piName = typeof user.user_metadata?.["pi_username"] === "string" ? String(user.user_metadata["pi_username"]) : null;
+  const countryCode = countryFromProfile(profile.country ?? "");
+  const drafts = posts.filter((p) => p.is_draft);
+  const published = posts.filter((p) => !p.is_draft);
+  const momentsShown = published.filter((p) => !p.is_feedback);
+  const reviews = published.filter((p) => p.is_feedback);
+  async function shareProfile() {
+    const url = window.location.origin + "/profile";
+    try { if (navigator.share) { await navigator.share({ title: profile.username, url }); return; } await navigator.clipboard.writeText(url); toast.success(en ? "Link copied" : "Đã sao chép liên kết"); }
+    catch { /* share cancelled */ }
+  }
+  async function signOut() {
+    if (!window.confirm(en ? "Sign out of MEKONG WORLD?" : "Đăng xuất khỏi MEKONG WORLD?")) return;
+    try { await endAccountSession({ cancelQueries: () => client.cancelQueries(), clear: () => client.clear(), signOut: scope => supabase.auth.signOut({ scope }), navigate: () => navigate({ to: "/auth", replace: true }) }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Sign-out unavailable."); }
+  }
   return (
-    <div className="page-width fade-in">
-      <section className="profile-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
-        <label className="cover-edit" title={en ? "Change cover photo" : "Đổi ảnh bìa"}>
-          <ImagePlus size={16} />
-          <span>{en ? "Cover" : "Ảnh bìa"}</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
+    <div className="profile-page fade-in">
+      <section className="pf-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
+        <label className="pf-cover-edit">
+          <Camera size={15} /><span>{en ? "Cover" : "Ảnh bìa"}</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change cover photo" : "Đổi ảnh bìa"} onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </section>
-      <header className="profile-heading profile-heading-cover">
-        <div className="profile-identity">
-          <label className="avatar-edit" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
-            <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} frame={rank?.frame} />
-            <span className="avatar-edit-badge"><Camera size={14} /></span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
-          <div className="min-w-0">
-            <h1>{profile.username}</h1>
-            <p className="handle">@{profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
-            <p>
-              {profile.country} · {profile.bio || t.tagline}
-            </p>
-            <div className="profile-stats">
-              <ExplorerChip en={en} count={explored} onOpen={() => setSettings("explorer")} />
-              {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
-            </div>
-            <div className="profile-metrics" style={showRewards ? undefined : { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-              {showRewards && <button type="button" onClick={() => setSettings("history")}><strong>{lifetime.toLocaleString()}</strong><small>MK Point</small></button>}
-              <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? "Followers" : "Người theo dõi"}</small></button>
-              <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></button>
-            </div>
+      <div className="pf-body">
+        <label className="pf-avatar" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
+          <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} frame={rank?.frame} />
+          <span className="pf-avatar-badge"><Camera size={13} /></span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <div className="pf-identity">
+          <h1>{profile.username}{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}</h1>
+          <p className="pf-handle">@{piName ?? profile.handle} {profile.is_private && <Lock size={12} className="inline" />}</p>
+          {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
+          {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? "Less" : "Thu gọn") : (en ? "More" : "Xem thêm")}</button>}
+          <div className="pf-chips">
+            {profile.country && <span className="pf-chip">{countryCode && <CountryFlag code={countryCode} language={language} />}{countryCode ? countryName(countryCode, language) : profile.country}</span>}
+            {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setSettings("menu")}
-            aria-label={en ? "Settings" : "Cài đặt"}
-            title={en ? "Settings" : "Cài đặt"}
-          >
-            <Settings />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t.signout}
-            title={t.signout}
-            onClick={async () => {
-              try { await endAccountSession({ cancelQueries: () => client.cancelQueries(), clear: () => client.clear(), signOut: scope => supabase.auth.signOut({ scope }), navigate: () => navigate({ to: "/auth", replace: true }) }); }
-              catch (e) { toast.error(e instanceof Error ? e.message : "Sign-out unavailable."); }
-            }}
-          >
-            <LogOut />
-          </Button>
+        <div className="pf-stats">
+          <button type="button" onClick={() => setTab("posts")}><strong>{momentsShown.length}</strong><small>{en ? "Moments" : "Khoảnh khắc"}</small></button>
+          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? "Followers" : "Người theo dõi"}</small></button>
+          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></button>
+          <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? "Explorer" : "Điểm thám hiểm"}</small></button>
         </div>
-      </header>
+        <div className="pf-actions">
+          <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? "Edit profile" : "Chỉnh sửa hồ sơ"}</Button>
+          <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={shareProfile}><Share2 /></Button>
+          <Button variant="outline" size="icon" aria-label={en ? "Settings" : "Cài đặt"} onClick={() => setSettings("menu")}><Settings /></Button>
+        </div>
+      </div>
       {cropping && (
         <PhotoCropper
           src={cropping.src}
@@ -218,7 +218,7 @@ function Profile() {
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
             {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? "Back" : "Quay lại"} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
+            <SheetTitle>{settings === "drafts" ? (en ? "Drafts" : "Bản nháp") : settings === "edit" ? t.edit : settings === "sharing" ? (en ? "Media sharing" : "Chia sẻ ảnh/video") : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?"Points history":"Lịch sử Điểm") : settings === "rewards" ? (en?"Rewards":"Phần thưởng") : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?"Saved":"Đã lưu") : settings === "people" ? (en?"Followers":"Người theo dõi") : (en ? "Settings" : "Cài đặt")}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
           {settings === "menu" && <ul className="settings-menu">
@@ -236,6 +236,8 @@ function Profile() {
             <li><Button variant="ghost" className="w-full justify-between" onClick={() => setSettings("saved")}><BookOpen/><span>{en ? "Saved" : "Đã lưu"}</span><ChevronRight/></Button></li>
             {isAdmin && <li><Link to="/admin"><ShieldCheck/><span>{t.admin}</span><ChevronRight/></Link></li>}
           </ul>}
+          {settings === "menu" && <><ProfileSettingsList/><Button variant="ghost" className="mt-6 w-full text-destructive" onClick={signOut}><LogOut />{t.signout}</Button></>}
+          {settings === "drafts" && (drafts.length ? drafts.map((p) => <MomentCard key={p.id} moment={p} />) : <p className="muted-note py-8">{en ? "No drafts." : "Không có bản nháp."}</p>)}
           {settings === "sharing" && <ReuseSettings/>}
           {settings === "passport" && <>      <section className="passport-summary">
         <div>
@@ -365,18 +367,28 @@ function Profile() {
           </div>
         </SheetContent>
       </Sheet>
-      <section className="profile-content">
-        <div className="profile-tabs" role="tablist" aria-label={en ? "Your content" : "Nội dung của bạn"}>
-          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["feedback", en ? "Reviews" : "Đánh giá"]] as const).map(([id, label]) => <Button role="tab" aria-selected={tab === id} key={id} variant={tab === id ? "secondary" : "ghost"} onClick={() => setTab(id)}>{label}</Button>)}
+      <section className="pf-content">
+        <div className="pf-tabs" role="tablist" aria-label={en ? "Your content" : "Nội dung của bạn"}>
+          {([["posts", en ? "Moments" : "Khoảnh khắc"], ["feedback", en ? "Reviews" : "Đánh giá"], ["saved", en ? "Saved" : "Đã lưu"]] as const).map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id)}>{label}</button>)}
         </div>
-        {shown.length ? (
-            <>{shown.map((p) => <MomentCard key={p.id} moment={p} />)}{tab === "posts" && <MyCommentReviews />}</>
-          ) : (
-            <><EmptyMoments />{tab === "posts" && <MyCommentReviews />}</>
-          )}
-
+        {tab === "posts" && <div role="tabpanel">
+          {drafts.length > 0 && <button type="button" className="pf-drafts-pill" onClick={() => setSettings("drafts")}><FileText size={14} />{en ? `Drafts (${drafts.length})` : `Bản nháp (${drafts.length})`}</button>}
+          {momentsShown.length ? <div className="pf-grid">{momentsShown.map((p) => <MomentCard key={p.id} moment={p} photoTile onOpen={() => setViewing(p.id)} />)}</div>
+            : <PfEmpty icon={<ImagePlus />} text={en ? "No moments yet" : "Chưa có khoảnh khắc nào"} action={<Button asChild><Link to="/create">{en ? "Post your first moment" : "Đăng khoảnh khắc đầu tiên"}</Link></Button>} />}
+          <MyCommentReviews />
+        </div>}
+        {tab === "feedback" && <div role="tabpanel" className="pf-list">{reviews.length ? reviews.map((p) => <MomentCard key={p.id} moment={p} />) : <PfEmpty icon={<Star />} text={en ? "No reviews yet" : "Chưa có đánh giá nào"} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? "Find a place nearby" : "Tìm địa điểm gần bạn"}</Link></Button>} />}</div>}
+        {tab === "saved" && <div role="tabpanel">{favoritePlaces.length ? <div className="pf-saved">{favoritePlaces.map(p => <PlaceCard key={p.id} place={p}/>)}</div> : <PfEmpty icon={<Heart />} text={en ? "No saved places yet" : "Chưa lưu địa điểm nào"} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? "Explore nearby" : "Khám phá gần bạn"}</Link></Button>} />}</div>}
       </section>
-      <ProfileSettingsList/>
+      <Sheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
+        <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
+          <SheetHeader><SheetTitle>{en ? "Moment" : "Khoảnh khắc"}</SheetTitle></SheetHeader>
+          {posts.filter(p => p.id === viewing).map(p => <MomentCard key={p.id} moment={p} />)}
+        </SheetContent>
+      </Sheet>
     </div>
   );
+}
+function PfEmpty({ icon, text, action }: { icon: React.ReactNode; text: string; action: React.ReactNode }) {
+  return <div className="pf-empty"><span aria-hidden="true">{icon}</span><p>{text}</p>{action}</div>;
 }

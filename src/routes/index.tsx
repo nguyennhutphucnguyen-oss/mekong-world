@@ -89,7 +89,7 @@ function Home() {
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
       <RecentMoments country={country}/>
       <section className="home-shortcuts" aria-label={en ? "Explore and plan" : "Khám phá và lên kế hoạch"}>
-        <Link to="/world" className="home-shortcut"><Globe2 size={26} className="text-primary"/><span><strong>{en ? "Explore the world" : "Khám phá thế giới"}</strong><small>{en ? "249 countries & territories" : "249 quốc gia & vùng lãnh thổ"}</small></span><ArrowRight size={18}/></Link>
+        <button type="button" className="home-shortcut" onClick={() => { const i = document.querySelector<HTMLInputElement>(".home-country-search input"); i?.scrollIntoView({ block: "start", behavior: "smooth" }); i?.focus({ preventScroll: true }); }}><Globe2 size={26} className="text-primary"/><span><strong>{en ? "Explore the world" : "Khám phá thế giới"}</strong><small>{en ? "249 countries & territories" : "249 quốc gia & vùng lãnh thổ"}</small></span><ArrowRight size={18}/></button>
       </section>
     </div>
   </div>;
