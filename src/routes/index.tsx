@@ -9,6 +9,7 @@ import { useMekong } from "@/components/mekong/context";
 import { SmartShowcase } from "@/components/mekong/smart-showcase";
 import { countryGuideQuery, nearbyReferencesQuery } from "@/lib/mekong/knowledge.queries";
 import { RecentMoments } from "@/components/mekong/recent-moments";
+import { HomeCountrySearch } from "@/components/mekong/home-country-search";
 import { HomeNearby, useLivePoint } from "@/components/mekong/home-nearby";
 import { HomeHero } from "@/components/mekong/home-hero";
 import { HomeDestinationPicker } from "@/components/mekong/home-destination-picker";
@@ -83,10 +84,7 @@ function Home() {
     <HomeHero country={country} point={activePoint} origin={isDestination ? "destination" : "gps"} area={areaName} city={selection.city??actualArea.data?.city??""} locality={selection.locality??actualArea.data?.locality??""}/>
     <div className="page-width home-discovery-body">
       <HomeDestinationPicker areaName={areaName} selection={selection} locations={results.data?.locations ?? base.locations} onSelect={selectArea} onNearby={nearMe} onForget={gps.clear} locating={gps.locating} hasGPS={!!gps.position}/>
-      <form className="home-search" onSubmit={e => { e.preventDefault(); submitSearch(); }}>
-        <Search className="text-primary" size={20}/><input aria-label={en ? "Search countries, cities or places" : "Tìm quốc gia, thành phố hoặc địa điểm"} placeholder={en ? "Find a country, city or a place to chill…" : "Tìm quốc gia bạn muốn chill …."} value={search} maxLength={120} onChange={e => setSearch(e.target.value)}/><Button size="icon" type="submit" aria-label={en ? "Search" : "Tìm kiếm"}><ArrowRight/></Button>
-      </form>
-      {countrySuggestions.length > 0 && <div className="home-search-suggestions" aria-label={en ? "Matching countries" : "Quốc gia phù hợp"}>{countrySuggestions.map(c => <Button key={c} variant="ghost" onClick={() => selectArea({ mode: "destination", country: c })}><CountryFlag code={c} language={language}/> {countryName(c, language)}</Button>)}</div>}
+      <HomeCountrySearch/>
       <HomeNearby point={nearbyPoint} approximate={!livePoint && !gps.position} onAllow={nearMe} locating={gps.locating}/>
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? "Destination coordinates are unavailable; weather effects are off. Place search still uses your selected area." : "Chưa có tọa độ điểm đến; hiệu ứng thời tiết đã tắt. Tìm địa điểm vẫn theo khu vực đã chọn."}</p>}
       <section className="home-shortcuts" aria-label={en ? "Explore and plan" : "Khám phá và lên kế hoạch"}>
