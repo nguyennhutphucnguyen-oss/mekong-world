@@ -43,3 +43,8 @@
 - [x] Place page: remove status/season + trip support sections, hide raw empties; trusted reviews from rank 3+; tappable Gọi phone row
 - [x] SECURITY: payment-method/management controls owner-only on place pages; remove public suggestion write path; move rate cycle select to Founder console; audit other sections
 - [x] Sign-in VI/EN language pill (top-right, device default, saved locally then to profile)
+
+- [x] Sign-in: enlarge emblem to 112px (96px under 700px height), white circle, thin gold ring, soft glow, centered above label
+- [x] Sign-in overlay: lighten to soft radial scrim (rgba(10,45,35,.45) -> transparent ~65%) + light text-shadow, artwork clearly visible, body contrast >=4.5:1
+- [x] URGENT: developer quick login invisible in preview - fix preview host allow-list, move to top-left key pill, verify wrong-code error
+- [x] Sign-in overlay tweak 2: scrim centre rgba(10,45,35,.28) fading to transparent at ~60 percent radius, text-shadow 0 1px 4px rgba(0,0,0,.45)

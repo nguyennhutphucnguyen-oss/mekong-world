@@ -3692,11 +3692,11 @@ main:has(.flow-page) { padding-inline: 0; }
   --signin-card-gradient: linear-gradient(180deg, var(--signin-surface), var(--signin-surface-end));
   --signin-card-shadow: 0 12px 40px color-mix(in oklab, var(--signin-green) 22%, transparent);
   --signin-emblem-shadow: 0 5px 18px color-mix(in oklab, var(--signin-green) 13%, transparent);
-  --signin-light-gold: oklch(0.877 0.114 88);
+  --signin-light-gold: oklch(0.915 0.1 88);
   --signin-glass-pill: color-mix(in oklab, var(--signin-surface) 16%, transparent);
   --signin-glass: color-mix(in oklab, var(--signin-surface) 10%, transparent);
   --signin-image-overlay: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--signin-green) 55%, transparent) 40%, color-mix(in oklab, var(--signin-green) 92%, transparent) 70%, var(--signin-green) 100%);
-  --signin-text-shadow: 0 2px 8px var(--signin-green);
+  --signin-text-shadow: 0 1px 4px rgba(0, 0, 0, .45);
   --signin-artwork-fade: linear-gradient(180deg, var(--signin-surface) 0%, var(--signin-surface) 85%, transparent 100%);
 }
 .pi-login-stage { min-height: 100dvh; width: 100vw; margin-inline: calc(50% - 50vw); background: var(--signin-page-gradient); display: grid; place-items: center; }
@@ -3704,25 +3704,32 @@ main:has(.pi-login-stage) { padding-bottom: 0; }
 .pi-login { position: relative; isolation: isolate; height: 100dvh; min-height: 560px; width: 100%; overflow: hidden; background: var(--signin-green); }
 .pi-login-bg { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 /* Centre of the calm green band between the gold swooshes (~53% of the artwork height). */
-.pi-login-card { position: absolute; left: 50%; top: 51.5%; transform: translate(-50%, -50%); width: calc(100% - 40px); max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.pi-login-emblem { width: 80px; height: 80px; border-radius: 50%; background: var(--signin-surface); display: grid; place-items: center; border: 1.5px solid var(--signin-gold); box-shadow: var(--signin-emblem-shadow); }
-.pi-login-emblem img { width: 68px; height: 68px; object-fit: contain; }
-.pi-login-label { font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--signin-light-gold); margin: 8px 0 0; }
-.pi-login-card h1 { font-size: 26px; font-weight: 800; color: var(--signin-surface); line-height: 1.2; margin: 0; text-wrap: balance; text-shadow: var(--signin-text-shadow); }
-.pi-login-card h1::after { content: ""; display: block; width: 48px; height: 1px; margin: 16px auto 8px; background: var(--signin-light-gold); }
-.pi-login-sub { font-size: 15px; color: color-mix(in oklab, var(--signin-surface) 85%, transparent); line-height: 1.45; margin: 0; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.pi-login-actions { display: grid; gap: 8px; width: 100%; margin-top: 16px; justify-items: center; }
+/* Soft radial scrim only behind the text block, so the artwork stays visible. */
+.pi-login-band { position: absolute; z-index: 0; left: 50%; top: 51.5%; transform: translate(-50%, -50%); width: min(150%, 620px); height: 80%; background: radial-gradient(58% 52% at 50% 50%, rgba(10, 45, 35, .28) 0%, rgba(10, 45, 35, .19) 28%, rgba(10, 45, 35, .08) 45%, rgba(10, 45, 35, 0) 60%); }
+.pi-login-card { position: absolute; z-index: 1; left: 50%; top: 51.5%; transform: translate(-50%, -50%); width: min(88%, 380px); max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.pi-login-emblem { width: 112px; height: 112px; border-radius: 50%; background: var(--signin-surface); display: grid; place-items: center; border: 1.5px solid var(--signin-gold); box-shadow: var(--signin-emblem-shadow), 0 0 34px color-mix(in oklab, var(--signin-gold) 34%, transparent); }
+.pi-login-emblem img { width: 92px; height: 92px; object-fit: contain; }
+.pi-login-label { font-size: 13px; font-weight: 800; letter-spacing: .18em; color: var(--signin-light-gold); margin: 6px 0 0; text-shadow: var(--signin-text-shadow); }
+.pi-login-card h1 { font-size: 30px; font-weight: 800; color: var(--signin-surface); line-height: 1.15; margin: 0; text-wrap: balance; text-shadow: var(--signin-text-shadow); }
+.pi-login-card h1::after { content: ""; display: block; width: 64px; height: 1px; margin: 14px auto 6px; background: var(--signin-light-gold); }
+.pi-login-sub { font-size: 16px; font-weight: 600; color: color-mix(in oklab, var(--signin-surface) 90%, transparent); line-height: 1.45; margin: 0; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pi-login-actions { display: grid; gap: 10px; width: 100%; margin-top: 18px; justify-items: center; }
 .pi-login-actions > div { width: 100%; }
-.pi-login-actions .pi-primary, .pi-login-actions button.w-full { height: 52px; border-radius: 14px; background: var(--signin-surface); color: var(--signin-green); font-size: 16px; font-weight: 700; width: 100%; }
+.pi-login-actions .pi-primary, .pi-login-actions button.w-full { height: 56px; border-radius: 14px; background: var(--signin-surface); color: var(--signin-green); font-size: 17px; font-weight: 700; width: 100%; }
 .pi-login-actions .pi-primary svg, .pi-login-actions button.w-full svg { color: var(--signin-gold); }
 .pi-login-actions p[role] { color: color-mix(in oklab, var(--signin-surface) 85%, transparent); }
-.pi-login-tagline { font-size: 14px; font-style: italic; color: var(--signin-light-gold); margin: 0; }
-.pi-safety-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: color-mix(in oklab, var(--signin-surface) 75%, transparent); min-height: 32px; text-align: start; text-shadow: var(--signin-text-shadow); }
+.pi-login-tagline { position: relative; z-index: 0; font-size: 15px; font-weight: 600; font-style: italic; color: var(--signin-light-gold); margin: 0; text-shadow: var(--signin-text-shadow); }
+/* Local scrim so the gold tagline stays readable over the bright river art. */
+.pi-login-tagline::before { content: ""; position: absolute; z-index: -1; left: -16%; right: -16%; top: -110%; bottom: -110%; border-radius: 50%; background: radial-gradient(58% 66% at 50% 50%, rgba(10, 45, 35, .5) 0%, rgba(10, 45, 35, .32) 45%, rgba(10, 45, 35, 0) 100%); filter: blur(9px); }
+.pi-safety-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: color-mix(in oklab, var(--signin-surface) 84%, transparent); min-height: 32px; text-align: start; text-shadow: var(--signin-text-shadow); }
+.pi-safety-line span { text-wrap: balance; }
 .pi-login-lang { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); right: 12px; height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: var(--signin-glass-pill); border: 1px solid var(--signin-light-gold); color: var(--signin-surface); font-size: 13px; font-weight: 700; backdrop-filter: blur(10px); }
-.pi-login-dev { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 4px); display: flex; justify-content: center; }
+.pi-login-admin { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: 12px; display: flex; }
+.pi-admin-pill { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: var(--signin-glass-pill); border: 1px solid var(--signin-light-gold); color: var(--signin-surface); font-size: 13px; font-weight: 700; backdrop-filter: blur(10px); }
+.pi-login-foot { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 8px); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 16px; }
 .pi-developer-link { color: var(--signin-light-gold); font-size: 11px; }
 @media (min-aspect-ratio: 1/1) { .pi-login { width: 430px; height: min(100dvh, 932px); border-radius: 28px; box-shadow: var(--signin-card-shadow); } }
-/* Scale the whole block so it stays inside the green band on shorter screens. */
-@media (max-height: 960px) { .pi-login-card { zoom: .82; } }
-@media (max-height: 780px) { .pi-login-card { zoom: .76; } }
-@media (max-height: 660px) { .pi-login-card { zoom: .7; } }
+/* Scale the whole block only on very short screens; the emblem shrinks a little below 700px. */
+@media (max-height: 700px) { .pi-login-emblem { width: 96px; height: 96px; } .pi-login-emblem img { width: 78px; height: 78px; } }
+@media (max-height: 640px) { .pi-login-card { zoom: .85; } }
+@media (max-height: 560px) { .pi-login-card { zoom: .72; } }

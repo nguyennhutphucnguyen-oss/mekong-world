@@ -60,9 +60,10 @@ function Welcome() {
     <img className="pi-login-bg" src={bgPortrait} srcSet={`${bgPortrait} 1x, ${bgPortrait2x} 2x`} width={941} height={1672} alt="" aria-hidden="true" loading="eager" fetchPriority="high"/>
     <Popover><PopoverTrigger asChild><button type="button" className="pi-login-lang" aria-label={en?"Language":"Ngôn ngữ"}><Globe size={16} aria-hidden="true"/>{en?"EN":"VI"}</button></PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-1">{(["vi","en"] as const).map(l=><button key={l} type="button" className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={()=>{setLanguage(l);localStorage.setItem("mekong-signin-language-pending",l);}}>{l==="vi"?"Tiếng Việt":"English"}{language===l&&<Check size={16} aria-hidden="true"/>}</button>)}</PopoverContent></Popover>
-    <section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={80} height={80} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
-      <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p><PiSafetyLine/></div></section>
-    <div className="pi-login-dev"><DeveloperQuickLogin/></div></div></div>;
+    <span className="pi-login-band" aria-hidden="true"/><section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={112} height={112} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
+      <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p></div></section>
+    <div className="pi-login-admin"><DeveloperQuickLogin/></div>
+    <div className="pi-login-foot"><PiSafetyLine/></div></div></div>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
     <header className="onboarding-header">{<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>
