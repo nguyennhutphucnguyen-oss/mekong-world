@@ -123,6 +123,81 @@ export type Database = {
         }
         Relationships: []
       }
+      analytics_daily: {
+        Row: {
+          day: string
+          dimension: string
+          metric: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          dimension?: string
+          metric: string
+          value?: number
+        }
+        Update: {
+          day?: string
+          dimension?: string
+          metric?: string
+          value?: number
+        }
+        Relationships: []
+      }
+      analytics_settings: {
+        Row: {
+          cost_per_design: number
+          id: boolean
+          monthly_ai_budget: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_per_design?: number
+          id?: boolean
+          monthly_ai_budget?: number | null
+          updated_at?: string
+        }
+        Update: {
+          cost_per_design?: number
+          id?: boolean
+          monthly_ai_budget?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      app_events: {
+        Row: {
+          country_code: string | null
+          created_at: string
+          day: string
+          id: number
+          ref_id: string | null
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code?: string | null
+          created_at?: string
+          day?: string
+          id?: number
+          ref_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          country_code?: string | null
+          created_at?: string
+          day?: string
+          id?: number
+          ref_id?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       beauty_flow_permissions: {
         Row: {
           allow_cover: boolean
@@ -3506,6 +3581,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_active_touch: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       account_is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
       account_reward_excluded: { Args: { _user: string }; Returns: boolean }
       acknowledge_policy: { Args: { _version: string }; Returns: boolean }
@@ -3794,6 +3873,26 @@ export type Database = {
           duplicate_kind: string
         }[]
       }
+      founder_analytics_business: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      founder_analytics_content: { Args: { _days: number }; Returns: Json }
+      founder_analytics_overview: { Args: { _days: number }; Returns: Json }
+      founder_analytics_system: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      founder_analytics_travel: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      founder_analytics_users: { Args: { _days: number }; Returns: Json }
+      founder_guard: { Args: Record<PropertyKey, never>; Returns: undefined }
+      founder_set_ai_budget: {
+        Args: { _budget: number; _cost: number }
+        Returns: undefined
+      }
       founder_travel_references: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3854,6 +3953,8 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      founder_user_detail: { Args: { _user: string }; Returns: Json }
+      founder_user_search: { Args: { _q: string }; Returns: Json }
       fraud_signals: {
         Args: { _metadata: Json; _post: string; _type: string; _user: string }
         Returns: string[]
@@ -3878,6 +3979,10 @@ export type Database = {
       link_verified_pi_identity: {
         Args: { _uid: string; _user: string; _username: string }
         Returns: boolean
+      }
+      log_app_event: {
+        Args: { _country?: string; _ref?: string; _type: string; _user: string }
+        Returns: undefined
       }
       manage_member: {
         Args: {
@@ -4242,6 +4347,7 @@ export type Database = {
       reward_recipient_eligible: { Args: { _user: string }; Returns: boolean }
       reward_reference: { Args: Record<PropertyKey, never>; Returns: Json }
       reward_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      rollup_analytics_daily: { Args: { _day?: string }; Returns: undefined }
       safe_flow_media: {
         Args: {
           p: Omit<

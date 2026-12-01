@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const requireActiveAccount = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
   .server(async ({ context, next }) => {
-    const active = await context.supabase.rpc("account_is_active");
+    const active = await context.supabase.rpc("account_active_touch");
     if (active.error || active.data !== true)
       throw new Error("Account suspended. Contact the founder to review your account.");
     return next();

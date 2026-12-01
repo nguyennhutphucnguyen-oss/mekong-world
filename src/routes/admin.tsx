@@ -33,6 +33,7 @@ import { AdminTaxonomy } from "@/components/mekong/admin-taxonomy";
 import { AdminPassport } from "@/components/mekong/admin-passport";
 import { AdminRewards } from "@/components/mekong/admin-rewards";
 import { adminModules, adminGroups, type AdminModuleId } from "@/components/mekong/admin-modules";
+import { FounderConsole, type ConsoleSection } from "@/components/mekong/founder-console";
 import { getAdminOverview } from "@/lib/mekong/admin.functions";
 import { pageHead } from "@/lib/mekong/content";
 import { LANGUAGES } from "@/lib/mekong/languages";
@@ -56,7 +57,10 @@ function Admin() {
     queryFn: () => fetchOverview(),
     staleTime: 15_000,
   });
-  const current = adminModules.find((item) => item.id === module) ?? adminModules[0];
+  const founderView = overview.data?.isFounder === true;
+  const modules = adminModules.filter((item) => !("founderOnly" in item) || founderView);
+  const current = modules.find((item) => item.id === module) ?? modules.find((item) => item.id === "overview") ?? adminModules[0];
+  const consoleOf: Partial<Record<AdminModuleId, ConsoleSection>> = { "user-insights": "users", "content-insights": "content", "business-insights": "business", "travel-ai": "travel", revenue: "revenue", system: "system" };
   function statusLabel(status: string) {
     return status === "upcoming"
       ? en
@@ -159,7 +163,7 @@ function Admin() {
           {adminGroups.map((group) => (
             <div className="founder-nav-group" key={group.id}>
               <h2>{group[language]}</h2>
-              {adminModules
+              {modules
                 .filter((item) => item.group === group.id)
                 .map((item) => (
                   <Button
@@ -224,6 +228,11 @@ function Admin() {
           </div>
         </header>
         <div className="founder-mobile-nav">
+          <div className="founder-group-tabs" role="group" aria-label={en ? "Groups" : "Nhóm"}>
+            {adminGroups.filter((g) => modules.some((m) => m.group === g.id)).map((g) => (
+              <button key={g.id} type="button" aria-pressed={current.group === g.id} onClick={() => { const first = modules.find((m) => m.group === g.id); if (first) setModule(first.id); }}>{g[language]}</button>
+            ))}
+          </div>
           <label htmlFor="management-module">{en ? "Module" : "Mục quản lý"}</label>
           <select
             className="field-select"
@@ -234,7 +243,7 @@ function Admin() {
               if (selected) setModule(selected.id);
             }}
           >
-            {adminModules.map((item) => (
+            {modules.filter((item) => item.group === current.group).map((item) => (
               <option key={item.id} value={item.id}>
                 {item[language]}
                 {item.status !== "live" ? ` · ${statusLabel(item.status)}` : ""}
@@ -255,7 +264,9 @@ function Admin() {
         )}
         {data && (
           <>
-            {(module === "overview" || module === "analytics") && (
+            {module === "overview" && data.isFounder && <FounderConsole section="overview" go={setModule} />}
+            {consoleOf[module] && data.isFounder && <FounderConsole key={module} section={consoleOf[module]!} go={setModule} />}
+            {((module === "overview" && !data.isFounder) || module === "analytics") && (
               <>
                 <div className="founder-stats">
                   {[
@@ -489,7 +500,7 @@ function Admin() {
                 </p>
               </section>
             )}
-            {(current.status === "upcoming" || (current.status === "disabled" && module !== "pi")) && (
+            {(current.status === "upcoming" || (current.status === "disabled" && module !== "pi" && module !== "revenue")) && (
               <section className="founder-unfinished">
                 <current.icon size={42} />
                 <span className="founder-module-status">{statusLabel(current.status)}</span>
