@@ -59,6 +59,6 @@ export function PiSignInButton({ automatic = false }: { automatic?: boolean }) {
   useEffect(() => {
     if (ready && !user && !pending && /^(Signed in as|Đã đăng nhập với)/.test(state.message)) updateState({ message: "" });
   }, [ready, user?.id]);
-  if (user) return user.user_metadata["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? "Signed in as" : "Đã đăng nhập với"} @{String(user.user_metadata["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
+  if (user) return user.user_metadata?.["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? "Signed in as" : "Đã đăng nhập với"} @{String(user.user_metadata?.["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
   return <div className="grid gap-3"><Button className="w-full" disabled={busy || !ready} onClick={() => void run()}><PiMark/>{busy ? (en ? "Signing in…" : "Đang đăng nhập…") : (en ? "Sign in with Pi" : "Đăng nhập bằng Pi")}</Button>{message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}</div>;
 }

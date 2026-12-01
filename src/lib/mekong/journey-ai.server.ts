@@ -25,8 +25,8 @@ export function buildPrompt(input: DesignInput, ctx: Awaited<ReturnType<JourneyD
   const currency = customerCurrency(input.origin) ?? "USD";
   const lang = input.language === "vi" ? "Vietnamese" : "English";
   const system = `You are a concise travel planner. Reply with ONLY one JSON object, all text in ${lang}, shape:
-{"title":str,"summary":str(1-2 sentences),"days":[{"day":int,"date":"YYYY-MM-DD","theme":str,"items":[{"time":"morning"|"afternoon"|"evening","name":str,"description":str<=100 chars,"place_name":str|null,"transport":str|null,"est_cost_per_person":number|null}]}],"costs":{"currency":"${currency}","per_person":{"flights":n,"accommodation":n,"food":n,"transport":n,"tickets":n,"other":n},"total_per_person":n,"total_group":n,"notes":str},"prepare":{"visa":str,"weather":str,"packing":[str max 5],"money":str,"culture_tips":[str max 5],"safety":[str max 5]}}
-Rules: one entry per trip day with its real date; max 3 items/day, realistic pace; prefer the provided real place names and never invent specific venues; respect style and interests; costs are rough reference estimates in ${currency} (numbers only, no exact prices); visa stays general and must tell the traveller to check the official embassy/immigration website; no official rules or fees stated as fact.`;
+{"title":str,"summary":str(1-2 sentences),"days":[{"day":int,"date":"YYYY-MM-DD","theme":str,"items":[{"time":"morning"|"afternoon"|"evening","name":str,"description":str<=100 chars,"place_name":str|null,"transport":str|null,"est_cost_per_person":number|null}]}],"costs":{"currency":"${currency}","per_person":{"flights":n,"accommodation":n,"food":n,"transport":n,"tickets":n,"other":n},"total_per_person":n,"total_group":n,"notes":str},"getting_there":{"options":[{"mode":"flight"|"train"|"bus"|"ferry"|"car","route":str (e.g. \"TP.HCM -> Doha -> Praha\"),"duration":str,"transfers":int,"est_cost_per_person":n,"note":str<=80 chars}],"recommended":{"index":int,"reason":str<=120 chars},"local_transport":str<=160 chars},"prepare":{"visa":str,"weather":str,"packing":[str max 5],"money":str,"culture_tips":[str max 5],"safety":[str max 5]}}
+Rules: getting_there has 2-4 realistic options from origin to destination sorted cheapest to most expensive (flight is the only option when overland/sea travel is not realistic, then give 2-3 flight routings), recommended.index fits the travel style, costs.per_person.flights equals the recommended option cost, local_transport is one short tip for moving around inside the destination; one entry per trip day with its real date; max 3 items/day, realistic pace; prefer the provided real place names and never invent specific venues; respect style and interests; costs are rough reference estimates in ${currency} (numbers only, no exact prices); visa stays general and must tell the traveller to check the official embassy/immigration website; no official rules or fees stated as fact.`;
   const user = JSON.stringify({ destination: countryName(input.destination, "en"), origin: countryName(input.origin, "en"), start: input.start_date, end: input.end_date, days, nights,
     travelers: input.travelers, style: input.style, interests: input.interests, facts: ctx.facts, real_places: ctx.places.slice(0, 15) });
   return { system, user, currency };
@@ -59,7 +59,7 @@ export async function designJourney(input: DesignInput, deps: JourneyDeps): Prom
 
 export async function gatewayCall(system: string, user: string) {
   const stream = await streamChatCompletion({
-    model: JOURNEY_AI_MODEL, max_tokens: 6000, response_format: { type: "json_object" },
+    model: JOURNEY_AI_MODEL, max_tokens: 7000, response_format: { type: "json_object" },
     messages: [{ role: "system", content: system }, { role: "user", content: user }],
   });
   let text = "";

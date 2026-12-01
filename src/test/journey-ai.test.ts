@@ -54,3 +54,29 @@ describe("Smart Journey AI", () => {
     expect(j.ai_plan?.plan.title).toBe("Thái Lan"); expect(j.interests).toEqual(["food", "nature"]);
   });
 });
+
+describe("Smart Journey departure and transport", () => {
+  it("defaults departure to GPS country, then IP country, then saved choice, then Vietnam", async () => {
+    const { pickOrigin } = await import("@/lib/mekong/journey-ai");
+    expect(pickOrigin({ gps: "CZ", ip: "DE", saved: "FR" })).toBe("CZ");
+    expect(pickOrigin({ gps: null, ip: "DE", saved: "FR" })).toBe("DE");
+    expect(pickOrigin({ ip: "XX", saved: "FR" })).toBe("FR");
+    expect(pickOrigin({})).toBe("VN");
+    expect(pickOrigin({})).not.toBe("AL");
+  });
+  const withTravel: AiPlan = { ...plan, getting_there: { options: [
+    { mode: "flight", route: "TP.HCM -> Praha", duration: "14h", transfers: 1, est_cost_per_person: 30, note: "" },
+    { mode: "flight", route: "TP.HCM -> Doha -> Praha", duration: "17h", transfers: 1, est_cost_per_person: 20, note: "" },
+  ], recommended: { index: 0, reason: "Nhanh" }, local_transport: "Tram" } };
+  it("sorts options cheapest first and keeps the recommended option", async () => {
+    const { normalizeGettingThere } = await import("@/lib/mekong/journey-ai");
+    const g = normalizeGettingThere(withTravel).getting_there!;
+    expect(g.options.map(o => o.est_cost_per_person)).toEqual([20, 30]);
+    expect(g.options[g.recommended.index]?.route).toBe("TP.HCM -> Praha");
+  });
+  it("includes the chosen transport option in the cost total instead of the flights estimate", async () => {
+    const { planTotals } = await import("@/lib/mekong/journey-ai");
+    expect(planTotals(withTravel, 2, 1)).toEqual({ travel: 20, perPerson: 25, group: 50 });
+    expect(planTotals(plan, 2)).toEqual({ travel: 1, perPerson: 6, group: 12 });
+  });
+});

@@ -25,10 +25,15 @@ export const designInputSchema = baseInputSchema.superRefine((v, ctx) => {
   else if (tripLength(v.start_date, v.end_date).days > AI_MAX_DAYS) ctx.addIssue({ code: "custom", message: "Trips are limited to 30 days" });
 });
 export type DesignInput = z.infer<typeof designInputSchema>;
+/** Departure default: current GPS country, then request-IP country, then last saved choice, then Vietnam; never the first list item. */
+export function pickOrigin(o: { gps?: string | null; ip?: string | null; saved?: string | null }) {
+  return [o.gps, o.ip, o.saved].find((c): c is string => !!c && COUNTRY_CODES.includes(c)) ?? "VN";
+}
 /** Stable cache key: interests sorted and de-duplicated so order does not cost an extra AI call. */
 export function normalizedDesignKey(i: DesignInput) {
-  return JSON.stringify([i.destination, i.origin, i.start_date, i.end_date, i.travelers, i.style, [...new Set(i.interests)].sort(), i.language]);
+  return JSON.stringify(["v2", i.destination, i.origin, i.start_date, i.end_date, i.travelers, i.style, [...new Set(i.interests)].sort(), i.language]);
 }
+export const TRANSPORT_MODES = ["flight", "train", "bus", "ferry", "car"] as const;
 const s = (n: number) => z.string().trim().max(n);
 const cost = z.number().min(0).max(1e9);
 export const aiPlanSchema = z.object({
@@ -39,6 +44,11 @@ export const aiPlanSchema = z.object({
   costs: z.object({ currency: z.string().regex(/^[A-Z]{3}$/),
     per_person: z.object({ flights: cost, accommodation: cost, food: cost, transport: cost, tickets: cost, other: cost }),
     total_per_person: cost, total_group: cost, notes: s(500) }),
+  getting_there: z.object({
+    options: z.array(z.object({ mode: z.enum(TRANSPORT_MODES), route: s(160).min(1), duration: s(60), transfers: z.number().int().min(0).max(6), est_cost_per_person: cost, note: s(200).default("") })).min(1).max(4),
+    recommended: z.object({ index: z.number().int().min(0).max(3), reason: s(200) }),
+    local_transport: s(300).default(""),
+  }).nullish(),
   prepare: z.object({ visa: s(600), weather: s(400), packing: z.array(s(120)).max(20), money: s(400), culture_tips: z.array(s(200)).max(10), safety: z.array(s(200)).max(10) }),
 });
 export type AiPlan = z.infer<typeof aiPlanSchema>;
@@ -46,7 +56,21 @@ export type AiPlan = z.infer<typeof aiPlanSchema>;
 export const storedAiPlanSchema = z.object({ plan: aiPlanSchema, input: baseInputSchema });
 export type StoredAiPlan = z.infer<typeof storedAiPlanSchema>;
 /** Takes the JSON between the first "{" and the last "}" so fences or stray prose never break parsing. */
-export function parsePlanText(text: string): AiPlan { const a = text.indexOf("{"), b = text.lastIndexOf("}"); if (a < 0 || b <= a) throw new Error("no_json"); return aiPlanSchema.parse(JSON.parse(text.slice(a, b + 1))); }
+export function parsePlanText(text: string): AiPlan { const a = text.indexOf("{"), b = text.lastIndexOf("}"); if (a < 0 || b <= a) throw new Error("no_json"); return normalizeGettingThere(aiPlanSchema.parse(JSON.parse(text.slice(a, b + 1)))); }
+/** Options always run cheapest -> most expensive; the recommended index follows its option. */
+export function normalizeGettingThere(plan: AiPlan): AiPlan {
+  const g = plan.getting_there; if (!g) return plan;
+  const picked = g.options[Math.min(g.recommended.index, g.options.length - 1)];
+  const options = [...g.options].sort((x, y) => x.est_cost_per_person - y.est_cost_per_person);
+  return { ...plan, getting_there: { ...g, options, recommended: { ...g.recommended, index: picked ? options.indexOf(picked) : 0 } } };
+}
+/** Totals with the chosen getting-there option replacing the flights estimate; older plans without options keep flights. */
+export function planTotals(plan: AiPlan, travelers: number, chosen = plan.getting_there?.recommended.index ?? 0) {
+  const p = plan.costs.per_person, option = plan.getting_there?.options[chosen] ?? plan.getting_there?.options[0];
+  const travel = option ? option.est_cost_per_person : p.flights;
+  const perPerson = travel + p.accommodation + p.food + p.transport + p.tickets + p.other;
+  return { travel, perPerson, group: perPerson * travelers };
+}
 const JOURNEY_INTERESTS: Partial<Record<(typeof AI_INTERESTS)[number], Journey["interests"][number]>> = { nature: "nature", heritage: "heritage", food: "food", relax: "relax", explore: "culture" };
 /** Maps an AI plan onto the existing editable trip: one custom activity per suggested item. */
 export function planToJourney(plan: AiPlan, input: DesignInput, uuid: () => string = () => crypto.randomUUID()): Journey {
@@ -56,7 +80,7 @@ export function planToJourney(plan: AiPlan, input: DesignInput, uuid: () => stri
     estimated_cost: it.est_cost_per_person ?? null, currency_code: plan.costs.currency, note: it.description.slice(0, 500), source_url: "", latitude: null, longitude: null,
   })));
   return { id: null, revision: 0, title: plan.title.slice(0, 120), start_date: input.start_date, end_date: input.end_date, travelers: input.travelers,
-    budget: plan.costs.total_group, currency_code: plan.costs.currency, stops: [],
+    budget: planTotals(plan, input.travelers).group, currency_code: plan.costs.currency, stops: [],
     interests: [...new Set(input.interests.flatMap(i => JOURNEY_INTERESTS[i] ?? []))], nationality: input.origin, destination_country: input.destination,
     activities: activities.slice(0, 150), ai_plan: { plan, input } };
 }

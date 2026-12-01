@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plane } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { countryGuideQuery } from "@/lib/mekong/knowledge.queries";
+import { countryGuideQuery, countryLandmarksQuery } from "@/lib/mekong/knowledge.queries";
 import { COUNTRY_GUIDE_TABS, type CountryGuide, type CountryGuideTab } from "@/lib/mekong/knowledge";
 import { countryName } from "@/lib/mekong/countries";
 import { useMekong } from "./context";
@@ -32,7 +32,8 @@ export function CountryGuidePanel({ country, section, onSection }: { country: st
   const q = useQuery(countryGuideQuery(country, language, section, false, true));
   const g = q.data?.guide;
   const records = g ? (section === "heritage" ? g.heritage.map(r => ({ ...r, url: r.unesco_url ?? r.url })) : section === "scenery" ? sceneryRecords(g.attractions, g.heritage).map(a => ({ id: a.id, name: a.name, url: a.source_url })) : []) : [];
-  const cover = g ? pickCountryCover(g) : null;
+  const landmark = useQuery(countryLandmarksQuery([country], language)).data?.[country] ?? null;
+  const cover = landmark ?? (g ? pickCountryCover(g) : null);
   const nf = new Intl.NumberFormat(en ? "en-US" : "vi-VN");
   const name = countryName(country, language);
   return <section className="country-guide" aria-label={en ? "Country guide" : "Cẩm nang quốc gia"}>

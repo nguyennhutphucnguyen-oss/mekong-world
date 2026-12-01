@@ -14,3 +14,9 @@ export const getNearbyReferences = createServerFn({ method: "GET" }).inputValida
   try { return { rows: await nearbyReferences(Math.round(data.latitude * 100) / 100, Math.round(data.longitude * 100) / 100, data.radius, data.language), error: null }; } catch { return { rows: [], error: "Reference places are unavailable right now" }; }
 });
 
+
+/** Iconic landmark cover per country (licensed Commons photo, 30-day cache); null falls back to the guide cover. */
+export const getCountryLandmarks = createServerFn({ method: "GET" }).inputValidator(i => z.object({ codes: z.array(country).min(1).max(260), language: languageSchema.default("en") }).parse(i)).handler(async ({ data }) => {
+  const { countryLandmarkCovers } = await import("./country-landmarks.server");
+  return countryLandmarkCovers(data.codes, data.language);
+});

@@ -29,6 +29,7 @@ import { AdminPagination } from "@/components/mekong/admin-pagination";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { pageHead } from "@/lib/mekong/content";
 import { LanguagePicker } from "@/components/mekong/language-picker";
+import { ProfileSettingsList } from "@/components/mekong/profile-settings-list";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
 import { explorerSummary } from "@/lib/mekong/explorer";
@@ -119,6 +120,7 @@ function Profile() {
           <p>{t.passportCopy}</p>
           <PiSignInButton/>
         </div>
+        <ProfileSettingsList/>
       </div>
     );
   if (privateData.isError)
@@ -374,6 +376,7 @@ function Profile() {
           )}
 
       </section>
+      <ProfileSettingsList/>
     </div>
   );
 }

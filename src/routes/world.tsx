@@ -13,6 +13,7 @@ import { COUNTRY_CODES, countryFlag, countryFromProfile, countryName, searchCoun
 import { detectForumCountry } from "@/lib/mekong/forum.functions";
 import { pageHead } from "@/lib/mekong/content";
 import { worldDirectoryQuery } from "@/lib/mekong/world-directory.queries";
+import { countryLandmarksQuery } from "@/lib/mekong/knowledge.queries";
 import { CONTINENTS, continentName, continentOf, sortedCountries, topPhotoCountries } from "@/lib/mekong/continents";
 export const Route = createFileRoute("/world")({ head: () => pageHead("MEKONG ❤️ WORLD Forum", "Explore public country and territory forums: authentic photos, local life and respectful global stories."), loader: ({context}) => context.queryClient.ensureQueryData(worldDirectoryQuery), component: World });
 function World() {
@@ -32,6 +33,8 @@ function World() {
     }, () => { setLocating(false); toast.error(en ? "Location unavailable; choose any country" : "Không có vị trí; chọn quốc gia thủ công"); }, { timeout: 10000, maximumAge: 300000 });
   }
   const { data: counts } = useSuspenseQuery(worldDirectoryQuery);
+  const thumbs = useQuery(countryLandmarksQuery([...COUNTRY_CODES], preferredLanguage)).data ?? {};
+  const thumb = (c: string) => { const p = thumbs[c]; return p ? <img className="country-thumb" src={p.url} alt={`${p.label} – ${countryName(c, language)}`} title={`${p.author} · ${p.license}`} loading="lazy" decoding="async" /> : null; };
   const codes = sortedCountries(searchCountries(search, language), counts, language);
   const top = topPhotoCountries(counts, language);
   const count = (code: string) => Number(counts.find(r=>r.country_code===code)?.photo_count ?? 0);
@@ -51,7 +54,7 @@ function World() {
           </summary>
           <div className="world-continent-content">
             <div className="country-grid" aria-label={`${continentName(continent, preferredLanguage)} country forums`}>
-              {members.map(c => <Button asChild variant="ghost" className="country-link" key={c}><Link to="/world/$country" params={{country:c}}><span className="country-flag" role="img" aria-label={countryName(c,language)}><CountryFlag code={c} language={language}/></span><span><strong>{countryName(c,language)}</strong><small>{count(c)} {en?"public photos":"ảnh công khai"}</small></span><ArrowUpRight size={15}/></Link></Button>)}
+              {members.map(c => <Button asChild variant="ghost" className="country-link" key={c}><Link to="/world/$country" params={{country:c}}>{thumb(c)}<span className="country-flag" role="img" aria-label={countryName(c,language)}><CountryFlag code={c} language={language}/></span><span><strong>{countryName(c,language)}</strong><small>{count(c)} {en?"public photos":"ảnh công khai"}</small></span><ArrowUpRight size={15}/></Link></Button>)}
             </div>
             <details className="world-continent-credit"><summary>{en ? "Photo credit" : "Nguồn ảnh"}</summary><p><a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author} · {photo.label}</a> · <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a> · {en ? "Resized; display crop" : "Thu nhỏ; cắt theo màn hình"}</p></details>
           </div>
@@ -59,7 +62,7 @@ function World() {
       })}
     </section>
     <section className="world-az" aria-label={en ? "All countries and territories A–Z" : "Tất cả quốc gia và vùng lãnh thổ A–Z"}><div className="forum-directory-heading"><h2>{en ? "Country guides A–Z" : "Cẩm nang quốc gia A–Z"}</h2><span>{codes.length}</span></div>
-      <div className="country-grid">{[...codes].sort((a, b) => countryName(a, language).localeCompare(countryName(b, language), language)).map(c => <Button asChild variant="ghost" className="country-link" key={c}><Link to="/world/$country" params={{country:c}}><span className="country-flag" role="img" aria-label={countryName(c,language)}><CountryFlag code={c} language={language}/></span><span><strong>{countryName(c,language)}</strong><small>{count(c)} {en?"public photos":"ảnh công khai"}</small></span><ArrowUpRight size={15}/></Link></Button>)}</div></section>
+      <div className="country-grid">{[...codes].sort((a, b) => countryName(a, language).localeCompare(countryName(b, language), language)).map(c => <Button asChild variant="ghost" className="country-link" key={c}><Link to="/world/$country" params={{country:c}}>{thumb(c)}<span className="country-flag" role="img" aria-label={countryName(c,language)}><CountryFlag code={c} language={language}/></span><span><strong>{countryName(c,language)}</strong><small>{count(c)} {en?"public photos":"ảnh công khai"}</small></span><ArrowUpRight size={15}/></Link></Button>)}</div></section>
     <div className="simple-community-links"><Link to="/gallery">Mekong Beauty</Link><Link to="/create">{en?"Share a moment":"Chia sẻ khoảnh khắc"}</Link></div>
     <details className="text-xs text-muted-foreground mt-6"><summary>{en?"Credits":"Ghi công"}</summary><p><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">Country geography · ODbL</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">Flag images · MIT</a></p></details>
   </div>;
