@@ -17,18 +17,8 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Cloud connection unavailable");
-  const db = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
-          headers.delete("Authorization");
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-    },
-  });
+  const { viewerDatabase } = await import("./public-db.server");
+  const db = await viewerDatabase(url,key);
   const [places, posts, categories, regions] = await Promise.all([
     db
       .from("places")
@@ -42,6 +32,8 @@ export const getDiscovery = createServerFn({ method: "GET" }).handler(async () =
       .from("posts")
       .select(postSelect)
       .eq("status", "published")
+      .eq("discoverable",true)
+      .eq("audience","public")
       .is("forum_country", null)
       .eq("is_flow", false)
       .order("created_at", { ascending: false })

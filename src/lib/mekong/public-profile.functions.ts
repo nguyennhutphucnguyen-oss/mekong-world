@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireActiveAccount } from "./account-middleware";
 import { z } from "zod";
 import { postSelect } from "./data.functions";
 import { visibleToVisitor, publicHandle } from "./public-profile";
@@ -18,7 +19,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     if (control.data?.suspended) return { state: "unavailable" as const };
     const pi = link.data ?? (await db.from("pi_identity_links").select("user_id, pi_username").eq("user_id", p.id).maybeSingle()).data;
     const [posts, followers, following, checkins] = await Promise.all([
-      db.from("posts").select(postSelect).eq("user_id", p.id).eq("status", "published").eq("is_draft", false).order("created_at", { ascending: false }).limit(60),
+      db.from("posts").select(postSelect).eq("user_id", p.id).eq("audience","public").eq("status", "published").eq("is_draft", false).order("created_at", { ascending: false }).limit(60),
       db.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", p.id),
       db.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", p.id),
       db.from("explorer_checkins").select("canonical_key, place_id").eq("user_id", p.id).eq("status", "verified").limit(1000),
@@ -36,3 +37,14 @@ export const getPublicProfile = createServerFn({ method: "GET" })
       reviews: visible.filter(x => x.is_feedback),
     };
   });
+
+export const getMemberProfilePosts = createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.uuid().parse(i)).handler(async({data,context})=>{
+ const blocked=await context.supabase.rpc("privacy_blocked",{_a:context.userId,_b:data});
+ if(blocked.error)throw new Error("Profile unavailable");
+ if(blocked.data)return {blocked:true,posts:[],avatars:{} as Record<string,string>};
+ const r=await context.supabase.from("posts").select(postSelect).eq("user_id",data).eq("status","published").eq("is_draft",false).eq("media_visibility","public").neq("audience","only_me").order("created_at",{ascending:false}).limit(60);
+ if(r.error)throw new Error("Profile unavailable");
+ const {signProfileMedia}=await import("./media.server");
+ const avatars=await signProfileMedia(r.data.flatMap(p=>[{ownerId:p.user_id,path:p.profiles?.avatar_path},...p.comments.map(c=>({ownerId:c.user_id,path:c.profiles?.avatar_path}))]));
+ return {blocked:false,posts:r.data,avatars};
+});

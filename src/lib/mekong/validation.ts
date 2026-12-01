@@ -1,3 +1,4 @@
+import { countryFromProfile } from "./countries";
 import { z } from "zod";
 import { postingRewardAllowed } from "./gallery-validation";
 export const momentSchema = z.object({
@@ -27,7 +28,7 @@ export const profileSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9_.]{3,30}$/, "Username: 3–30 letters, numbers, _ or ."),
   is_private: z.boolean(),
-  country: z.string().trim().min(1).max(100),
+  country: z.string().trim().min(1).max(100).transform((value,ctx) => { const code=countryFromProfile(value); if (!code) {ctx.addIssue({code:"custom",message:"Choose a valid country"}); return z.NEVER;} return code; }),
   bio: z.string().trim().max(500),
   language: z.enum(["en", "vi"]),
 });

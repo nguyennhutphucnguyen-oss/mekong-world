@@ -82,12 +82,14 @@ export function MekongProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         setReady(true);
       }
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+      if ((event === "INITIAL_SESSION" && session?.user) || event === "SIGNED_IN" || event === "USER_UPDATED") {
         client.invalidateQueries();
         router.invalidate();
       }
       if (event === "SIGNED_OUT") {
         client.removeQueries({ queryKey: ["private"] });
+        client.removeQueries({ queryKey: ["public-profile"] });
+        client.invalidateQueries({ queryKey: ["discovery"] });
         router.invalidate();
       }
     });

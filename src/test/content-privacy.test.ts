@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {audienceAllows,capabilityAllows,DEFAULT_CONTENT_PRIVACY,personalRewardAllowed} from "@/lib/mekong/content-privacy";
+import {profileSchema} from "@/lib/mekong/validation";
+import {visibleToVisitor} from "@/lib/mekong/public-profile";
+describe("owner content privacy",()=>{
+ it("defaults new posts to public and discoverable",()=>expect(DEFAULT_CONTENT_PRIVACY).toMatchObject({audience:"public",discoverable:true}));
+ it("followers-only audience denies nonfollowers",()=>{expect(audienceAllows("followers",false,false)).toBe(false);expect(audienceAllows("followers",false,true)).toBe(true);});
+ it("only-me denies even followers",()=>{expect(audienceAllows("only_me",false,true)).toBe(false);expect(audienceAllows("only_me",true,false)).toBe(true);});
+ it("blocks override public audience",()=>expect(audienceAllows("public",false,true,true)).toBe(false));
+ it("comments off denies comments",()=>expect(capabilityAllows("off",true)).toBe(false));
+ it("follower actions require following",()=>{expect(capabilityAllows("followers",false)).toBe(false);expect(capabilityAllows("followers",true)).toBe(true);});
+ it("nobody prevents sharing even for followers",()=>expect(capabilityAllows("nobody",true)).toBe(false));
+ it("blocked people cannot interact",()=>expect(capabilityAllows("everyone",true,true)).toBe(false));
+ it("public profiles exclude follower-only posts",()=>expect(visibleToVisitor({status:"published",is_draft:false,media_visibility:"public",audience:"followers"})).toBe(false));
+ it("public profiles exclude only-me posts",()=>expect(visibleToVisitor({status:"published",is_draft:false,media_visibility:"public",audience:"only_me"})).toBe(false));
+ it("profile country persists ISO instead of free text",()=>expect(profileSchema.parse({username:"Member",handle:"member_1",is_private:false,country:"Việt Nam",bio:"",language:"vi"}).country).toBe("VN"));
+ it("rejects invented countries",()=>expect(profileSchema.safeParse({username:"Member",handle:"member_1",is_private:false,country:"Atlantis",bio:"",language:"vi"}).success).toBe(false));
+ it("personal rewards require a linked Pi identity",()=>{expect(personalRewardAllowed(false,false,false)).toBe(false);expect(personalRewardAllowed(true,false,false)).toBe(true);});
+ it("business rewards remain zero after Pi linking",()=>expect(personalRewardAllowed(true,true,false)).toBe(false));
+ it("founder rewards remain zero",()=>expect(personalRewardAllowed(true,false,true)).toBe(false));
+});

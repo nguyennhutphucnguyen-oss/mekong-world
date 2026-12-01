@@ -1,6 +1,6 @@
-import { useIdentity, IdentityCorner, ProfileIdentityLines } from "@/components/mekong/identity-badge";
+import { useIdentity, IdentityCorner, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Share2, UserPlus, UserCheck, ImagePlus, Star, Lock } from "lucide-react";
@@ -12,7 +12,7 @@ import { MomentCard } from "@/components/mekong/moment-card";
 import { useMekong } from "@/components/mekong/context";
 import { useProfileExtras } from "@/components/mekong/use-profile-extras";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { getPublicProfile } from "@/lib/mekong/public-profile.functions";
+import { getPublicProfile, getMemberProfilePosts } from "@/lib/mekong/public-profile.functions";
 import { toggleFollow } from "@/lib/mekong/data.functions";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/u/$handle")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(publicProfileQuery(params.handle)),
   head: ({ loaderData, params }) => ({ meta: loaderData?.state === "ok"
     ? profileMeta(loaderData.profile)
-    : [{ title: `@${params.handle} · MEKONG WORLD` }, { name: "robots", content: "noindex" }] }),
+     : [{ title: `@${params.handle} · MEKONG WORLD` }, { name: "description", content: "MEKONG WORLD member profile." }, {property:"og:title",content:`@${params.handle} · MEKONG WORLD`},{property:"og:description",content:"MEKONG WORLD member profile."},{property:"og:type",content:"profile"},{name:"twitter:card",content:"summary"}, { name: "robots", content: "noindex" }] }),
   component: PublicProfile,
   errorComponent: ({ error, reset }: ErrorComponentProps) => { const router = useRouter(); return <div className="page-width py-16"><p role="alert">{error instanceof Error ? error.message : "Profile unavailable"}</p><Button onClick={() => { void router.invalidate(); reset(); }}>Thử lại</Button></div>; },
   notFoundComponent: () => <div className="page-width py-16"><p>Không tìm thấy hồ sơ</p></div>,
@@ -42,6 +42,8 @@ function PublicProfile() {
   const { user, language } = useMekong(), en = language === "en", navigate = Route.useNavigate();
   const extras = useProfileExtras(), client = useQueryClient(), follow = useServerFn(toggleFollow);
   const [tab, setTab] = useState<"posts" | "feedback">("posts"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
+  const memberPostsFn=useServerFn(getMemberProfilePosts);
+  const memberPosts=useQuery({queryKey:["private","visitor-profile",user?.id,data.state==="ok"?data.profile.id:null],enabled:!!user&&data.state==="ok",queryFn:()=>memberPostsFn({data:data.state==="ok"?data.profile.id:""}),retry:false});
   const own = data.state === "ok" && user?.id === data.profile.id;
   const identity = useIdentity(data.state === "ok" ? data.profile.id : null);
   useEffect(() => { if (own) void navigate({ to: "/profile", replace: true }); }, [own, navigate]);
@@ -49,14 +51,16 @@ function PublicProfile() {
   const mutate = useMutation({ mutationFn: () => follow({ data: { user_id: data.state === "ok" ? data.profile.id : "", following } }),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ["private"] }); void client.invalidateQueries({ queryKey: ["public-profile"] }); }, onError: e => toast.error(e.message) });
   if (data.state !== "ok") return <div className="profile-page"><div className="pf-empty"><span><Lock /></span><p>{data.state === "unavailable" ? (en ? "Account unavailable" : "Tài khoản không khả dụng") : (en ? "Profile not found" : "Không tìm thấy hồ sơ")}</p><Button asChild variant="outline"><Link to="/">{en ? "Home" : "Trang chủ"}</Link></Button></div></div>;
+  if(user&&(memberPosts.isPending||memberPosts.isError||memberPosts.data?.blocked))return <div className="page-width py-12" role={memberPosts.isError?"alert":"status"}>{memberPosts.isPending?"…":en?"Profile unavailable":"Hồ sơ không khả dụng"}</div>;
+  const moments=user?(memberPosts.data?.posts??[]).filter(p=>!p.is_feedback):data.moments,reviews=user?(memberPosts.data?.posts??[]).filter(p=>p.is_feedback):data.reviews;
   const p = data.profile, code = countryFromProfile(p.country ?? "");
-  const list = tab === "posts" ? data.moments : data.reviews;
+  const list = tab === "posts" ? moments : reviews;
 
   return <div className="profile-page fade-in" style={identity?.kind === "individual" ? rankTheme(identity.level) : undefined}>
     
     <section className="pf-cover" style={p.coverUrl ? { backgroundImage: `url(${p.coverUrl})` } : undefined} />
     <div className="pf-body">
-      <div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined} badge={<IdentityCorner identity={identity} />} /></div>
+      <ProfileAvatarIdentity identity={identity}><div className="pf-avatar"><Avatar size="lg" name={p.username} url={p.avatarUrl ?? undefined}/></div></ProfileAvatarIdentity>
       <div className="pf-identity">
         <ProfileIdentityLines identity={identity} name={p.username} handle={p.handle} extra={p.piVerified && <span className="pf-pi-badge">Pi ✓</span>} />
         {p.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{p.bio}</p>}
@@ -64,7 +68,7 @@ function PublicProfile() {
         {p.country && <div className="pf-chips"><span className="pf-chip">{code && <CountryFlag code={code} language={language} />}{code ? countryName(code, language) : p.country}</span></div>}
       </div>
       <div className="pf-stats">
-        <div><strong>{data.moments.length}</strong><small>{en ? "Moments" : "Khoảnh khắc"}</small></div>
+        <div><strong>{moments.length}</strong><small>{en ? "Moments" : "Khoảnh khắc"}</small></div>
         <div><strong>{data.stats.followers}</strong><small>{en ? "Followers" : "Người theo dõi"}</small></div>
         <div><strong>{data.stats.following}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></div>
         <div><strong>{data.stats.explorer}</strong><small>{en ? "Explorer" : "Điểm thám hiểm"}</small></div>
@@ -81,12 +85,12 @@ function PublicProfile() {
         {([["posts", en ? "Moments" : "Khoảnh khắc"], ["feedback", en ? "Reviews" : "Đánh giá"]] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{l}</button>)}
       </div>
       {list.length === 0 ? <div className="pf-empty"><span>{tab === "posts" ? <ImagePlus /> : <Star />}</span><p>{tab === "posts" ? (en ? "No public moments yet" : "Chưa có khoảnh khắc công khai") : (en ? "No public reviews yet" : "Chưa có đánh giá công khai")}</p></div>
-        : tab === "posts" ? <div className="pf-grid">{list.map(m => <MomentCard key={m.id} moment={m} photoTile onOpen={() => setViewing(m.id)} />)}</div>
-        : <div className="pf-list">{list.map(m => <MomentCard key={m.id} moment={m} />)}</div>}
+        : tab === "posts" ? <div className="pf-grid">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} photoTile onOpen={() => setViewing(m.id)} />)}</div>
+        : <div className="pf-list">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} />)}</div>}
     </section>
     <Sheet open={viewing !== null} onOpenChange={o => !o && setViewing(null)}>
       <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto"><SheetHeader><SheetTitle>{en ? "Moment" : "Khoảnh khắc"}</SheetTitle></SheetHeader>
-        {data.moments.filter(m => m.id === viewing).map(m => <MomentCard key={m.id} moment={m} />)}
+        {moments.filter(m => m.id === viewing).map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} />)}
       </SheetContent>
     </Sheet>
   </div>;

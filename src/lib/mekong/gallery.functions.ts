@@ -9,12 +9,12 @@ export const getGallery = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("Gallery unavailable");
-    const { publicDatabase } = await import("./public-db.server");
-    const db = publicDatabase(url, key);
+    const { viewerDatabase } = await import("./public-db.server");
+    const db = await viewerDatabase(url, key);
     const ranking = data.photo ? null : await db.rpc("public_beauty_ranking",{_page:data.page});
     if(ranking?.error)throw new Error("Gallery ranking unavailable");
     const ids=ranking?.data?.map(p=>p.post_id)??[];
-    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true);
+    let query = db.from("posts").select(postSelect, { count: "exact" }).eq("status", "published").eq("audience","public").eq("is_draft", false).eq("metric_eligible",true);
     query = data.photo ? query.eq("id",data.photo) : query.in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]);
     const r = await query.order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("Gallery unavailable");

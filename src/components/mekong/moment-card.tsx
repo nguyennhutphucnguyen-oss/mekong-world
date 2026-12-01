@@ -1,4 +1,6 @@
-import { useIdentity, IdentityCorner, IdentityInline, UserIdentityInline } from "./identity-badge";
+import { useIdentity, IdentityCorner, IdentityInline, UserIdentityInline, UserIdentityCorner } from "./identity-badge";
+import { capabilityAllows } from "@/lib/mekong/content-privacy";
+import { setMemberBlocked } from "@/lib/mekong/content-privacy.functions";
 import { siteOrigin } from "@/lib/mekong/site-url";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { trustedMetrics } from "@/lib/mekong/fraud";
@@ -84,6 +86,9 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
         ? avatars?.[path] ?? discovery?.avatars[path]
         : null;
   const following = !!extras.data?.following.some((f) => f.id === moment.user_id);
+  const canComment=capabilityAllows(moment.comments_policy,following), canShare=capabilityAllows(moment.sharing_policy,following);
+  const blockFn=useServerFn(setMemberBlocked);
+  const block=useMutation({mutationFn:()=>blockFn({data:{id:moment.user_id,blocked:true}}),onSuccess:refresh,onError:e=>toast.error(e.message)});
   const saved = !!extras.data?.savedIds.includes(moment.id);
   const follow = useMutation({
     mutationFn: () => followFn({ data: { user_id: moment.user_id, following } }),
@@ -150,6 +155,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
   const recordShare = useRecordShare();
   function postUrl() { return moment.forum_country ? `${siteOrigin()}/world/${moment.forum_country}?post=${moment.id}` : moment.is_gallery ? `${siteOrigin()}/gallery?photo=${moment.id}` : moment.is_flow ? `${siteOrigin()}/flow?post=${moment.id}` : `${siteOrigin()}/community?moment=${moment.id}`; }
   async function share() {
+    if(!canShare)return;
     const url = postUrl();
     try {
       if (navigator.share)
@@ -178,7 +184,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
             badge={<IdentityCorner identity={authorIdentity}/>}
           />
           <div className="min-w-0">
-            <strong>{moment.profiles?.username ?? "Explorer"}<IdentityInline identity={authorIdentity}/></strong>
+            <strong><span className="moment-author-name">{moment.profiles?.username ?? "Explorer"}</span><IdentityInline identity={authorIdentity}/></strong>
             {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
             <small><time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
           </div>
@@ -208,7 +214,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? "Delete this moment and its uploaded media?" : "Xóa khoảnh khắc và ảnh hoặc video đã tải lên?")) remove.mutate(); }}><Trash2 />{language === "en" ? "Delete" : "Xóa"}</DropdownMenuItem>
               </> : <>
                 <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>
+                <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}>{language==="en"?"Block member":"Chặn thành viên"}</DropdownMenuItem>
+                {canShare && <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? "Link copied" : "Đã sao chép liên kết")); }}><LinkIcon />{language === "en" ? "Copy link" : "Sao chép liên kết"}</DropdownMenuItem>}
               </>}
             </DropdownMenuContent></DropdownMenu>}
         </div>
@@ -266,21 +273,21 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 <Bookmark className={saved ? "text-gold" : ""} fill={saved ? "currentColor" : "none"} />
               </Button>
             )}
-            <Button variant="ghost" aria-label={t.shareAction} onClick={share}>
+            <Button variant="ghost" aria-label={t.shareAction} disabled={!canShare} onClick={share}>
               <Share2 />
             </Button>
 
           </div>
           {!photoTile && <ReactionSummary likes={moment.likes} />}
           {!photoTile && !commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold">{c.profiles?.username}</AuthorLink> {c.body}</p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? `View all ${publishedComments.length} comments` : `Xem tất cả ${publishedComments.length} bình luận`}</button>}</div>}
-          {!photoTile && !commentsOpen && user && <form className="comment-form" onSubmit={e => { e.preventDefault(); submitComment.mutate(); }}><Input aria-label={t.comment} maxLength={1000} placeholder={language === "en" ? "Add a comment…" : "Thêm bình luận…"} value={comment} onChange={e => setComment(e.target.value)} required /><Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}><Send /></Button></form>}
+          {!photoTile && !commentsOpen && user && canComment && <form className="comment-form" onSubmit={e => { e.preventDefault(); submitComment.mutate(); }}><Input aria-label={t.comment} maxLength={1000} placeholder={language === "en" ? "Add a comment…" : "Thêm bình luận…"} value={comment} onChange={e => setComment(e.target.value)} required /><Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}><Send /></Button></form>}
           {commentsOpen && (
             <>
               <div className="comment-list">
                 {moment.comments.filter((c) => c.status === "published").map((c) => (
                   <div key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""}`}>
                     <strong className="comment-author">
-                      <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} />
+                      <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} />
                       {c.profiles?.username}<UserIdentityInline userId={c.user_id}/></AuthorLink>
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>
@@ -288,6 +295,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                     <Button
                       variant="link"
                       size="sm"
+                      disabled={!canComment}
                       onClick={() => requireUser(() => setParentId(c.id))}
                     >
                       {t.reply}
@@ -296,7 +304,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                   </div>
                 ))}
               </div>
-              <form
+              {canComment && <form
                 className="comment-form"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -314,7 +322,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars }: { mom
                 <Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}>
                   <Send className={submitComment.isPending ? "animate-pulse" : ""} />
                 </Button>
-              </form>
+              </form>}
             </>
           )}
           {reporting && (

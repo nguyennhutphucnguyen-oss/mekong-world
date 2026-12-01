@@ -8,16 +8,17 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getPublicDownload, setMyMediaControls } from "@/lib/mekong/media.functions";
+import { getPublicDownload, getMemberDownload, setMyMediaControls } from "@/lib/mekong/media.functions";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import type { Moment } from "@/lib/mekong/queries";
 import { useMekong } from "./context";
 
 export function MediaControls({ moment }: { moment: Moment }) {
   const { user, language } = useMekong(), en = language === "en", client = useQueryClient();
-  const [open, setOpen] = useState(false), save = useServerFn(setMyMediaControls), download = useServerFn(getPublicDownload);
+  const [open, setOpen] = useState(false), save = useServerFn(setMyMediaControls), publicDownload = useServerFn(getPublicDownload), memberDownload = useServerFn(getMemberDownload);
+  const download = user ? memberDownload : publicDownload;
   const owner = user?.id === moment.user_id;
-  const allowed = useQuery({ queryKey: ["media-download", moment.id, moment.allow_download, moment.media_visibility], enabled: !owner && moment.allow_download && !!moment.media_path && moment.status === "published", retry:false, queryFn: async () => { try { return !!(await download({data:{postId:moment.id,index:0}})).url; } catch { return false; } } });
+  const allowed = useQuery({ queryKey: ["media-download", user?.id, moment.id, moment.allow_download, moment.media_visibility], enabled: !owner && moment.allow_download && !!moment.media_path && moment.status === "published", retry:false, queryFn: async () => { try { return !!(await download({data:{postId:moment.id,index:0}})).url; } catch { return false; } } });
   const mutation = useMutation({ mutationFn: (data: { visibility: "public" | "private" | "withdrawn"; allowDownload: boolean }) => save({ data: { postId: moment.id, ...data } }), onSuccess: () => { refreshMomentQueries(client); setOpen(false); }, onError: e => toast.error(e.message) });
   const transfer = useMutation({ mutationFn: async () => {
     const count = Array.isArray(moment.attachments) && moment.attachments.length ? moment.attachments.length : 1;

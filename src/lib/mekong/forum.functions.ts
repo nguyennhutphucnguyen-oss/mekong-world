@@ -17,12 +17,12 @@ export const getCountryForum = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("World Forum unavailable");
-    const { publicDatabase } = await import("./public-db.server");
-    const db = publicDatabase(url, key);
+    const { viewerDatabase } = await import("./public-db.server");
+    const db = await viewerDatabase(url, key);
     const references = await db.rpc("public_world_forum_posts", { _country: data.country, _page: data.page, ...(data.post ? { _post: data.post } : {}) });
     if (references.error) throw new Error("Country photos unavailable");
     const ids = references.data.map(r => r.post_id);
-    const r = await db.from("posts").select(postSelect).eq("status", "published").eq("is_draft", false).eq("metric_eligible",true).in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).order("created_at", { ascending: false }).order("id").limit(24);
+    const r = await db.from("posts").select(postSelect).eq("status", "published").eq("audience","public").eq("is_draft", false).eq("metric_eligible",true).in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]).order("created_at", { ascending: false }).order("id").limit(24);
     if (r.error) throw new Error("World Forum unavailable");
     const { signProfileMedia } = await import("./media.server");
     return { country: data.country, posts: r.data, total: Number(references.data[0]?.total ?? 0), avatars: await signProfileMedia(r.data.flatMap(p => [{ownerId:p.user_id,path:p.profiles?.avatar_path}, ...p.comments.map(c => ({ownerId:c.user_id,path:c.profiles?.avatar_path}))])) };

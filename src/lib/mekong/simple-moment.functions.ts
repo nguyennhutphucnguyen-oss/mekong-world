@@ -48,7 +48,9 @@ export const saveSimpleMoment = createServerFn({ method: "POST" }).middleware([r
   const values = { ...data, path: nextPath, provenance: { ...data.provenance, ...(data.repost_of?{repost_of:data.repost_of}:{}), continent: geography.continent, province: geography.country ? countryName(geography.country) : "", locality: geography.locality } };
   const saved = await supabaseAdmin.rpc("save_simple_moment", { _user: context.userId, _values: values, _location: evidence });
   const row = saved.data?.[0]; if (saved.error || !row) throw new Error(saved.error?.message ?? "Moment could not be saved");
+  let savedRevision=row.post_revision;
+  if (data.audience) { const audience = await supabaseAdmin.from("posts").update({ audience: data.audience }).eq("id",row.post_id).eq("user_id",context.userId).eq("revision",row.post_revision).eq("status","pending").select("revision").single(); if(audience.error) throw new Error("Audience could not be saved; retry your moment"); savedRevision=audience.data.revision; }
   const { moderateSubmission } = await import("./submission-moderation.server");
   const result = await moderateSubmission(context.supabase, context.userId, "post", row.post_id);
-  return { id: row.post_id, revision: row.post_revision, ...result, destination: data.type === "image" ? "beauty" as const : "flow" as const, is_draft: data.is_draft };
+  return { id: row.post_id, revision: savedRevision, ...result, destination: data.type === "image" ? "beauty" as const : "flow" as const, is_draft: data.is_draft };
 });

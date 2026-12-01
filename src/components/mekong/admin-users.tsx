@@ -1,3 +1,4 @@
+import { CountryField } from "./country-select";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -272,13 +273,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
                   </div>
                   <div className="field">
                     <label htmlFor="member-country">{en ? "Country" : "Quốc gia"}</label>
-                    <Input
-                      id="member-country"
-                      name="country"
-                      defaultValue={selection.member.country}
-                      required
-                      maxLength={100}
-                    />
+                    <CountryField name="country" defaultValue={selection.member.country ?? ""} language={language} label={en?"Country":"Quốc gia"} required/>
                   </div>
                   <div className="field">
                     <label htmlFor="member-bio">{en ? "Biography" : "Tiểu sử"}</label>

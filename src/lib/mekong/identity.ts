@@ -1,4 +1,4 @@
-import { explorerRank } from "./explorer";
+import { explorerRank, explorerRanks } from "./explorer";
 export type IdentityRow = { user_id: string; kind: string; explorer: number; businesses: unknown };
 export type Business = { id: string; name: string; name_vi: string | null };
 export type Identity =
@@ -14,4 +14,4 @@ export function identityOf(row: IdentityRow | null | undefined): Identity {
   if (row?.kind === "business" && businesses.length) return { kind: "business", businesses };
   return { kind: "individual", explorer: n, rank, level: rankLevel(n) };
 }
-export function rankLevel(n: number) { const r = explorerRank(n).rank.min; return [0, 10, 30, 50, 100, 200, 300].indexOf(r); }
+export function rankLevel(n: number) { const r = explorerRank(n).rank.min; return explorerRanks.findIndex(rank => rank.min === r); }

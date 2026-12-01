@@ -1577,6 +1577,40 @@ export type Database = {
         }
         Relationships: []
       }
+      member_blocks: {
+        Row: {
+          blocked_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          blocked_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_language_preferences: {
         Row: {
           auto_translate: boolean
@@ -1613,6 +1647,11 @@ export type Database = {
           allow_download: boolean
           allow_flow: boolean
           allow_music: boolean
+          audience: string
+          comments_policy: string
+          discoverable: boolean
+          sharing_policy: string
+          tagging_policy: string
           updated_at: string
           user_id: string
         }
@@ -1622,6 +1661,11 @@ export type Database = {
           allow_download?: boolean
           allow_flow?: boolean
           allow_music?: boolean
+          audience?: string
+          comments_policy?: string
+          discoverable?: boolean
+          sharing_policy?: string
+          tagging_policy?: string
           updated_at?: string
           user_id: string
         }
@@ -1630,6 +1674,11 @@ export type Database = {
           allow_download?: boolean
           allow_flow?: boolean
           allow_music?: boolean
+          audience?: string
+          comments_policy?: string
+          discoverable?: boolean
+          sharing_policy?: string
+          tagging_policy?: string
           updated_at?: string
           user_id?: string
         }
@@ -2653,9 +2702,12 @@ export type Database = {
           address: string
           allow_download: boolean
           attachments: NonNullable<Json>
+          audience: string
           body: string
           business_name: string
+          comments_policy: string
           created_at: string
+          discoverable: boolean
           firsthand_confirmed: boolean
           flow_payload: NonNullable<Json>
           food_name: string
@@ -2685,12 +2737,15 @@ export type Database = {
           photo_provenance: NonNullable<Json>
           place_id: string | null
           price_vnd: number | null
+          privacy_version: number
           rating: number | null
           review_items: NonNullable<Json>
           revision: number
           reward_eligible: boolean
+          sharing_policy: string
           status: string
           suggested_place: string
+          tagging_policy: string
           user_id: string
           verified_visit: boolean
           visit_date: string | null
@@ -2706,9 +2761,12 @@ export type Database = {
           address?: string
           allow_download?: boolean
           attachments?: NonNullable<Json>
+          audience?: string
           body: string
           business_name?: string
+          comments_policy?: string
           created_at?: string
+          discoverable?: boolean
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
           food_name?: string
@@ -2738,12 +2796,15 @@ export type Database = {
           photo_provenance?: NonNullable<Json>
           place_id?: string | null
           price_vnd?: number | null
+          privacy_version?: number
           rating?: number | null
           review_items?: NonNullable<Json>
           revision?: number
           reward_eligible?: boolean
+          sharing_policy?: string
           status?: string
           suggested_place?: string
+          tagging_policy?: string
           user_id: string
           verified_visit?: boolean
           visit_date?: string | null
@@ -2752,9 +2813,12 @@ export type Database = {
           address?: string
           allow_download?: boolean
           attachments?: NonNullable<Json>
+          audience?: string
           body?: string
           business_name?: string
+          comments_policy?: string
           created_at?: string
+          discoverable?: boolean
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
           food_name?: string
@@ -2784,12 +2848,15 @@ export type Database = {
           photo_provenance?: NonNullable<Json>
           place_id?: string | null
           price_vnd?: number | null
+          privacy_version?: number
           rating?: number | null
           review_items?: NonNullable<Json>
           revision?: number
           reward_eligible?: boolean
+          sharing_policy?: string
           status?: string
           suggested_place?: string
+          tagging_policy?: string
           user_id?: string
           verified_visit?: boolean
           visit_date?: string | null
@@ -2813,6 +2880,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_type: string
           avatar_path: string | null
           bio: string
           country: string
@@ -2825,6 +2893,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_type?: string
           avatar_path?: string | null
           bio?: string
           country?: string
@@ -2836,6 +2905,7 @@ export type Database = {
           username?: string
         }
         Update: {
+          account_type?: string
           avatar_path?: string | null
           bio?: string
           country?: string
@@ -4052,6 +4122,29 @@ export type Database = {
           id: string
           name: string
         }[]
+      }
+      privacy_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
+      privacy_follower: {
+        Args: { _owner: string; _viewer: string }
+        Returns: boolean
+      }
+      privacy_post_action: {
+        Args: { _action: string; _post: string; _viewer?: string }
+        Returns: boolean
+      }
+      privacy_post_readable: {
+        Args: {
+          _viewer?: string
+          p: Omit<
+            Database["public"]["Tables"]["posts"]["Row"],
+            Database["public"]["Tables"]["posts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      privacy_tag_allowed: {
+        Args: { _actor: string; _owner: string }
+        Returns: boolean
       }
       public_beauty_flow: {
         Args: Record<PropertyKey, never>

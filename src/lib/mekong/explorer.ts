@@ -1,11 +1,12 @@
 export const explorerRanks = [
-  { min: 0, en: "Explorer", vi: "Nhà thám hiểm" },
-  { min: 10, en: "Traveler", vi: "Lữ khách" },
-  { min: 30, en: "Adventurer", vi: "Nhà phiêu lưu" },
-  { min: 50, en: "Voyager", vi: "Người du hành" },
-  { min: 100, en: "World Explorer", vi: "Nhà thám hiểm thế giới" },
-  { min: 200, en: "Global Voyager", vi: "Người du hành toàn cầu" },
-  { min: 300, en: "Legendary Explorer", vi: "Nhà thám hiểm huyền thoại" },
+  { key: "junior", min: 0, en: "Explorer Junior", vi: "Tân Thám Hiểm", description: "Bắt đầu hành trình khám phá", descriptionEn: "Begin your exploration journey" },
+  { key: "traveler", min: 10, en: "Explorer Traveler", vi: "Lữ Hành Khám Phá", description: "Tích lũy trải nghiệm đầu tiên", descriptionEn: "Gather your first experiences" },
+  { key: "advanced", min: 30, en: "Explorer Advanced", vi: "Nhà Thám Hiểm Ưu Tú", description: "Khám phá nhiều điểm đến mới", descriptionEn: "Discover more new destinations" },
+  { key: "professional", min: 50, en: "Explorer Professional", vi: "Nhà Thám Hiểm Chuyên Nghiệp", description: "Chia sẻ hành trình và truyền cảm hứng cho cộng đồng", descriptionEn: "Share journeys and inspire the community" },
+  { key: "international", min: 100, en: "Explorer International", vi: "Nhà Thám Hiểm Quốc Tế", description: "Khám phá đa dạng quốc gia và văn hóa", descriptionEn: "Explore diverse countries and cultures" },
+  { key: "global", min: 200, en: "Explorer Global", vi: "Nhà Thám Hiểm Toàn Cầu", description: "Dẫn dắt xu hướng du lịch, kết nối cộng đồng quốc tế", descriptionEn: "Lead travel trends and connect international communities" },
+  { key: "ambassador", min: 300, en: "Explorer Ambassador", vi: "Đại Sứ Khám Phá", description: "Đại diện hình ảnh du lịch văn hóa MEKONG WORLD", descriptionEn: "Represent MEKONG WORLD cultural travel" },
+  { key: "legend", min: 500, en: "Explorer Legend", vi: "Huyền Thoại Thám Hiểm", description: "Biểu tượng đỉnh cao của nhà thám hiểm toàn cầu", descriptionEn: "The pinnacle of global exploration" },
 ] as const;
 export function explorerRank(count: number) {
   const n = Math.max(0, Math.floor(count));

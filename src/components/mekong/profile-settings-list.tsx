@@ -44,7 +44,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
       <Group title={en ? "Account" : "Tài khoản"}>
         <Row icon={UserRound} label={en ? "Edit profile" : "Sửa hồ sơ"} sub={`@${profile.handle} · ${profile.is_private ? (en ? "Private" : "Riêng tư") : (en ? "Public" : "Công khai")}`} onClick={() => onOpen("edit")} />
         <LinkRow to="/integration" icon={ShieldCheck} label={en ? "Pi identity & security" : "Danh tính Pi & bảo mật"} sub={en ? "Pi, devices, sessions" : "Pi, thiết bị, phiên"} />
-        <Row icon={ImagePlus} label={en ? "Content privacy" : "Quyền riêng tư nội dung"} sub={en ? "Flow, background music, cover photos" : "Flow, nhạc nền, ảnh bìa"} onClick={() => onOpen("sharing")} />
+        <Row icon={ImagePlus} label={en ? "Content privacy" : "Quyền riêng tư nội dung"} sub={en ? "Audience, comments & sharing" : "Người xem, bình luận & chia sẻ"} onClick={() => onOpen("sharing")} />
       </Group>
       <Group title={en ? "Activity" : "Hoạt động"}>
         <Row icon={Stamp} label={en ? "Passport & stamps" : "Hộ chiếu & dấu"} onClick={() => onOpen("passport")} />

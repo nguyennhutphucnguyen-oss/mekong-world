@@ -33,9 +33,10 @@ import { ProfileSettingsList } from "@/components/mekong/profile-settings-list";
 import { NotificationSettings } from "@/components/mekong/notification-settings";
 import { endAccountSession } from "@/lib/mekong/session-hygiene";
 import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/mekong/explorer";
+import { CountryField } from "@/components/mekong/country-select";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
-import { useIdentity, ProfileIdentityLines } from "@/components/mekong/identity-badge";
+import { useIdentity, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
@@ -178,11 +179,11 @@ function Profile() {
         </label>
       </section>
       <div className="pf-body">
-        <label className="pf-avatar" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
+        <ProfileAvatarIdentity identity={myIdentity}><label className="pf-avatar" title={en ? "Change profile photo" : "Đổi ảnh đại diện"}>
           <Avatar size="lg" name={profile.username} url={ex?.avatarUrl} frame={rank?.frame} />
           <span className="pf-avatar-badge"><Camera size={13} /></span>
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? "Change profile photo" : "Đổi ảnh đại diện"} onChange={(e) => { pickPhoto("avatar", e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
+        </label></ProfileAvatarIdentity>
         <div className="pf-identity">
           <ProfileIdentityLines identity={myIdentity} own name={profile.username} handle={piName ?? profile.handle} extra={<>{piName && <span className="pf-pi-badge" title={en ? "Verified Pi identity" : "Danh tính Pi đã xác minh"}>Pi ✓</span>}{profile.is_private && <Lock size={14} className="shrink-0" aria-label={en ? "Private" : "Riêng tư"} />}</>} />
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
@@ -198,7 +199,8 @@ function Profile() {
           <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? "Following" : "Đang theo dõi"}</small></button>
           <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? "Explorer" : "Điểm thám hiểm"}</small></button>
         </div>
-        <div className="pf-actions">
+        {profile.account_type==="business" && <p className="text-sm text-muted-foreground my-3">{en?"Business accounts do not receive Pioneer rewards convertible to Pi.":"Tài khoản doanh nghiệp không nhận thưởng Pioneer đổi Pi."}</p>}
+      <div className="pf-actions">
           <Button variant="outline" className="flex-1" onClick={() => setSettings("edit")}>{en ? "Edit profile" : "Chỉnh sửa hồ sơ"}</Button>
           <Button variant="outline" size="icon" aria-label={en ? "Share" : "Chia sẻ"} onClick={() => setShareOpen(true)}><Share2 /></Button>
           <ShareSheet open={shareOpen} onOpenChange={setShareOpen} url={siteUrl(`/u/${encodeURIComponent(profile.handle)}`)} title={profile.username} en={en} profileId={profile.id} />
@@ -323,13 +325,7 @@ function Profile() {
             </div>
             <div className="field">
               <label htmlFor="country">{t.country}</label>
-              <Input
-                id="country"
-                name="country"
-                defaultValue={profile.country}
-                maxLength={100}
-                required
-              />
+              <CountryField defaultValue={profile.country} name="country" language={language} label={t.country} required/>
             </div>
           </div>
           <div className="field-row">

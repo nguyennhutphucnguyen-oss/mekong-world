@@ -4,8 +4,8 @@ import { countrySchema } from "./global-places";
 import { selectCoverPool, type CoverTier } from "./cover-selection";
 export type HomeCover = { id: string; kind: "photo" | "place" | "landmark"; label: string; author: string; url: string; source: string; license: string; licenseUrl: string; tier: CoverTier };
 export const getHomeCovers=createServerFn({method:"GET"}).inputValidator(i=>z.object({country:countrySchema,city:z.string().max(100).default(""),locality:z.string().max(100).default(""),latitude:z.number().min(-90).max(90).optional(),longitude:z.number().min(-180).max(180).optional()}).parse(i)).handler(async({data}):Promise<HomeCover[]>=>{
- const {publicDatabase}=await import("./public-db.server");
- const db=publicDatabase(process.env["SUPABASE_URL"]!,process.env["SUPABASE_PUBLISHABLE_KEY"]!);
+ const {viewerDatabase}=await import("./public-db.server");
+ const db=await viewerDatabase(process.env["SUPABASE_URL"]!,process.env["SUPABASE_PUBLISHABLE_KEY"]!);
  const {localLandmarkCovers}=await import("./local-landmarks.server");
  const [r,landmarks]=await Promise.all([db.rpc("public_home_cover_candidates",{_country:data.country,_city:data.city,_locality:data.locality}),data.latitude!==undefined&&data.longitude!==undefined?localLandmarkCovers(data.latitude,data.longitude):Promise.resolve([])]);
  if(r.error)throw new Error("Cover choices unavailable");

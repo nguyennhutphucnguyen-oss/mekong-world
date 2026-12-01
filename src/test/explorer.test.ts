@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { explorerRank, explorerSummary } from "@/lib/mekong/explorer";
 describe("Mekong Explorer ranks", () => {
-  it.each([[0,"Explorer"],[9,"Explorer"],[10,"Traveler"],[29,"Traveler"],[30,"Adventurer"],[49,"Adventurer"],[50,"Voyager"],[99,"Voyager"],[100,"World Explorer"],[199,"World Explorer"],[200,"Global Voyager"],[299,"Global Voyager"],[300,"Legendary Explorer"],[5000,"Legendary Explorer"]])("%i places → %s", (n, name) => {
+  it.each([[0,"Explorer Junior"],[9,"Explorer Junior"],[10,"Explorer Traveler"],[29,"Explorer Traveler"],[30,"Explorer Advanced"],[49,"Explorer Advanced"],[50,"Explorer Professional"],[99,"Explorer Professional"],[100,"Explorer International"],[199,"Explorer International"],[200,"Explorer Global"],[299,"Explorer Global"],[300,"Explorer Ambassador"],[499,"Explorer Ambassador"],[500,"Explorer Legend"],[5000,"Explorer Legend"]])("%i places → %s", (n, name) => {
     expect(explorerRank(n).rank.en).toBe(name);
   });
   it("shows progress to the next rank", () => {
     expect(explorerRank(25).remaining).toBe(5);
-    expect(explorerRank(300).next).toBeUndefined();
+    expect(explorerRank(500).next).toBeUndefined();
   });
   it("counts each verified place once and ignores held or revoked ones", () => {
     const s = explorerSummary([
