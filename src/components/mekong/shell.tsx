@@ -1,7 +1,8 @@
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Flower2, House, Play, Plus, Languages, UserRound, ArrowLeft } from "lucide-react";
+import { House, Play, Plus, Languages, UserRound, ArrowLeft } from "lucide-react";
+import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
 import { PiSignInButton } from "./pi-signin";
 import { NotificationBell } from "./notifications";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function Header() {
           <div className="header-start">
             {sub && <Button variant="ghost" size="icon" className="header-icon" aria-label={en ? uiCopy.u_8a09e03d20 : uiCopy.u_8a09e03d20} onClick={back}><ArrowLeft /></Button>}
             <Link to="/" className="brand">
-              {!sub && <span className="brand-mark"><Flower2 /></span>}
+              {!sub && <span className="brand-mark"><img src={brandEmblem} width={32} height={32} alt="" className="h-full w-full object-contain"/></span>}
               <span>{uiCopy.u_72a61c3465}<strong>{uiCopy.u_1a5db92679}</strong><small>{uiCopy.u_1b34623f1c}</small></span>
             </Link>
           </div>

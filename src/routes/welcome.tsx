@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient,useSuspenseQuery} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {z} from "zod";
-import {ArrowLeft,ArrowRight,CheckCircle2,Flower2,Lock,UserCheck} from "lucide-react";
+import {ArrowLeft,ArrowRight,CheckCircle2,Lock,UserCheck} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {useMekong} from "@/components/mekong/context";
@@ -14,6 +14,7 @@ import {PiSignInButton} from "@/components/mekong/pi-signin";
 import {PiSafetyCallout} from "@/components/mekong/pi-browser-open";
 import heroWide from "@/assets/onboarding/login-hero.webp";
 import heroSmall from "@/assets/onboarding/login-hero-800.webp";
+import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
 import {BusinessGoogleSignIn} from "@/components/mekong/business-google-signin";
 import {RankEmblem} from "@/components/mekong/rank-emblem";
 import {countryName} from "@/lib/mekong/countries";
@@ -56,15 +57,15 @@ function Welcome() {
   const valid=onboardingProfileSchema.safeParse({name,country,language,accepted:true}).success;
   const start=()=>{localStorage.setItem("mekong-onboarding-introduced","1");setStep(user?3:2);};
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
-  if(ready&&step===2&&!user)return <div className="pi-login">
+  if(ready&&step===2&&!user)return <div className="pi-login-stage"><div className="pi-login">
     <div className="pi-login-hero"><img src={heroWide} srcSet={`${heroSmall} 800w, ${heroWide} 1600w`} sizes="(min-width: 640px) 460px, 100vw" width={1600} height={900} alt="" loading="eager" fetchPriority="high"/>
       <button type="button" className="pi-login-back" aria-label={copy.back} onClick={()=>setStep(1)}><ArrowLeft size={20}/></button></div>
-    <section className="pi-login-card"><span className="pi-login-emblem" aria-hidden="true">π</span><h1>{copy.connect}</h1><p className="pi-login-sub">{copy.connectCopy}</p>
+    <section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={88} height={88} alt="MEKONG WORLD"/></span><h1>{copy.connect}</h1><p className="pi-login-sub">{copy.connectCopy}</p>
       <ul className="pi-login-trust"><li><span><UserCheck size={18}/></span>{copy.identity}</li><li><span><Lock size={18}/></span>{copy.secure}</li></ul>
       <div className="pi-login-actions"><PiSignInButton label={copy.continuePi}/><PiSafetyCallout/></div>
-      <div className="pi-login-business"><BusinessGoogleSignIn/></div>{progress}</section></div>;
+      <div className="pi-login-business"><BusinessGoogleSignIn/></div>{progress}</section></div></div>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
-    <header className="onboarding-header">{step===2||step===3?<Button variant="ghost" size="icon" aria-label={copy.back} onClick={()=>setStep(step===3&&user?1:step-1)}><ArrowLeft/></Button>:<Flower2 className="text-primary" size={26}/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
+    <header className="onboarding-header">{step===2||step===3?<Button variant="ghost" size="icon" aria-label={copy.back} onClick={()=>setStep(step===3&&user?1:step-1)}><ArrowLeft/></Button>:<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>
       {step===1&&<><figure className="onboarding-photo">{cover&&!photoFailed?<><img src={cover.url} alt={cover.label} onError={()=>setPhotoFailed(true)}/><a href={cover.source} target="_blank" rel="noopener noreferrer" className="onboarding-photo-credit">{cover.author} · {cover.license}</a></>:<p className="p-6" role="status">{copy.imageUnavailable}</p>}</figure><section className="onboarding-welcome-panel"><h1>{copy.title}</h1><p>{copy.intro}</p><Button className="w-full" size="lg" onClick={start}>{copy.start}<ArrowRight/></Button></section></>}
       

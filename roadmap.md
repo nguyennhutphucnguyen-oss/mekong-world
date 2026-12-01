@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Sign-in polish: official emblem, header/favicon/app icons, warm patterned card and deep-green desktop background; verify 320–430px without publishing
 - [x] Profile identity line: single-line name+emblem(+crown), line 2 handle·roles, no chip, avatar emblem for visitors
 - [x] Merchant centre redesign of /business (owner brief)
 - [x] Founder Console Phase 1
