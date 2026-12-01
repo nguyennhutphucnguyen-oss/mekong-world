@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { COUNTRY_CODES, countryName, countryFromProfile, searchCountries } from "@/lib/mekong/countries";
+import {fillEmptyProfileCountry} from "@/lib/mekong/profile-country";
 import { lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
 import { CountryFlag } from "./country-flag";
 import { useMekong } from "./context";
@@ -31,7 +32,7 @@ export function CountrySelect({ value, onChange, language = "en", label, placeho
       if (!point) return null;
       return (await lookup({ data: { ...point, consent: true, language: en ? "en" : "vi" } }))?.country ?? null;
     } });
-  useEffect(() => { if (detectDefault && !value && detected.data) onChange(detected.data); }, [detectDefault, value, detected.data, onChange]);
+  useEffect(() => { const code=fillEmptyProfileCountry(value,detected.data);if(detectDefault&&!value.trim()&&code)onChange(code); }, [detectDefault, value, detected.data, onChange]);
   const all = search.trim() ? searchCountries(search, language) : [...COUNTRY_CODES].sort((a,b) => countryName(a,language).localeCompare(countryName(b,language),language));
   const select = (c: string) => { onChange(c); setOpen(false); setSearch(""); };
   const row = (c: string, pinned = false) => <Button key={c} variant="ghost" type="button" className="w-full justify-start min-h-12 h-auto" onClick={() => select(c)} aria-pressed={code === c}><CountryFlag code={c} language={language}/><span className="min-w-0 whitespace-normal text-left">{countryName(c,language)}</span>{pinned && <MapPin className="ml-auto text-primary"/>}</Button>;
@@ -47,7 +48,9 @@ export function CountrySelect({ value, onChange, language = "en", label, placeho
       </div></SheetContent></Sheet>
   </>;
 }
-export function CountryField({ defaultValue = "", name = "country", language, label, required = false }: { defaultValue?: string; name?: string; language: string; label: string; required?: boolean }) {
+export function CountryField({ defaultValue = "", name = "country", language, label, required = false, onChange }: { defaultValue?: string; name?: string; language: string; label: string; required?: boolean; onChange?:(code:string)=>void }) {
   const [value, setValue] = useState(countryFromProfile(defaultValue) ?? "");
-  return <CountrySelect value={value} onChange={setValue} name={name} language={language} label={label} required={required}/>;
+  const [edited,setEdited]=useState(false);
+  useEffect(()=>{if(!edited)setValue(countryFromProfile(defaultValue)??"");},[defaultValue,edited]);
+  return <CountrySelect value={value} onChange={code=>{setValue(code);setEdited(true);onChange?.(code);}} name={name} language={language} label={label} required={required}/>;
 }

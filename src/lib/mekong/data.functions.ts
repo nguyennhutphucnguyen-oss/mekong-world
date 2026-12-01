@@ -11,6 +11,7 @@ import {
   ownsProfilePath,
 } from "./validation";
 import { REACTION_IDS, nextReaction } from "./reactions";
+import {profileCountryPatch} from "./profile-country";
 export const postSelect =
   "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
@@ -85,9 +86,10 @@ export const createMoment = createServerFn({ method: "POST" })
   });
 export const saveProfile = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
-  .inputValidator((input) => profileSchema.parse(input))
+  .inputValidator((input) => profileSchema.extend({country_changed:z.boolean().default(false)}).parse(input))
   .handler(async ({ data, context }) => {
-    const result = await context.supabase.from("profiles").update(data).eq("id", context.userId);
+    const {country,country_changed,...fields}=data;
+    const result = await context.supabase.from("profiles").update({...fields,...profileCountryPatch(country,country_changed)}).eq("id", context.userId);
     if (result.error)
       throw new Error(
         result.error.code === "23505" ? "This @username is already taken" : result.error.message,

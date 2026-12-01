@@ -71,6 +71,8 @@ function Profile() {
   const [tab, setTab] = useState("posts");
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
+  const [countryChanged,setCountryChanged]=useState(false);
+  useEffect(()=>{if(settings==="edit"||settings==="currency")setCountryChanged(false);},[settings]);
   const [viewing, setViewing] = useState<string | null>(null);
   useEffect(()=>{if(focused.moment)setViewing(focused.moment);},[focused.moment]);
   const [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
@@ -86,14 +88,14 @@ function Profile() {
   const mutation = useMutation({
     mutationFn: (form: FormData) =>
       save({
-        data: profileSchema.parse({
+        data: {...profileSchema.parse({
           username: form.get("username"),
           handle: form.get("handle"),
           is_private: form.get("is_private") === "on",
           country: form.get("country"),
           bio: form.get("bio"),
           language,
-        }),
+        }),country_changed:countryChanged},
       }),
     onSuccess: () => {
       setSettings("menu");
@@ -319,7 +321,7 @@ function Profile() {
             </div>
             <div className="field">
               <label htmlFor="country">{t.country}</label>
-              <CountryField defaultValue={profile.country} name="country" language={language} label={t.country} required/>
+              <CountryField defaultValue={profile.country} name="country" language={language} label={t.country} required onChange={()=>setCountryChanged(true)}/>
               <DisplayCurrencyRow initiallyOpen={settings === "currency"}/>
             </div>
           </div>

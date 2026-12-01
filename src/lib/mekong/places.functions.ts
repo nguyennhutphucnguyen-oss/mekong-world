@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdministrator, requireActiveAccount, requireFounder } from "./account-middleware";
 import { countrySchema } from "./global-places";
 import { placeSchema, taxonomySchema, itemSchema, claimSchema } from "./place-validation";
+import {postSelect} from "./data.functions";
 const listSchema = z.object({
   page: z.number().int().min(0).max(100000),
   search: z.string().trim().max(100),
@@ -441,7 +442,7 @@ export const getPlaceFeedback = createServerFn({ method: "GET" })
     const r = await db
       .from("posts")
       .select(
-        "*, profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))",
+        postSelect,
         { count: "exact" },
       )
       .eq("place_id", data.placeId)

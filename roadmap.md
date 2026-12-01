@@ -19,3 +19,6 @@
 - [ ] Merchant approval bug, owner-only approve/reject with checklist override/reason notifications, compact centre and safe owner-only test businesses
 - [ ] Four-step business wizard with validated industry templates, draft autosave, private licences, existing-data mapping and public category sections
 - [ ] Hackathon: linked-Pi business reward eligibility (Founder stays excluded), CoinMarketCap guarded five-minute price feed/quotes/console, sandbox-only Pi payments/orders/tips/incomplete reconciliation
+- [x] Diagnose recurring owner country overwrite, preserve explicit selections/empty-only detection, restore VN and shorten grid locality labels
+- [ ] Read and implement professional check-in location picker brief after the current country fix
+- [ ] Add distinct self-drive rental category with validated vehicle/requirement fields, passport-retention warning and shared public/checklist requirements
