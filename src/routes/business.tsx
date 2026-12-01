@@ -2,42 +2,81 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Building2, Eye, Navigation, Bookmark, Star, Pencil, Images, Utensils, Clock, MessageSquareText, Inbox, QrCode, ArrowUpRight, ChevronRight, BadgeCheck } from "lucide-react";
+import { LineChart, Line, XAxis, ResponsiveContainer, Tooltip } from "recharts";
+import { Building2, Eye, Navigation, Bookmark, Star, Pencil, Images, Utensils, Clock, MessageSquareText, Inbox, QrCode, BarChart3, LifeBuoy, ChevronRight, ChevronDown, BadgeCheck, Check, Plus, Share2, ShieldCheck, Coins, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useMekong } from "@/components/mekong/context";
 import { AgentQuoteInbox } from "@/components/mekong/flight-agents-ui";
-import { getManagedBusinesses } from "@/lib/mekong/business-hub.functions";
+import { ShareSheet } from "@/components/mekong/share-sheet";
+import { getManagedBusinesses, getBusinessReviews } from "@/lib/mekong/business-hub.functions";
+import { checklistPercent, periodChange, todoCounts, ownerCanEdit, type ChecklistKey } from "@/lib/mekong/business-hub";
 import { getBusinessInsight } from "@/lib/mekong/journey.functions";
 import { getAgentQuoteInbox } from "@/lib/mekong/flight-agents.functions";
 import { FLIGHT_AGENT_CATEGORY } from "@/lib/mekong/flight-agents";
+import { shortAgo } from "@/lib/mekong/notifications";
+import { siteUrl } from "@/lib/mekong/site-url";
 import { pageHead } from "@/lib/mekong/content";
 
 export const Route = createFileRoute("/business")({
-  head: () => pageHead("Business management", "Manage your verified MEKONG WORLD business: information, photos, catalog and prices, opening hours, reviews, quote requests and QR code."),
+  head: () => pageHead("Merchant centre", "Manage your MEKONG WORLD business: profile, photos, catalog and prices, opening hours, reviews, quote requests, statistics and QR code."),
   component: BusinessHub,
 });
+
+type Biz = Awaited<ReturnType<typeof getManagedBusinesses>>["rows"][number];
+const CHECK_LABELS: Record<ChecklistKey, [string, string]> = {
+  basic: ["Basic information", "Thông tin cơ bản"], photos: ["At least 3 photos + cover", "Ít nhất 3 ảnh + ảnh bìa"], map: ["Location on the map", "Vị trí trên bản đồ"],
+  hours: ["Opening hours", "Giờ mở cửa"], catalog: ["At least 1 priced product/service", "Ít nhất 1 sản phẩm/dịch vụ có giá"], contact: ["Contact method", "Phương thức liên hệ"], pi: ["Accept Pi (on/off)", "Nhận Pi (bật/tắt)"],
+};
 
 function BusinessHub() {
   const { user, ready, language } = useMekong(), en = language === "en";
   const get = useServerFn(getManagedBusinesses);
   const q = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => get(), enabled: !!user, retry: false });
-  const [pick, setPick] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(null), [switcher, setSwitcher] = useState(false), [share, setShare] = useState(false);
+  const title = en ? "Business management" : "Quản lý doanh nghiệp";
   if (!ready) return <p className="page-width py-12">{en ? "Loading…" : "Đang tải…"}</p>;
-  if (!user) return <div className="page-width py-12"><h1 className="section-title">{en ? "Business management" : "Quản lý doanh nghiệp"}</h1><Button asChild className="mt-5"><Link to="/auth">{en ? "Sign in" : "Đăng nhập"}</Link></Button></div>;
+  if (!user) return <div className="page-width py-12"><h1 className="section-title">{title}</h1><Button asChild className="mt-5"><Link to="/auth">{en ? "Sign in" : "Đăng nhập"}</Link></Button></div>;
   const rows = q.data?.rows ?? [], biz = rows.find(r => r.id === pick) ?? rows[0];
-  return <div className="page-width biz-hub py-6">
-    <header className="mb-4"><p className="section-eyebrow">MEKONG CONNECT</p><h1 className="section-title">{en ? "Business management" : "Quản lý doanh nghiệp"}</h1></header>
-    {q.isPending ? <p aria-busy="true">{en ? "Loading…" : "Đang tải…"}</p> : q.isError ? <p role="alert">{en ? "Your businesses could not be loaded." : "Chưa tải được doanh nghiệp của bạn."}</p>
-      : !biz ? <section className="biz-empty"><Building2 size={36} className="text-primary" /><p>{en ? "You don't manage a business yet." : "Bạn chưa quản lý doanh nghiệp nào."}</p><Button asChild><Link to="/connect">{en ? "Register a business" : "Đăng ký doanh nghiệp"}</Link></Button></section>
-      : <>
-        {rows.length > 1 && <label className="mb-3 block"><span className="sr-only">{en ? "Choose business" : "Chọn doanh nghiệp"}</span><select className="field-select h-11 w-full" value={biz.id} onChange={e => setPick(e.target.value)}>{rows.map(r => <option key={r.id} value={r.id}>{r.name}{r.city ? ` · ${r.city}` : ""}</option>)}</select></label>}
-        <section className="biz-card">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><h2 className="truncate text-lg font-semibold">{biz.name}</h2><StatusChip status={biz.status} en={en} /></div>
-          {biz.city && <p className="text-sm text-muted-foreground">{biz.city}</p>}
-          {biz.status === "rejected" && biz.reason && <p className="mt-2 text-sm text-destructive">{biz.reason}</p>}
-        </section>
-        {biz.status === "verified" ? <Manage biz={biz} en={en} /> : <p className="muted-note mt-4">{en ? "Management tools open after the founder approves this business." : "Công cụ quản lý sẽ mở sau khi doanh nghiệp được duyệt."}</p>}
-      </>}
+  if (q.isPending) return <p className="page-width py-12" aria-busy="true">{en ? "Loading…" : "Đang tải…"}</p>;
+  if (q.isError) return <p className="page-width py-12" role="alert">{en ? "Your businesses could not be loaded." : "Chưa tải được doanh nghiệp của bạn."}</p>;
+  if (!biz) return <div className="page-width py-6"><h1 className="section-title mb-4">{title}</h1><section className="biz-empty"><Building2 size={36} className="text-primary" /><p>{en ? "You don't manage a business yet." : "Bạn chưa quản lý doanh nghiệp nào."}</p><Button asChild><Link to="/connect">{en ? "Register a business" : "Đăng ký doanh nghiệp"}</Link></Button></section></div>;
+  const canEdit = ownerCanEdit(biz.status, biz.mine, biz.contributor), pct = checklistPercent(biz.checklist);
+  const cat = en ? biz.categoryName : biz.categoryNameVi || biz.categoryName;
+  return <div className="mc-page">
+    <h1 className="sr-only">{title}</h1>
+    <section className="mc-cover" style={biz.coverUrl ? { backgroundImage: `url(${biz.coverUrl})` } : undefined} />
+    <div className="page-width">
+      <section className="mc-head">
+        <div className="mc-logo">{biz.coverUrl ? <img src={biz.coverUrl} alt="" /> : <Building2 size={28} />}</div>
+        <button type="button" className="mc-name" onClick={() => setSwitcher(true)} aria-haspopup="dialog" aria-label={`${biz.name} — ${en ? "switch business" : "đổi doanh nghiệp"}`}>
+          <span>{biz.name}</span><ChevronDown size={18} className="shrink-0" />
+        </button>
+        <p className="mc-sub">{[biz.city, cat].filter(Boolean).join(" · ")}</p>
+        <div className="mc-meta"><StatusChip status={biz.status} en={en} />
+          {biz.ratingCount > 0 && biz.rating !== null && <span className="mc-rating"><Star size={14} className="fill-current" />{biz.rating.toFixed(1)} <small>({biz.ratingCount})</small></span>}</div>
+        {biz.status === "pending" && <p className="mc-note">{en ? "Usually reviewed within 24 hours. You can keep editing; changes stay private until approval." : "Thường trong 24 giờ. Bạn vẫn có thể chỉnh sửa; thay đổi được lưu riêng tư cho đến khi được duyệt."}</p>}
+        {biz.status === "rejected" && <div className="mc-reject"><p>{biz.reason || (en ? "This registration was not approved." : "Đăng ký chưa được duyệt.")}</p>{canEdit && <Link to="/connect" search={{ edit: biz.id, view: "details" }} className="mc-link">{en ? "Edit and resubmit" : "Sửa và gửi lại"}<ChevronRight size={16} /></Link>}</div>}
+        <div className="mc-actions">
+          {biz.published ? <Button asChild variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? "View public page" : "Xem trang công khai"}</Link></Button>
+            : <Button variant="outline" className="h-11" disabled>{en ? "Not public yet" : "Chưa công khai"}</Button>}
+          <Button variant="outline" className="h-11" onClick={() => setShare(true)} disabled={!biz.published}><Share2 />{en ? "Share" : "Chia sẻ"}</Button>
+          {q.data?.founder && biz.status === "pending" && <Button asChild className="h-11"><Link to="/admin"><ShieldCheck />{en ? "Approve now" : "Duyệt ngay"}</Link></Button>}
+        </div>
+      </section>
+
+      {(biz.status !== "verified" || pct < 100) && <Checklist biz={biz} en={en} pct={pct} canEdit={canEdit} />}
+      <Dashboard key={biz.id} biz={biz} en={en} canEdit={canEdit} />
+    </div>
+
+    <Sheet open={switcher} onOpenChange={setSwitcher}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+      <SheetHeader><SheetTitle>{en ? "My businesses" : "Doanh nghiệp của tôi"}</SheetTitle><SheetDescription>{en ? "Choose the business to manage." : "Chọn doanh nghiệp để quản lý."}</SheetDescription></SheetHeader>
+      <ul className="mc-switch">{rows.map(r => <li key={r.id}><button type="button" aria-current={r.id === biz.id || undefined} onClick={() => { setPick(r.id); setSwitcher(false); }}>
+        <span className="mc-thumb">{r.coverUrl ? <img src={r.coverUrl} alt="" /> : <Building2 size={18} />}</span>
+        <span className="min-w-0"><strong className="block truncate">{r.name}</strong><small className="block truncate">{r.city}</small></span><StatusChip status={r.status} en={en} /></button></li>)}
+        <li><Link to="/connect" className="mc-switch-new"><Plus size={18} />{en ? "Register a new business" : "Đăng ký doanh nghiệp mới"}</Link></li></ul>
+    </SheetContent></Sheet>
+    {biz.published && <ShareSheet open={share} onOpenChange={setShare} url={siteUrl(`/places/${biz.id}`)} title={biz.name} en={en} />}
   </div>;
 }
 
@@ -46,34 +85,89 @@ function StatusChip({ status, en }: { status: "verified" | "pending" | "rejected
   return <span className={`biz-chip ${status}`}>{status === "verified" && <BadgeCheck size={14} />}{label}</span>;
 }
 
-type Biz = Awaited<ReturnType<typeof getManagedBusinesses>>["rows"][number];
-function Manage({ biz, en }: { biz: Biz; en: boolean }) {
-  const { user } = useMekong(), [days, setDays] = useState<7 | 30>(7), [quotes, setQuotes] = useState(false);
-  const insight = useServerFn(getBusinessInsight), inbox = useServerFn(getAgentQuoteInbox), agent = biz.category === FLIGHT_AGENT_CATEGORY;
-  const stats = useQuery({ queryKey: ["private", "business-insight", user?.id, biz.id, days], queryFn: () => insight({ data: { place_id: biz.id, days } }), retry: false });
+function Checklist({ biz, en, pct, canEdit }: { biz: Biz; en: boolean; pct: number; canEdit: boolean }) {
+  return <section className="biz-card mt-4" aria-labelledby="mc-check">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <h2 id="mc-check" className="text-base font-semibold">{en ? "Complete your profile for faster approval" : "Hoàn thiện hồ sơ để được duyệt nhanh"}</h2>
+      <span className="mc-ring" style={{ "--pct": `${pct * 3.6}deg` } as React.CSSProperties} role="img" aria-label={`${pct}%`}><span>{pct}%</span></span>
+    </div>
+    <ul className="mc-checks">{biz.checklist.map(c => { const body = <><span className={`mc-tick${c.done ? " done" : ""}`}>{c.done && <Check size={14} />}</span><span className="min-w-0 flex-1">{CHECK_LABELS[c.key][en ? 0 : 1]}</span><ChevronRight size={16} className="shrink-0 text-muted-foreground" /></>;
+      return <li key={c.key}>{canEdit ? <Link to="/connect" search={{ edit: biz.id, view: c.view }}>{body}</Link> : <span>{body}</span>}</li>; })}</ul>
+  </section>;
+}
+
+function Dashboard({ biz, en, canEdit }: { biz: Biz; en: boolean; canEdit: boolean }) {
+  const { user } = useMekong(), [days, setDays] = useState<1 | 7 | 30>(7), [panel, setPanel] = useState<null | "quotes" | "reviews">(null);
+  const insight = useServerFn(getBusinessInsight), inbox = useServerFn(getAgentQuoteInbox), reviewsFn = useServerFn(getBusinessReviews);
+  const agent = biz.category === FLIGHT_AGENT_CATEGORY, verified = biz.status === "verified";
+  const cur = useQuery({ queryKey: ["private", "business-insight", user?.id, biz.id, days], queryFn: () => insight({ data: { place_id: biz.id, days } }), enabled: verified, retry: false });
+  const dbl = useQuery({ queryKey: ["private", "business-insight", user?.id, biz.id, days * 2], queryFn: () => insight({ data: { place_id: biz.id, days: (days * 2) as 2 | 14 | 60 } }), enabled: verified, retry: false });
   const box = useQuery({ queryKey: ["private", "agent-inbox", biz.id], queryFn: () => inbox({ data: { place_id: biz.id } }), enabled: agent, retry: false });
-  const unread = (box.data as { status: string }[] | undefined)?.filter(r => r.status === "requested").length ?? 0;
-  const s = stats.data, val = (v: number | null | undefined) => v === null ? (en ? "<5" : "<5") : v ?? "—";
-  const edit = (view: string) => biz.mine ? { to: "/connect" as const, search: { edit: biz.id, view } as never } : { to: "/admin" as const };
-  const tiles = [
-    { label: en ? "Edit information" : "Sửa thông tin", icon: Pencil, link: edit("details") },
-    { label: en ? "Photos & cover" : "Ảnh & ảnh bìa", icon: Images, link: edit("details") },
-    { label: en ? "Products/services & prices (fiat · π)" : "Sản phẩm/dịch vụ & giá (fiat · π)", icon: Utensils, link: edit("catalog") },
-    { label: en ? "Opening hours" : "Giờ mở cửa", icon: Clock, link: edit("details") },
-    { label: en ? "Reviews & replies" : "Đánh giá & phản hồi", icon: MessageSquareText, link: { to: "/places/$id" as const, params: { id: biz.id } } },
-    ...(agent ? [{ label: en ? "Quote requests" : "Yêu cầu báo giá", icon: Inbox, onClick: () => setQuotes(v => !v), count: unread }] : []),
-    { label: en ? "Business QR code" : "Mã QR doanh nghiệp", icon: QrCode, link: { to: "/insights/$id" as const, params: { id: biz.id } } },
-    { label: en ? "View public page" : "Xem trang công khai", icon: ArrowUpRight, link: { to: "/places/$id" as const, params: { id: biz.id } } },
+  const rev = useQuery({ queryKey: ["private", "business-reviews", biz.id], queryFn: () => reviewsFn({ data: { place_id: biz.id } }), retry: false });
+  const quotes = (box.data ?? []) as { id: string; status: string; created_at: string; origin: string; destination: string }[];
+  const reviews = rev.data ?? [];
+  const todo = todoCounts({ reviews, quotes, mediaState: biz.mediaState, photoCount: biz.photoCount, checklist: biz.checklist });
+  const since = Date.now() - days * 86400000, sincePrev = Date.now() - days * 2 * 86400000;
+  const qNow = quotes.filter(x => Date.parse(x.created_at) >= since).length, qPrev = quotes.filter(x => { const t = Date.parse(x.created_at); return t >= sincePrev && t < since; }).length;
+  const s = cur.data, prev = (k: "views" | "directions") => dbl.data && s && dbl.data[k] != null && s[k] != null ? dbl.data[k]! - s[k]! : null;
+  const fmt = (v: number | null | undefined) => v === null ? "<5" : v ?? "—";
+  const kpis = [
+    { l: en ? "Page views" : "Lượt xem trang", v: fmt(s?.views), c: periodChange(s?.views, prev("views")), i: Eye },
+    { l: en ? "Directions" : "Lượt chỉ đường", v: fmt(s?.directions), c: periodChange(s?.directions, prev("directions")), i: Navigation },
+    { l: en ? "Saves" : "Lượt lưu", v: fmt(s?.saves), c: null, i: Bookmark },
+    ...(agent ? [{ l: en ? "Quote requests" : "Yêu cầu báo giá", v: qNow, c: periodChange(qNow, qPrev), i: Inbox }] : []),
+    { l: en ? "Average rating" : "Đánh giá trung bình", v: s?.rating != null ? s.rating.toFixed(1) : biz.rating != null ? biz.rating.toFixed(1) : "—", c: null, i: Star },
   ];
+  const edit = (view: string) => canEdit ? { to: "/connect" as const, search: { edit: biz.id, view } } : { to: "/admin" as const };
+  const tiles: { label: string; icon: typeof Pencil; link?: object; onClick?: () => void; count?: number; soon?: boolean }[] = [
+    { label: en ? "Information" : "Thông tin", icon: Pencil, link: edit("details") },
+    { label: en ? "Photos & cover" : "Ảnh & ảnh bìa", icon: Images, link: edit("details") },
+    { label: en ? "Products & prices (fiat · π)" : "Sản phẩm/Dịch vụ & giá (fiat · π)", icon: Utensils, link: edit("catalog") },
+    { label: en ? "Opening hours" : "Giờ mở cửa", icon: Clock, link: edit("details") },
+    { label: en ? "Reviews & replies" : "Đánh giá & phản hồi", icon: MessageSquareText, onClick: () => setPanel("reviews"), count: todo.unreplied },
+    ...(agent ? [{ label: en ? "Quote requests" : "Yêu cầu báo giá", icon: Inbox, onClick: () => setPanel(p => p === "quotes" ? null : "quotes"), count: todo.quotes }] : []),
+    ...(verified ? [{ label: en ? "QR code" : "Mã QR", icon: QrCode, link: { to: "/insights/$id", params: { id: biz.id } } }, { label: en ? "Statistics" : "Thống kê", icon: BarChart3, link: { to: "/insights/$id", params: { id: biz.id } } }] : []),
+    { label: en ? "Receive Pi payments" : "Nhận thanh toán Pi", icon: Coins, soon: true },
+    { label: en ? "Support" : "Hỗ trợ", icon: LifeBuoy, link: { to: "/policies" } },
+  ];
+  const todos = [
+    { k: "reviews", l: en ? "Unanswered reviews" : "Đánh giá chưa phản hồi", n: todo.unreplied, go: () => setPanel("reviews") },
+    ...(agent ? [{ k: "quotes", l: en ? "New quote requests" : "Yêu cầu báo giá mới", n: todo.quotes, go: () => setPanel("quotes") }] : []),
+    { k: "photos", l: en ? "Photos pending review" : "Ảnh đang chờ duyệt", n: todo.photos, link: edit("details") },
+    { k: "info", l: en ? "Info to update" : "Thông tin cần cập nhật", n: todo.info, link: edit("details") },
+  ];
+  const shown = panel === "reviews" ? reviews : reviews.slice(0, 3);
   return <>
-    <section className="mt-4">
-      <div className="mb-2 flex items-center gap-2" role="tablist">{([7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d} {en ? "days" : "ngày"}</button>)}</div>
-      <div className="biz-stats">{[{ l: en ? "Views" : "Lượt xem", v: val(s?.views), i: Eye }, { l: en ? "Directions" : "Chỉ đường", v: val(s?.directions), i: Navigation }, { l: en ? "Saves" : "Lưu", v: val(s?.saves), i: Bookmark }, { l: en ? "Avg rating" : "Đánh giá TB", v: s ? (s.rating === null ? "—" : s.rating.toFixed(1)) : "—", i: Star }].map(x => <article key={x.l}><x.i size={18} className="text-primary" /><strong>{stats.isPending ? "…" : x.v}</strong><span>{x.l}</span></article>)}</div>
+    {verified && <section className="mt-5" aria-label={en ? "Statistics" : "Thống kê"}>
+      <div className="mb-3 flex gap-2" role="tablist">{([1, 7, 30] as const).map(d => <button key={d} type="button" role="tab" aria-selected={days === d} className={`notif-tab${days === d ? " active" : ""}`} onClick={() => setDays(d)}>{d === 1 ? (en ? "Today" : "Hôm nay") : `${d} ${en ? "days" : "ngày"}`}</button>)}</div>
+      <div className="mc-kpis">{kpis.map(k => <article key={k.l}><k.i size={18} className="text-primary" /><strong>{cur.isPending ? "…" : k.v}</strong><span>{k.l}</span>
+        {k.c !== null && <em className={k.c >= 0 ? "up" : "down"}>{k.c >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{k.c >= 0 ? "▲" : "▼"} {Math.abs(k.c)}%</em>}</article>)}</div>
+      {days > 1 && (s?.trend.length ?? 0) > 1 && <div className="biz-card mt-3 h-40"><ResponsiveContainer width="100%" height="100%"><LineChart data={s!.trend}><XAxis dataKey="day" tickFormatter={(d: string) => d.slice(8)} fontSize={11} /><Tooltip /><Line type="monotone" dataKey="views" stroke="var(--primary)" strokeWidth={2} dot={false} name={en ? "Views" : "Lượt xem"} /></LineChart></ResponsiveContainer></div>}
+    </section>}
+
+    <section className="mt-5" aria-labelledby="mc-todo"><h2 id="mc-todo" className="mc-h2">{en ? "To do" : "Việc cần làm"}</h2>
+      <div className="mc-todo">{todos.map(t => { const body = <><strong>{t.n}</strong><span>{t.l}</span></>, cls = `mc-todo-item${t.n ? "" : " zero"}`;
+        return "go" in t ? <button key={t.k} type="button" className={cls} onClick={t.go}>{body}</button> : <Link key={t.k} className={cls} {...("link" in t ? t.link : {}) as Parameters<typeof Link>[0]}>{body}</Link>; })}</div>
     </section>
-    <nav className="biz-grid mt-4" aria-label={en ? "Business tools" : "Công cụ doanh nghiệp"}>
-      {tiles.map(t => { const body = <><t.icon size={20} className="text-primary" /><span>{t.label}</span>{"count" in t && t.count ? <em className="biz-count">{t.count > 99 ? "99+" : t.count}</em> : <ChevronRight size={16} className="text-muted-foreground" />}</>;
-        return "onClick" in t ? <button key={t.label} type="button" className="biz-tile" onClick={t.onClick} aria-expanded={quotes}>{body}</button> : <Link key={t.label} className="biz-tile" {...(t.link as Parameters<typeof Link>[0])}>{body}</Link>; })}
+
+    <nav className="mt-5" aria-labelledby="mc-tools"><h2 id="mc-tools" className="mc-h2">{en ? "Tools" : "Công cụ"}</h2>
+      <div className="mc-tools">{tiles.map(t => { const body = <><span className="mc-tool-ic"><t.icon size={22} />{t.count ? <em className="biz-count">{t.count > 99 ? "99+" : t.count}</em> : null}</span><span>{t.label}</span>{t.soon && <small className="mc-soon">{en ? "Coming soon" : "Sắp ra mắt"}</small>}</>;
+        if (t.soon) return <span key={t.label} className="mc-tool disabled" aria-disabled="true">{body}</span>;
+        return t.onClick ? <button key={t.label} type="button" className="mc-tool" onClick={t.onClick}>{body}</button> : <Link key={t.label} className="mc-tool" {...(t.link as Parameters<typeof Link>[0])}>{body}</Link>; })}</div>
     </nav>
-    {quotes && agent && <section className="biz-card mt-4"><AgentQuoteInbox placeId={biz.id} /></section>}
+    {panel === "quotes" && agent && <section className="biz-card mt-4"><AgentQuoteInbox placeId={biz.id} /></section>}
+
+    <section className="mt-5" aria-labelledby="mc-rev"><h2 id="mc-rev" className="mc-h2">{panel === "reviews" ? (en ? "All reviews" : "Tất cả đánh giá") : (en ? "Latest reviews" : "Đánh giá mới nhất")}</h2>
+      {rev.isPending ? <p className="muted-note">…</p> : !reviews.length ? <p className="muted-note">{en ? "No reviews yet." : "Chưa có đánh giá."}</p>
+        : <ul className="mc-list">{shown.map(r => <li key={r.id} className="biz-card"><div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><strong className="truncate">{r.author}</strong><small className="text-muted-foreground">{shortAgo(r.created_at, en)}</small></div>
+          {r.rating ? <p className="mc-stars" aria-label={`${r.rating}/5`}>{"★".repeat(r.rating)}<span>{"★".repeat(5 - r.rating)}</span></p> : null}
+          {r.body && <p className="line-clamp-3 text-sm">{r.body}</p>}
+          <div className="mt-2 flex items-center justify-between gap-2">{r.replied ? <span className="text-sm text-primary">{en ? "Replied" : "Đã phản hồi"}</span> : <span className="text-sm text-muted-foreground">{en ? "Not replied" : "Chưa phản hồi"}</span>}
+            {biz.published && <Button asChild size="sm" variant="outline" className="h-11"><Link to="/places/$id" params={{ id: biz.id }}>{en ? "Reply" : "Phản hồi"}</Link></Button>}</div></li>)}</ul>}
+    </section>
+
+    {agent && quotes.length > 0 && <section className="mt-5 mb-8" aria-labelledby="mc-act"><h2 id="mc-act" className="mc-h2">{en ? "Recent activity" : "Hoạt động gần đây"}</h2>
+      <ul className="mc-list">{quotes.slice(0, 5).map(x => <li key={x.id} className="biz-card grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-sm"><span className="truncate">{en ? "Quote request" : "Yêu cầu báo giá"}: {x.origin} → {x.destination}</span><small className="text-muted-foreground">{shortAgo(x.created_at, en)}</small></li>)}</ul>
+    </section>}
   </>;
 }

@@ -29,7 +29,7 @@ export const getFounderTravelReferences=createServerFn({method:"GET"}).middlewar
 export const saveFounderTravelReference=createServerFn({method:"POST"}).middleware([requireFounder]).inputValidator(i=>referenceSchema.parse(i)).handler(async({data,context})=>{
   const {official_source_verified,...fields}=data;const r=await context.supabase.rpc("save_travel_reference",{_values:fields});if(r.error)throw new Error(r.error.message);return r.data;
 });
-export const getBusinessInsight=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({place_id:z.uuid(),days:z.union([z.literal(7),z.literal(30),z.literal(90)])}).parse(i)).handler(async({data,context})=>{
+export const getBusinessInsight=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({place_id:z.uuid(),days:z.union([z.literal(1),z.literal(2),z.literal(7),z.literal(14),z.literal(30),z.literal(60),z.literal(90)])}).parse(i)).handler(async({data,context})=>{
   const r=await context.supabase.rpc("get_business_insight",{_place:data.place_id,_days:data.days});if(r.error)throw new Error("Verified business owner or founder access required");return insightSchema.parse(r.data);
 });
 // Admission is bound to a validated account, never a caller-generated session identity.

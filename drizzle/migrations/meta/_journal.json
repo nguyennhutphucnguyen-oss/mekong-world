@@ -624,6 +624,13 @@
       "when": 1796113994715,
       "tag": "0088_social_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796115069497,
+      "tag": "0089_business_insight_periods",
+      "breakpoints": true
     }
   ]
 }

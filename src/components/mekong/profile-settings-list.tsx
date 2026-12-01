@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift, BadgeCheck } from "lucide-react";
+import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift } from "lucide-react";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
 import { LANGUAGES, languageSchema } from "@/lib/mekong/languages";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +35,8 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
   const getBiz = useServerFn(getManagedBusinesses);
   const biz = useQuery({ queryKey: ["private", "managed-businesses", user?.id], queryFn: () => getBiz(), enabled: !!user && !!profile, retry: false, staleTime: 60_000 });
   const [picker, setPicker] = useState<"language" | "currency" | null>(null), [confirm, setConfirm] = useState(false);
-  const owned = (biz.data?.rows ?? []).filter(r => r.mine || biz.data?.founder), verified = owned.some(r => r.status === "verified");
+  const owned = (biz.data?.rows ?? []).filter(r => r.mine || r.contributor || biz.data?.founder), pendingBiz = owned.filter(r => r.status === "pending").length;
+  const attention = owned.some(r => r.status !== "verified" || r.checklist.some(c => !c.done));
   const langName = LANGUAGES.find(l => l.code === preferredLanguage)?.name ?? preferredLanguage;
   const currencies = [...new Set(["VND", "USD", "EUR", ...FIAT_CODES])];
   return <nav aria-label={en ? "Settings" : "Cài đặt"} className="settings-list">
@@ -54,7 +55,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
         <LinkRow to="/journey" icon={Ticket} label={en ? "Flight quote requests" : "Yêu cầu báo giá vé"} />
       </Group>
       <Group title={en ? "Business" : "Doanh nghiệp"}>
-        {owned.length ? <LinkRow to="/business" icon={Building2} label={en ? "Business management" : "Quản lý doanh nghiệp"} sub={en ? `${owned.length} business${owned.length > 1 ? "es" : ""}` : `${owned.length} doanh nghiệp`} value={verified ? <span className="biz-chip verified"><BadgeCheck size={12} />{en ? "Verified" : "Đã xác minh"}</span> : undefined} />
+        {owned.length ? <LinkRow to="/business" icon={Building2} label={en ? "Business management" : "Quản lý doanh nghiệp"} sub={[en ? `${owned.length} business${owned.length > 1 ? "es" : ""}` : `${owned.length} doanh nghiệp`, ...(pendingBiz ? [en ? `${pendingBiz} pending` : `${pendingBiz} chờ duyệt`] : [])].join(" · ")} value={attention ? <span className="mc-dot" role="img" aria-label={en ? "Needs attention" : "Cần chú ý"} /> : undefined} />
           : <LinkRow to="/connect" icon={Building2} label={en ? "Register a business" : "Đăng ký doanh nghiệp"} />}
       </Group>
     </>}
