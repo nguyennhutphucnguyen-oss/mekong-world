@@ -77,7 +77,7 @@ function BusinessHub() {
 
       {pct < 100 && <Checklist biz={biz} en={en} pct={pct} canEdit={canEdit} />}
       <Dashboard key={biz.id} biz={biz} en={en} canEdit={canEdit} />
-      {(biz.mine || q.data?.founder) && <BusinessPiPayments placeId={biz.id} />}
+      {(biz.mine || q.data?.founder) && <BusinessPiPayments placeId={biz.id} isTest={biz.isTest} />}
     </div>
 
     <Sheet open={switcher} onOpenChange={setSwitcher}><SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">

@@ -56,3 +56,15 @@ export const getNearbyCheckinPlaces = createServerFn({ method: "GET" }).middlewa
       ...(refs.data ?? []).filter((r) => !linked.has(r.id)).map((r) => ({ key: r.id, place_id: undefined, reference_id: r.id, name: r.name_en || r.name, name_vi: r.name, source_url: r.source_url, distance: dist(r.latitude, r.longitude) })),
     ].filter((p) => p.distance <= 1000).sort((a, b) => a.distance - b.distance).slice(0, 8);
   });
+/** Composer check-in search restricted to one country, ranked app places → cities → landmarks → POIs, with a cross-country hint. */
+export const searchCheckinPlaces = createServerFn({ method: "GET" }).middleware([requireActiveAccount])
+  .inputValidator(i => z.object({ q: z.string().trim().min(2).max(120), country: z.string().regex(/^[A-Z]{2}$/), language: z.enum(["en", "vi"]) }).parse(i))
+  .handler(async ({ data }) => {
+    const { searchCheckin } = await import("./checkin-search.server");
+    const { rankCheckinRows, popularMatches, crossCountryHint } = await import("./checkin-search");
+    const local = await searchCheckin(data.q, data.country, data.language);
+    const rows = rankCheckinRows([...popularMatches(data.q, data.country), ...local.rows], data.q, data.country).slice(0, 10);
+    let hint = rows.length ? null : crossCountryHint(data.q, data.country);
+    if (!rows.length && !hint && !local.unavailable) { const world = await searchCheckin(data.q, null, data.language, 3); hint = world.rows.find(r => r.country !== data.country && (r.kind === "city" || r.kind === "landmark" || r.kind === "region")) ?? null; }
+    return { rows, hint, unavailable: local.unavailable };
+  });

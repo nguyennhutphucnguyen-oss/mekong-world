@@ -3,6 +3,13 @@ import { PI_SCOPES, PI_SDK_OPTIONS, PI_SDK_URL } from "./pi";
 type PiSDK = {
   init: (options: typeof PI_SDK_OPTIONS & { sandbox: boolean }) => void;
   authenticate: (scopes: string[], incomplete: (payment: unknown) => void) => Promise<{ accessToken: string }>;
+  createPayment?: (data: { amount: number; memo: string; metadata: Record<string, string> }, callbacks: PiPaymentCallbacks) => void;
+};
+export type PiPaymentCallbacks = {
+  onReadyForServerApproval: (paymentId: string) => void;
+  onReadyForServerCompletion: (paymentId: string, txid: string) => void;
+  onCancel: (paymentId: string) => void;
+  onError: (error: Error, payment?: unknown) => void;
 };
 declare global { interface Window { Pi?: PiSDK } }
 let loading: Promise<PiSDK> | null = null;
@@ -48,4 +55,11 @@ export async function authenticateOfficialPi(onIncompletePaymentFound: (payment:
   const result = await sdk.authenticate([...PI_SCOPES], onIncompletePaymentFound);
   if (!result.accessToken) throw new Error("Pi did not return an identity authorization.");
   return result.accessToken;
+}
+/** Starts the official Pi SDK payment; the amount comes from our server-created order. */
+export async function startPiPayment(order: { order_id: string; amount: number; memo: string }, callbacks: PiPaymentCallbacks, onIncomplete: (payment: unknown) => void) {
+  const sdk = await loadPiSDK();
+  await sdk.authenticate([...PI_SCOPES], onIncomplete);
+  if (typeof sdk.createPayment !== "function") throw new Error("Pi payments unavailable in this browser.");
+  sdk.createPayment({ amount: order.amount, memo: order.memo, metadata: { order_id: order.order_id } }, callbacks);
 }

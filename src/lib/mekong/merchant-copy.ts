@@ -30,7 +30,7 @@ export const WIZARD_COPY = {
     register: "Đăng ký doanh nghiệp", edit: "Chỉnh sửa doanh nghiệp", step: "Bước {0}/4", back: "Quay lại", next: "Tiếp tục", saved: "Đã lưu nháp", saving: "Đang lưu nháp…",
     s1: "Loại hình", s2: "Thông tin chung", s3: "Thông tin theo ngành", s4: "Thanh toán & xác minh",
     name: "Tên cơ sở*", short: "Mô tả ngắn (≤160 ký tự)*", logo: "Logo", photos: "Ảnh bìa + ít nhất 3 ảnh*", photosHint: "Ảnh đầu tiên là ảnh bìa. Dùng mũi tên để sắp xếp.", addPhoto: "Thêm ảnh",
-    country: "Quốc gia*", city: "Thành phố*", address: "Địa chỉ*", pin: "Ghim trên bản đồ*", pinConfirm: "Ghim đúng lối vào cơ sở", useLocation: "Dùng vị trí hiện tại",
+    country: "Quốc gia*", city: "Thành phố*", address: "Địa chỉ*", pin: "Ghim trên bản đồ*", pinConfirm: "Ghim đúng lối vào cơ sở", consent: "Cho phép dùng vị trí thiết bị một lần", useLocation: "Dùng vị trí hiện tại",
     phone: "Điện thoại/Zalo/WhatsApp*", email: "Email", website: "Website/Facebook", hours: "Giờ mở cửa", open24: "Mở 24h", closed: "Đóng cửa", openDay: "Mở cửa", languages: "Ngôn ngữ phục vụ",
     add: "Thêm", remove: "Xoá", currency: "Tiền tệ niêm yết", methods: "Phương thức thanh toán", piToggle: "Nhận thanh toán Pi", piSoon: "Sắp ra mắt · chỉ Testnet",
     licence: "Số giấy phép kinh doanh", licencePhoto: "Ảnh giấy phép", licenceHint: "Riêng tư: chỉ bạn và chủ ứng dụng xem được. Cần để có dấu “Đã xác minh”.", rep: "Người đại diện",
@@ -42,7 +42,7 @@ export const WIZARD_COPY = {
     register: "Register a business", edit: "Edit business", step: "Step {0}/4", back: "Back", next: "Continue", saved: "Draft saved", saving: "Saving draft…",
     s1: "Business type", s2: "General information", s3: "Industry details", s4: "Payments & verification",
     name: "Business name*", short: "Short description (≤160 characters)*", logo: "Logo", photos: "Cover + at least 3 photos*", photosHint: "The first photo is the cover. Use the arrows to reorder.", addPhoto: "Add photos",
-    country: "Country*", city: "City*", address: "Address*", pin: "Map pin*", pinConfirm: "The pin marks the entrance", useLocation: "Use current location",
+    country: "Country*", city: "City*", address: "Address*", pin: "Map pin*", pinConfirm: "The pin marks the entrance", consent: "Allow one-time device location", useLocation: "Use current location",
     phone: "Phone/Zalo/WhatsApp*", email: "Email", website: "Website/Facebook", hours: "Opening hours", open24: "Open 24h", closed: "Closed", openDay: "Open", languages: "Languages spoken",
     add: "Add", remove: "Remove", currency: "Listing currency", methods: "Payment methods", piToggle: "Accept Pi payments", piSoon: "Coming soon · Testnet only",
     licence: "Business licence number", licencePhoto: "Licence photo", licenceHint: "Private: only you and the app owner can see it. Required for the “Verified” tick.", rep: "Legal representative",
@@ -64,4 +64,9 @@ export const PI_COPY = {
     disabled: "Pi payments are not enabled", paying: "Paying…", paid: "Payment completed", cancelled: "Payment cancelled", failed: "Payment failed",
     quote: "Price locked for 10 minutes", testnet: "Testnet · not real money",
   },
+} as const;
+
+export const REVENUE_COPY = {
+  vi: { title: "Giá π (CoinMarketCap)", h24: "24 giờ", d7: "7 ngày", status: "Trạng thái nguồn", last: "Lần lấy gần nhất", calls: "Lượt gọi API", stale: "Nguồn giá π đã cũ hơn 30 phút", held: "Giá mới chênh >25%, đang chờ xác nhận", error: "Lỗi nguồn giá", payments: "Thanh toán Testnet (7 ngày)", completed: "Hoàn tất", tips: "Ủng hộ", keyMissing: "Chưa có khoá COINMARKETCAP_API_KEY", payOff: "Chưa có khoá PI_NETWORK_API_KEY — thanh toán đang tắt" },
+  en: { title: "π price (CoinMarketCap)", h24: "24 hours", d7: "7 days", status: "Feed status", last: "Last fetch", calls: "API calls", stale: "π feed older than 30 minutes", held: "New price jumped >25%, awaiting confirmation", error: "Feed error", payments: "Testnet payments (7 days)", completed: "Completed", tips: "Tips", keyMissing: "COINMARKETCAP_API_KEY not set", payOff: "PI_NETWORK_API_KEY not set — payments disabled" },
 } as const;

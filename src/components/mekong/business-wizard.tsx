@@ -1,0 +1,211 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ClientOnly, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Mountain, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { CountrySelect } from "./country-select";
+import { useSecureUpload } from "./use-secure-upload";
+import { useMekong } from "./context";
+import { Money } from "./money";
+import { BusinessDetailsView } from "./business-details-view";
+import { discoveryQuery } from "@/lib/mekong/queries";
+import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
+import { getBusinessDraft, saveBusinessDraft, deleteBusinessDraft, saveBusinessDetails, getBusinessPrivate } from "@/lib/mekong/business-wizard.functions";
+import { connectPlaceSchema } from "@/lib/mekong/global-places";
+import { customerCurrency } from "@/lib/mekong/pricing";
+import { FIAT_CODES } from "@/lib/mekong/place-validation";
+import { reorderBusinessPhotos } from "@/lib/mekong/business-registration";
+import { FAMILY_FIELDS, TEMPLATES, TEMPLATE_GROUPS, WEEKDAYS, hoursSummary, inferTemplate, missingDetails, templateById, type DayHours, type FieldSpec } from "@/lib/mekong/business-templates";
+import { WIZARD_COPY } from "@/lib/mekong/merchant-copy";
+import { formatUi } from "@/lib/mekong/ui-copy";
+import type { Point } from "@/lib/mekong/place-links";
+
+const PinMap = lazy(() => import("./business-pin-map"));
+type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
+type Rec = Record<string, unknown>;
+const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Mountain, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
+const CARD = ["visa", "mastercard", "jcb", "unionpay"];
+type Form = { template: string; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
+const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
+
+function initial(place: OwnedPlace | null, categorySlug: string): Form {
+  const d = isRec(place?.category_details) ? place.category_details : {}, g = isRec(d["general"]) ? d["general"] : {};
+  return { template: place?.business_template ?? (place ? inferTemplate(categorySlug) : ""), name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", address: place?.address ?? "",
+    point: place?.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null, confirmed: place?.latitude != null, phone: place?.contact ?? "",
+    email: typeof g["email"] === "string" ? g["email"] : "", website: typeof g["website"] === "string" ? g["website"] : "", languages: typeof g["languages"] === "string" ? g["languages"] : "",
+    hours: isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {}, logo: typeof g["logo_path"] === "string" ? g["logo_path"] : "",
+    photos: [...(place?.cover_path ? [place.cover_path] : []), ...(place?.gallery_paths ?? [])].filter((p, i, a) => a.indexOf(p) === i),
+    details: Object.fromEntries(Object.entries(d).filter(([k]) => k !== "general")), currency: place?.currency_code ?? "VND", methods: place?.payment_methods ?? [], pi: g["pi_payments"] === true, licence: "", licencePath: null, rep: "" };
+}
+
+/** Four-step registration/edit wizard with per-category templates and server-side autosaved drafts. */
+export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; onDone: () => void }) {
+  const { user, language } = useMekong(), en = language === "en", w = WIZARD_COPY[language], client = useQueryClient(), upload = useSecureUpload();
+  const { data: discovery } = useQuery(discoveryQuery);
+  const categorySlug = discovery?.categories.find(c => c.id === place?.category_id)?.slug ?? "";
+  const [f, setF] = useState<Form>(() => initial(place, categorySlug)), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
+  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [savedAt, setSavedAt] = useState<string | null>(null), [consent, setConsent] = useState(false);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }));
+  const getDraft = useServerFn(getBusinessDraft), putDraft = useServerFn(saveBusinessDraft), dropDraft = useServerFn(deleteBusinessDraft), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
+  const placeId = place?.id ?? null, restored = useRef(false), ready = useRef(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [draft, priv] = await Promise.all([getDraft({ data: { place_id: placeId } }), placeId ? getPrivate({ data: { place_id: placeId } }) : Promise.resolve(null)]);
+        if (priv) setF(o => ({ ...o, licence: priv.licence_number, licencePath: priv.licence_path, rep: priv.representative_name }));
+        const saved = draft && isRec(draft.data) ? draft.data["form"] : null;
+        if (draft && isRec(saved)) { setF(o => ({ ...o, ...(saved as Partial<Form>) })); setStep(draft.step); restored.current = true; toast(w.draftRestored); }
+      } catch { /* drafts are optional */ } finally { ready.current = true; }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeId]);
+  useEffect(() => {
+    if (!ready.current || !user) return;
+    const t = window.setTimeout(() => { putDraft({ data: { place_id: placeId, step, data: { form: { ...f, licence: "", licencePath: null, rep: "" } } } }).then(r => setSavedAt(r.saved_at), () => setSavedAt(null)); }, 1200);
+    return () => window.clearTimeout(t);
+  }, [f, step, placeId, user, putDraft]);
+  useEffect(() => { if (!place && f.country) setF(o => o.currency === "VND" && o.country !== "VN" ? { ...o, currency: customerCurrency(o.country, []) ?? o.currency } : o); }, [f.country, place]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
+  const tpl = templateById(f.template), fields = tpl ? FAMILY_FIELDS[tpl.family].filter(x => !(x.key === "stars" && !tpl.stars)) : [];
+
+  async function uploadFiles(files: FileList | null, onPath: (path: string) => void) {
+    if (!user || !files) return; setBusy(true);
+    try { for (const file of Array.from(files)) {
+      const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[file.type];
+      if (!ext || file.size > 10 * 1024 * 1024) throw new Error(w.uploadFailed);
+      const path = `${user.id}/${crypto.randomUUID()}.${ext}`, r = await upload("place-media", path, file, { contentType: file.type });
+      if (r.error) throw new Error(r.error.message);
+      const s = await supabase.storage.from("place-media").createSignedUrl(path, 600); if (s.data) setPreviews(p => ({ ...p, [path]: s.data.signedUrl }));
+      onPath(path);
+    } } catch (e) { toast.error(e instanceof Error ? e.message : w.uploadFailed); } finally { setBusy(false); }
+  }
+  function locate() {
+    if (!consent || !navigator.geolocation) return; setBusy(true);
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const p = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }; set("point", p); set("confirmed", false);
+      try { const r = await lookup({ data: { ...p, consent: true, language } }); if (r) setF(o => ({ ...o, country: o.country || r.country, city: o.city || r.city, address: o.address || r.address || "" })); } catch { /* manual entry stays */ } finally { setBusy(false); }
+    }, () => setBusy(false), { timeout: 10000, maximumAge: 0 });
+  }
+  const stepIssues = (n: number): string[] => {
+    const l = (s: string) => s.replace(/\*$/, "");
+    if (n === 1) return tpl ? [] : [w.pickType];
+    if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone)].filter((x): x is string => !!x);
+    if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
+    return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
+  };
+  const next = () => { const issues = stepIssues(step); setErrors(issues); if (!issues.length) setStep(s => Math.min(4, s + 1)); };
+  const submit = useMutation({
+    mutationFn: async () => {
+      const all = [1, 2, 3, 4].flatMap(stepIssues); if (all.length) { setErrors(all); throw new Error(formatUi(w.required, [all.join(", ")])); }
+      const category = discovery?.categories.find(c => c.slug === tpl!.category)?.id ?? place?.category_id;
+      if (!category) throw new Error(w.pickType);
+      const listing = await saveListing({ data: connectPlaceSchema.parse({
+        id: place?.id ?? null, revision: place?.listing_revision ?? 0, name: f.name.trim(), name_vi: place?.name_vi ?? "", description: f.short.trim(), description_vi: place?.description_vi ?? "", translations: place?.translations ?? {},
+        country_code: f.country, province: place?.province ?? "", city: f.city.trim(), locality: place?.locality ?? "", address: f.address.trim(), category_id: category, currency_code: f.currency,
+        contact: f.phone.trim(), opening_hours: hoursSummary(f.hours, !en) || place?.opening_hours || "", is_business: true,
+        latitude: f.point!.latitude, longitude: f.point!.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
+        payment_methods: place?.verified && place.owner_id === user?.id ? place.payment_methods : f.methods, accepted_cryptocurrencies: place?.accepted_cryptocurrencies ?? [], crypto_lawful: true,
+        vegetarian: place?.vegetarian ?? false, serves_beer: place?.serves_beer ?? false, business_status: place?.business_status ?? "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
+        delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
+      }) });
+      await saveDetails({ data: { place_id: listing.id, template: f.template, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: f.hours as never, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
+      await dropDraft({ data: { place_id: placeId } }).catch(() => undefined);
+      return listing;
+    },
+    onSuccess: () => { toast.success(w.sent); void client.invalidateQueries(); onDone(); },
+    onError: e => toast.error(e instanceof Error ? e.message : String(e)),
+  });
+  const titles = [w.s1, w.s2, w.s3, w.s4];
+  const previewPlace = useMemo(() => ({ name: f.name, short: f.short, city: f.city, cover: f.photos[0] ? previews[f.photos[0]] : undefined }), [f.name, f.short, f.city, f.photos, previews]);
+  return <div className="bw">
+    <header className="bw-head"><h1>{place ? w.edit : w.register}</h1>
+      <div className="bw-progress"><span>{formatUi(w.step, [step])} · {titles[step - 1]}</span><small aria-live="polite">{savedAt ? w.saved : ""}</small></div>
+      <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
+    {errors.length > 0 && <p role="alert" className="form-errors">{formatUi(w.required, [errors.join(", ")])}</p>}
+
+    {step === 1 && <div className="grid gap-5">{TEMPLATE_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
+      <div className="bw-cards">{TEMPLATES.filter(t => t.group === g.id).map(t => { const I = ICONS[t.id] ?? Sparkles; return <button key={t.id} type="button" aria-pressed={f.template === t.id} className={`bw-card${f.template === t.id ? " active" : ""}`} onClick={() => set("template", t.id)}><I size={22} /><span>{en ? t.en : t.vi}</span>{f.template === t.id && <Check size={16} className="bw-check" />}</button>; })}</div></section>)}</div>}
+
+    {step === 2 && <div className="bw-form">
+      <Field label={w.name}><Input className="bw-input" value={f.name} maxLength={120} onChange={e => set("name", e.target.value)} /></Field>
+      <Field label={w.short}><Textarea value={f.short} maxLength={160} rows={2} onChange={e => set("short", e.target.value)} /><small className="bw-help">{f.short.length}/160</small></Field>
+      <Field label={w.logo}><div className="bw-photos">{f.logo ? <PhotoTile src={previews[f.logo]} onRemove={() => set("logo", "")} /> : <UploadTile label={w.logo} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("logo", p))} />}</div></Field>
+      <Field label={w.photos}><small className="bw-help">{w.photosHint}</small><div className="bw-photos">
+        {f.photos.map((p, i) => <PhotoTile key={p} src={previews[p]} cover={i === 0} onRemove={() => set("photos", f.photos.filter(x => x !== p))} onLeft={i > 0 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i - 1)) : undefined} onRight={i < f.photos.length - 1 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i + 1)) : undefined} />)}
+        {f.photos.length < 10 && <UploadTile label={w.addPhoto} multiple disabled={busy} onFiles={fl => void uploadFiles(fl, p => setF(o => ({ ...o, photos: o.photos.length < 10 ? [...o.photos, p] : o.photos })))} />}</div></Field>
+      <Field label={w.country}><CountrySelect value={f.country} onChange={v => set("country", v)} language={language} detectDefault={!place} required label={w.country} /></Field>
+      <Field label={w.city}><Input className="bw-input" value={f.city} maxLength={100} onChange={e => set("city", e.target.value)} /></Field>
+      <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} onChange={e => set("address", e.target.value)} /></Field>
+      <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
+        <Button type="button" variant="outline" className="h-12" disabled={!consent || busy} onClick={locate}><MapPin />{w.useLocation}</Button>
+        <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} onChange={p => setF(o => ({ ...o, point: p, confirmed: false }))} /></Suspense></ClientOnly></div>
+        <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field>
+      <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>
+      <Field label={w.email}><Input className="bw-input" type="email" value={f.email} maxLength={200} onChange={e => set("email", e.target.value)} /></Field>
+      <Field label={w.website}><Input className="bw-input" type="url" placeholder="https://" value={f.website} maxLength={500} onChange={e => set("website", e.target.value)} /></Field>
+      <Field label={w.hours}><div className="bw-hours">{WEEKDAYS.map(([k, vi, enDay]) => { const d = f.hours[k] ?? { mode: "open" as const }; const put = (v: DayHours) => set("hours", { ...f.hours, [k]: v });
+        return <div key={k} className="bw-day"><strong>{en ? enDay : vi}</strong>
+          <select className="field-select" value={d.mode} aria-label={en ? enDay : vi} onChange={e => put({ ...d, mode: e.target.value as DayHours["mode"] })}><option value="open">{w.openDay}</option><option value="24h">{w.open24}</option><option value="closed">{w.closed}</option></select>
+          {d.mode === "open" && <><Input type="time" aria-label={`${en ? enDay : vi} open`} value={d.open ?? ""} onChange={e => put({ ...d, open: e.target.value })} /><Input type="time" aria-label={`${en ? enDay : vi} close`} value={d.close ?? ""} onChange={e => put({ ...d, close: e.target.value })} /></>}</div>; })}</div></Field>
+      <Field label={w.languages}><Input className="bw-input" value={f.languages} maxLength={200} onChange={e => set("languages", e.target.value)} /></Field>
+    </div>}
+
+    {step === 3 && tpl && <div className="bw-form">{fields.map(spec => <SpecField key={spec.key} spec={spec} value={f.details[spec.key]} currency={f.currency} en={en} busy={busy} previews={previews}
+      onUpload={(fl, cb) => void uploadFiles(fl, cb)} onChange={v => set("details", { ...f.details, [spec.key]: v })} />)}</div>}
+
+    {step === 4 && <div className="bw-form">
+      <Field label={w.currency}><select className="field-select bw-input" value={f.currency} onChange={e => set("currency", e.target.value)}>{FIAT_CODES.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
+      <Field label={w.methods}><div className="bw-chips">{([["cash", w.cash, ["cash"]], ["card", w.card, CARD], ["bank_transfer", w.transfer, ["bank_transfer"]]] as const).map(([k, label, codes]) => { const on = codes.some(c => f.methods.includes(c));
+        return <button key={k} type="button" aria-pressed={on} className={`bw-chip${on ? " active" : ""}`} onClick={() => set("methods", on ? f.methods.filter(m => !codes.some(c => c === m)) : [...f.methods, ...codes.slice(0, k === "card" ? 2 : 1)])}>{label}</button>; })}</div></Field>
+      <label className="evidence-row"><input type="checkbox" checked={f.pi} onChange={e => set("pi", e.target.checked)} />{w.piToggle} <small className="biz-chip">{w.piSoon}</small></label>
+      <Field label={w.licence}><Input className="bw-input" value={f.licence} maxLength={80} onChange={e => set("licence", e.target.value)} /><small className="bw-help">{w.licenceHint}</small></Field>
+      <Field label={w.licencePhoto}><div className="bw-photos">{f.licencePath ? <PhotoTile src={previews[f.licencePath]} onRemove={() => set("licencePath", null)} /> : <UploadTile label={w.licencePhoto} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("licencePath", p))} />}</div></Field>
+      <Field label={w.rep}><Input className="bw-input" value={f.rep} maxLength={120} onChange={e => set("rep", e.target.value)} /></Field>
+      <label className="evidence-row"><input type="checkbox" checked={rights} onChange={e => setRights(e.target.checked)} />{w.rights}</label>
+      <label className="evidence-row"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><Link to="/policies" search={{ group: "business" }} target="_blank" className="text-primary underline">{w.terms}</Link></label>
+      <section className="bw-preview" aria-label={w.preview}><h2 className="bw-group">{w.preview} · {w.customerView}</h2>
+        <div className="biz-card">{previewPlace.cover ? <img src={previewPlace.cover} alt="" className="bw-preview-cover" /> : <div className="bw-preview-cover grid place-items-center bg-muted"><ImageIcon /></div>}
+          <h3 className="mt-3 text-lg font-semibold">{previewPlace.name || "—"}</h3><p className="text-sm text-muted-foreground">{[previewPlace.city, tpl ? (en ? tpl.en : tpl.vi) : ""].filter(Boolean).join(" · ")}</p><p className="mt-2 text-sm">{previewPlace.short}</p>
+          <BusinessDetailsView template={f.template} details={f.details} currency={f.currency} /></div></section>
+    </div>}
+
+    <footer className="bw-foot">
+      {step > 1 && <Button type="button" variant="outline" className="h-12" onClick={() => { setErrors([]); setStep(s => s - 1); }}><ArrowLeft />{w.back}</Button>}
+      {step < 4 ? <Button type="button" className="h-12 flex-1" onClick={next}>{w.next}<ArrowRight /></Button>
+        : <Button type="button" className="h-12 flex-1" disabled={submit.isPending || busy} onClick={() => submit.mutate()}>{place ? w.saveChanges : w.submit}</Button>}
+    </footer>
+  </div>;
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="bw-field"><span className="form-label">{label}</span>{children}</div>; }
+function UploadTile({ label, onFiles, multiple = false, disabled }: { label: string; onFiles: (f: FileList | null) => void; multiple?: boolean; disabled?: boolean }) {
+  return <label className={`bw-upload${disabled ? " disabled" : ""}`}><Camera size={22} /><span>{label}</span><input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple={multiple} disabled={disabled} onChange={e => { onFiles(e.target.files); e.target.value = ""; }} /></label>;
+}
+function PhotoTile({ src, cover, onRemove, onLeft, onRight }: { src?: string | undefined; cover?: boolean; onRemove: () => void; onLeft?: (() => void) | undefined; onRight?: (() => void) | undefined }) {
+  return <figure className="bw-tile">{src ? <img src={src} alt="" /> : <ImageIcon className="m-auto text-muted-foreground" />}{cover && <span className="bw-cover">★</span>}
+    <div className="bw-tile-actions">{onLeft && <button type="button" aria-label="Move earlier" onClick={onLeft}><ArrowLeft size={14} /></button>}{onRight && <button type="button" aria-label="Move later" onClick={onRight}><ArrowRight size={14} /></button>}<button type="button" aria-label="Remove" onClick={onRemove}><X size={14} /></button></div></figure>;
+}
+function SpecField({ spec, value, onChange, currency, en, busy, previews, onUpload }: { spec: FieldSpec; value: unknown; onChange: (v: unknown) => void; currency: string; en: boolean; busy: boolean; previews: Record<string, string>; onUpload: (f: FileList | null, cb: (p: string) => void) => void }) {
+  const w = WIZARD_COPY[en ? "en" : "vi"], label = `${en ? spec.en : spec.vi}${spec.required ? "*" : ""}`, num = (s: string) => s === "" ? undefined : Number(s);
+  const note = spec.note ? <small className="biz-detail-note">{en ? spec.note[1] : spec.note[0]}</small> : null;
+  switch (spec.kind) {
+    case "text": case "time": return <Field label={label}><Input className="bw-input" type={spec.kind === "time" ? "time" : "text"} value={typeof value === "string" ? value : ""} maxLength={500} onChange={e => onChange(e.target.value)} />{note}</Field>;
+    case "textarea": return <Field label={label}><Textarea rows={3} value={typeof value === "string" ? value : ""} maxLength={2000} onChange={e => onChange(e.target.value)} /></Field>;
+    case "number": case "money": return <Field label={label}><Input className="bw-input" type="number" inputMode="decimal" min={0} value={typeof value === "number" ? value : ""} onChange={e => onChange(num(e.target.value))} />{spec.kind === "money" && typeof value === "number" && value > 0 && <small className="bw-help"><Money amount={value} currency={currency} /></small>}</Field>;
+    case "bool": return <label className="evidence-row"><input type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />{label}</label>;
+    case "select": return <Field label={label}><select className="field-select bw-input" value={typeof value === "string" ? value : ""} onChange={e => onChange(e.target.value)}><option value="">—</option>{spec.options?.map(o => <option key={o[0]} value={o[0]}>{en ? o[2] : o[1]}</option>)}</select></Field>;
+    case "multi": { const arr = Array.isArray(value) ? value as string[] : [];
+      return <Field label={label}><div className="bw-chips">{spec.options?.map(o => { const on = arr.includes(o[0]); return <button key={o[0]} type="button" aria-pressed={on} className={`bw-chip${on ? " active" : ""}`} onClick={() => onChange(on ? arr.filter(x => x !== o[0]) : [...arr, o[0]])}>{en ? o[2] : o[1]}</button>; })}</div>{note}</Field>; }
+    case "list": { const rows = Array.isArray(value) ? (value as Rec[]) : [], put = (i: number, k: string, v: unknown) => onChange(rows.map((r, n) => n === i ? { ...r, [k]: v } : r));
+      return <Field label={`${label}${spec.min ? ` (≥${spec.min})` : ""}`}><div className="grid gap-3">{rows.map((row, i) => <div key={i} className="bw-item">
+        {spec.fields?.map(s => <SpecField key={s.key} spec={s} value={row[s.key]} currency={currency} en={en} busy={busy} previews={previews} onUpload={onUpload} onChange={v => put(i, s.key, v)} />)}
+        {spec.photo && <div className="bw-photos">{typeof row["photo"] === "string" ? <PhotoTile src={previews[row["photo"]]} onRemove={() => put(i, "photo", undefined)} /> : <UploadTile label={w.addPhoto} disabled={busy} onFiles={fl => onUpload(fl, p => put(i, "photo", p))} />}</div>}
+        <Button type="button" variant="ghost" className="h-11 justify-self-start" onClick={() => onChange(rows.filter((_, n) => n !== i))}><Trash2 />{w.remove}</Button></div>)}
+        <Button type="button" variant="outline" className="h-12" onClick={() => onChange([...rows, {}])}><Plus />{w.add}</Button></div></Field>; }
+  }
+}

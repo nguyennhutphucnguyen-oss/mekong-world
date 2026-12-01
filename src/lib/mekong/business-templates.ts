@@ -77,7 +77,8 @@ const longStr = z.string().trim().max(2000);
 const num = z.number().finite().min(0).max(1e12);
 function fieldSchema(f: FieldSpec): z.ZodType {
   switch (f.kind) {
-    case "text": case "time": case "select": return f.required ? str.min(1) : str.optional();
+    case "text": case "time": return f.required ? str.min(1) : str.optional();
+    case "select": { const keys = (f.options ?? []).map(o => o[0]); const one = z.string().refine(v => keys.includes(v)); return f.required ? one : z.union([one, z.literal("")]).optional(); }
     case "textarea": return f.required ? longStr.min(1) : longStr.optional();
     case "number": case "money": return f.required ? num : num.optional();
     case "bool": return z.boolean().optional();

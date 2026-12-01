@@ -3562,3 +3562,45 @@ main:has(.flow-page) { padding-inline: 0; }
 .mc-todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
 .mc-todo-item { min-width: 0; max-width: none; }
 .form-label { font-size: 14px; font-weight: 600; }
+.biz-detail-rows { display: grid; gap: 0; margin: 16px 0; border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; }
+.biz-detail-rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); font-size: 14px; }
+.biz-detail-rows > div:first-child { border-top: 0; }
+.biz-detail-rows dt { color: var(--muted-foreground); }
+.biz-detail-note { display: block; margin-top: 4px; color: var(--destructive); font-weight: 600; }
+
+/* Business registration wizard: one form style (14px labels, 48px inputs) */
+.bw { display: grid; gap: 20px; padding-bottom: 96px; }
+.bw-head h1 { font-size: 22px; font-weight: 700; }
+.bw-progress { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--primary); }
+.bw-progress small { color: var(--muted-foreground); font-weight: 500; }
+.bw-group { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--foreground); }
+.bw-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bw-card { position: relative; display: grid; gap: 8px; justify-items: start; min-height: 88px; padding: 14px; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); text-align: left; font-size: 14px; font-weight: 600; color: var(--primary); }
+.bw-card span { color: var(--foreground); }
+.bw-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 30%, transparent); }
+.bw-check { position: absolute; top: 10px; right: 10px; }
+.bw-form { display: grid; gap: 18px; }
+.bw-field { display: grid; gap: 6px; }
+.bw-input, .bw-field input:not([type="checkbox"]):not([type="file"]), .bw-field select { min-height: 48px; }
+.bw-help { font-size: 12px; color: var(--muted-foreground); }
+.bw-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bw-upload, .bw-tile { position: relative; aspect-ratio: 1; border-radius: .9rem; overflow: hidden; }
+.bw-upload { display: grid; place-items: center; align-content: center; gap: 4px; border: 1.5px dashed var(--primary); color: var(--primary); font-size: 12px; font-weight: 600; text-align: center; padding: 6px; cursor: pointer; background: color-mix(in oklab, var(--primary) 5%, transparent); }
+.bw-upload.disabled { opacity: .5; }
+.bw-tile { display: grid; background: var(--muted); }
+.bw-tile img { width: 100%; height: 100%; object-fit: cover; }
+.bw-cover { position: absolute; top: 6px; left: 6px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; }
+.bw-tile-actions { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.bw-tile-actions button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--card); color: var(--foreground); }
+.bw-hours { display: grid; gap: 8px; }
+.bw-day { display: grid; grid-template-columns: 36px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; font-size: 13px; }
+.bw-day select, .bw-day input { min-height: 44px; }
+.bw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bw-chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: var(--card); }
+.bw-chip.active { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); font-weight: 600; }
+.bw-item { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.bw-preview-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: .8rem; }
+.bw-foot { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 72px); display: flex; gap: 10px; padding: 10px 0; background: var(--background); }
+.checkin-hint { border: 1px dashed var(--primary); border-radius: .8rem; }
+.checkin-hint strong { color: var(--primary); }
+.mc-ownerbar button[data-variant="outline"], .mc-ownerbar .border { background: transparent; color: var(--primary-foreground); border-color: color-mix(in oklab, var(--primary-foreground) 70%, transparent); }

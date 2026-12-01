@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explorerRank, explorerSummary } from "@/lib/mekong/explorer";
 describe("Mekong Explorer ranks", () => {
-  it.each([[0,"Explorer Junior"],[9,"Explorer Junior"],[10,"Explorer Traveler"],[29,"Explorer Traveler"],[30,"Explorer Advanced"],[49,"Explorer Advanced"],[50,"Explorer Professional"],[99,"Explorer Professional"],[100,"Explorer International"],[199,"Explorer International"],[200,"Explorer Global"],[299,"Explorer Global"],[300,"Explorer Ambassador"],[499,"Explorer Ambassador"],[500,"Explorer Legend"],[5000,"Explorer Legend"]])("%i places → %s", (n, name) => {
+  it.each([[0,"Rookie Explorer"],[9,"Rookie Explorer"],[10,"Discovery Traveler"],[29,"Discovery Traveler"],[30,"Elite Explorer"],[49,"Elite Explorer"],[50,"Pro Explorer"],[99,"Pro Explorer"],[100,"International Explorer"],[199,"International Explorer"],[200,"Global Explorer"],[299,"Global Explorer"],[300,"Discovery Ambassador"],[499,"Discovery Ambassador"],[500,"Legendary Explorer"],[5000,"Legendary Explorer"]])("%i places → %s", (n, name) => {
     expect(explorerRank(n).rank.en).toBe(name);
   });
   it("shows progress to the next rank", () => {

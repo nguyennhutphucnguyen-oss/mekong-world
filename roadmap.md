@@ -5,20 +5,21 @@
 - [x] Owner-approved WebP badges, eight Explorer ranks, identity lines and screenshots
 - [x] Additional owner tasks A, B and C after badges (read attached brief)
 - [x] Revised profile header: crown above avatar, Founder ring/label, inline rank badge and small post-avatar crown
-- [ ] Remove discovery toggle; enforce audience-only Flow/Explore visibility and safely retire setting
-- [ ] Redesign Mekong Passport sheet only, preserving points/stamps/rank logic
-- [ ] Move Trips, Flight Quotes, Saved and Favorite Places into My Trips in that order; preserve links and remove duplicate rows
-- [ ] Move display currency beside Country in personal profile settings; preserve preference logic and old entry
-- [ ] Merge legal/policy pages, preserve /privacy and /terms, consolidate Settings groups and remove duplicates/dead rows
-- [ ] Enforce exactly one server-stored owner, owner-only Founder Console/data/functions and unified admin entry; separate customer/business menus and test access
-- [ ] Correct free-text country mapping globally (unknown → null), restore owner to VN, prompt missing country, enlarge avatar crown 15%
-- [ ] UI language cleanup: Vietnamese/English only interface, retain 30 translation languages, dictionary extraction, locale formatting and tests
-- [ ] First-run onboarding: reuse Pi/Google sign-in and profile/country controls, four screens, once-only completion, returning/expired-session routing and tests
-- [ ] Tappable notifications: safe target navigation/read status, real actor avatars/ranks/handles, follow-back, unread styling and mark-all-read
-- [ ] Clean own/public profile 3-column square grids, fix missing-image/count artefacts, and show genuine check-in chips on grids/cards/Flow/details
-- [ ] Merchant approval bug, owner-only approve/reject with checklist override/reason notifications, compact centre and safe owner-only test businesses
-- [ ] Four-step business wizard with validated industry templates, draft autosave, private licences, existing-data mapping and public category sections
-- [ ] Hackathon: linked-Pi business reward eligibility (Founder stays excluded), CoinMarketCap guarded five-minute price feed/quotes/console, sandbox-only Pi payments/orders/tips/incomplete reconciliation
+- [x] Remove discovery toggle; enforce audience-only Flow/Explore visibility and safely retire setting
+- [x] Redesign Mekong Passport sheet only, preserving points/stamps/rank logic
+- [x] Move Trips, Flight Quotes, Saved and Favorite Places into My Trips in that order; preserve links and remove duplicate rows
+- [x] Move display currency beside Country in personal profile settings; preserve preference logic and old entry
+- [x] Merge legal/policy pages, preserve /privacy and /terms, consolidate Settings groups and remove duplicates/dead rows
+- [x] Enforce exactly one server-stored owner, owner-only Founder Console/data/functions and unified admin entry; separate customer/business menus and test access
+- [x] Correct free-text country mapping globally (unknown → null), restore owner to VN, prompt missing country, enlarge avatar crown 15%
+- [x] UI language cleanup: Vietnamese/English only interface, retain 30 translation languages, dictionary extraction, locale formatting and tests
+- [x] First-run onboarding: reuse Pi/Google sign-in and profile/country controls, four screens, once-only completion, returning/expired-session routing and tests
+- [x] Tappable notifications: safe target navigation/read status, real actor avatars/ranks/handles, follow-back, unread styling and mark-all-read
+- [x] Clean own/public profile 3-column square grids, fix missing-image/count artefacts, and show genuine check-in chips on grids/cards/Flow/details
+- [x] Merchant approval bug, owner-only approve/reject with checklist override/reason notifications, compact centre and safe owner-only test businesses
+- [x] Four-step business wizard with validated industry templates, draft autosave, private licences, existing-data mapping and public category sections
+- [x] Hackathon: linked-Pi business reward eligibility (Founder stays excluded), CoinMarketCap guarded five-minute price feed/quotes/console, sandbox-only Pi payments/orders/tips/incomplete reconciliation
 - [x] Diagnose recurring owner country overwrite, preserve explicit selections/empty-only detection, restore VN and shorten grid locality labels
-- [ ] Read and implement professional check-in location picker brief after the current country fix
-- [ ] Add distinct self-drive rental category with validated vehicle/requirement fields, passport-retention warning and shared public/checklist requirements
+- [x] Read and implement professional check-in location picker brief after the current country fix
+- [x] Add distinct self-drive rental category with validated vehicle/requirement fields, passport-retention warning and shared public/checklist requirements
+- [ ] Hackathon: live π price and Pi Testnet payments activate once COINMARKETCAP_API_KEY and PI_NETWORK_API_KEY are added (code ready)

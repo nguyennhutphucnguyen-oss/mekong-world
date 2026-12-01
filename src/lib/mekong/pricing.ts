@@ -14,7 +14,7 @@ export function convertPrice(amount:number, from:string, to:string, rates:Record
   return to==="PI" ? amount/source/target : amount/source*target;
 }
 export function rateIsStale(at:string|null, kind:"fiat"|"pi", now=Date.now()) {
-  return !at || !Number.isFinite(Date.parse(at)) || now-Date.parse(at)>(kind==="pi"?300000:3*86400000) || Date.parse(at)>now+300000;
+  return !at || !Number.isFinite(Date.parse(at)) || now-Date.parse(at)>(kind==="pi"?1800000:3*86400000) || Date.parse(at)>now+300000;
 }
 // Country lookup is not an exchange rate; unknown countries never imply a quote.
 export function customerCurrency(country: string, locales: readonly string[] = []) {

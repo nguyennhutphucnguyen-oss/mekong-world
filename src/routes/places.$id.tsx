@@ -36,6 +36,8 @@ import { MomentCard } from "@/components/mekong/moment-card";
 import { EmptyMoments } from "@/components/mekong/places";
 import { BusinessPayments } from "@/components/mekong/business-payments";
 import { Money } from "@/components/mekong/money";
+import { PayWithPi } from "@/components/mekong/pi-payments";
+import { BusinessDetailsView } from "@/components/mekong/business-details-view";
 import { BusinessClaim } from "@/components/mekong/business-claim";
 import { getPublicPlace, getPlaceFeedback } from "@/lib/mekong/places.functions";
 import { originalPrice } from "@/lib/mekong/place-validation";
@@ -217,14 +219,16 @@ function Place() {
                           : item.description}
                       </p>
                     </div>
-                    <strong>
+                    <strong className="grid justify-items-end gap-1">
                       {item.price_amount===null?originalPrice(null, item.currency_code, language):<Money amount={item.price_amount} currency={item.currency_code}/>}
+                      {place.verified && item.price_amount !== null && <PayWithPi input={{ kind: "business", item_id: item.id }} />}
                     </strong>
                   </article>
                 ))}
               </section>
             );
           })}
+          <BusinessDetailsView template={place.business_template} details={place.category_details} currency={place.currency_code} />
           <QuickRating placeId={place.id} ownerId={place.owner_id}/>
           <h2>{en ? uiCopy.u_94f8f4c660 : uiCopy.u_94f8f4c660}</h2>
           {feedback.isPending ? (

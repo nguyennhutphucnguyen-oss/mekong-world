@@ -71,7 +71,7 @@ use the editor.
 - Combine per-photo informed reuse permissions with owner-only account opt-outs; preserve historical permissions and refresh original-post projections after permission changes.
 - Keep policy versions and append-only owner acknowledgements separate from draft prose; never infer prior legal acceptance.
 - Project eligible legacy personal photos with a shared Beauty identity predicate rather than changing immutable channel flags; current media evidence and owner reuse permissions still gate every public feed.
-- Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Business/Founder earnings are blocked by earning RPCs, a ledger trigger and server reward checks, without changing metrics.
+- Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder and non-Pi-linked accounts never earn (account_reward_excluded); Pi-linked businesses earn.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
 

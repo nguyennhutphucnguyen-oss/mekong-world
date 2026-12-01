@@ -1,3 +1,4 @@
+import { TipPi } from "./pi-payments";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState, type ReactNode } from "react";
@@ -74,7 +75,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
     <Sheet open={picker !== null} onOpenChange={o => { if (!o) setPicker(null); }}>
       <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto">
         <SheetHeader><SheetTitle>{picker === "about" ? (en ? uiCopy.u_fab57af0e8 : uiCopy.u_fab57af0e8) : (en ? uiCopy.u_65074a8565 : uiCopy.u_65074a8565)}</SheetTitle></SheetHeader>
-        <>{picker === "about" ? <div className="grid gap-3 py-5"><strong>{uiCopy.u_ad6016449d}</strong><p>{uiCopy.u_1b34623f1c}</p><p className="text-sm text-muted-foreground">{en ? uiCopy.u_ba3f384884 : uiCopy.u_ba3f384884} {APP_VERSION}</p></div> : <ul className="settings-group mt-3">{INTERFACE_LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { setLanguage(l.code); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{language === l.code && <Check size={18} className="text-primary" />}</button></li>)}</ul>}</>
+        <>{picker === "about" ? <div className="grid gap-3 py-5"><strong>{uiCopy.u_ad6016449d}</strong><p>{uiCopy.u_1b34623f1c}</p><p className="text-sm text-muted-foreground">{en ? uiCopy.u_ba3f384884 : uiCopy.u_ba3f384884} {APP_VERSION}</p><TipPi /></div> : <ul className="settings-group mt-3">{INTERFACE_LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { setLanguage(l.code); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{language === l.code && <Check size={18} className="text-primary" />}</button></li>)}</ul>}</>
         </SheetContent>
     </Sheet>
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent>

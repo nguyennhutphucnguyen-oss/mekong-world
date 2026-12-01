@@ -69,3 +69,11 @@
 - Owner authorization uses the immutable sole owner row in user_roles and has_role(..., owner); legacy admin checks alias to owner, never old delegated admin rows. Profile country_code is nullable and normalized from retained legacy country text; unknown values require member selection, never list-order fallback.
 
 - UI copy lives in ui-copy.ts and words; useUiCopy selects only vi/en. Translation-language preferences remain separate, and no interface lookup translates member content. Interface values use vi-VN/en-US; the shell is always LTR.
+
+## Merchant, payments and check-in search
+- `business-templates.ts` is the single source for registration categories, per-family zod schemas and required fields; the wizard, merchant checklist, owner approval sheet and public sections all read it so requirements never diverge.
+- Owner approval/rejection goes only through `owner_review_business` (owner role, audit, merchant notification, approved claim for verification evidence); merchants never call it.
+- Test businesses (`places.is_test`) are forced unpublished by trigger and hidden by restrictive RLS plus analytics filters, so customers and counts never see them.
+- Pi/USD comes only from CoinMarketCap via the server key; >25% jumps are held until confirmed, values older than 30 minutes hide, and no key means no π number leaves the server.
+- Pi Testnet payments: the server creates the order and π amount (10-minute quote), then verifies Pi's payment record (payer uid, amount, order metadata, Testnet, txid) before approve/complete; browser amounts are never trusted.
+- Composer check-in search is country-first: Nominatim `countrycodes` + shared lease/cache, ranked app → city/region → landmark, shops/streets only for typed addresses; only short names are stored.

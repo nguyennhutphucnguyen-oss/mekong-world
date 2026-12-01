@@ -18,5 +18,5 @@ describe("Real-rate conversion boundaries",()=>{
  it("calculates indicative Pi only from a real positive market quote",()=>{expect(convertPrice(25000,"VND","PI",{VND:25000},0.5)).toBe(2);expect(convertPrice(25000,"VND","PI",{VND:25000},null)).toBeNull();});
  it("never fabricates missing rates",()=>expect(convertPrice(10,"EUR","CAD",{},null)).toBeNull());
  it("rejects malformed provider values",()=>{expect(fiatResponseSchema.safeParse([{date:"2026-11-29",base:"USD",quote:"VND",rate:0}]).success).toBe(false);expect(piResponseSchema.safeParse({"pi-network":{usd:-1,last_updated_at:1}}).success).toBe(false);});
- it("marks Pi quotes older than five minutes stale",()=>expect(rateIsStale("2026-11-30T00:00:00Z","pi",Date.parse("2026-11-30T00:06:00Z"))).toBe(true));
+ it("marks Pi quotes older than thirty minutes stale",()=>expect(rateIsStale("2026-11-30T00:00:00Z","pi",Date.parse("2026-11-30T00:31:00Z"))).toBe(true));
 });

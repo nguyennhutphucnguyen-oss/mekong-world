@@ -36,6 +36,6 @@ describe("Approved free global pricing", () => {
   it("warns when either the fiat leg or Pi quote is stale, including Pi conversions from USD", () => {
     const dates = { USD: "2026-11-30T00:00:00Z", VND: "2026-11-20T00:00:00Z", CAD: "2026-11-30T00:00:00Z" };
     expect(conversionStatus("VND", "CAD", dates, null, new Date(now).toISOString(), now)).toMatchObject({ fiatStale: true, piStale: true });
-    expect(conversionStatus("USD", "USD", dates, null, "2026-11-30T01:30:00Z", now)).toMatchObject({ fiatStale: false, piStale: true });
+    expect(conversionStatus("USD", "USD", dates, null, new Date(now - 31 * 60000).toISOString(), now)).toMatchObject({ fiatStale: false, piStale: true });
   });
 });
