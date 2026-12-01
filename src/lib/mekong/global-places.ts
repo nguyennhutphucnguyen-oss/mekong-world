@@ -19,7 +19,7 @@ export const connectPlaceSchema=z.object({
  accepted_cryptocurrencies:cryptocurrencySchema,service_links:businessServiceLinksSchema,pin_confirmed:z.boolean().default(false),crypto_lawful:z.boolean().default(false),
 }).refine(p=>(p.latitude===null)===(p.longitude===null),"Supply both coordinates");
 export const exploreSearchSchema=z.object({q:text(120).optional(),category:text(30).optional(),country:countrySchema.optional(),region:text(100).optional(),city:text(100).optional(),locality:text(100).optional(),taste:z.enum(TASTE_FILTERS).optional(),sort:z.enum(["reliable","distance","recent"]).optional(),page:z.number().int().min(0).max(100000).optional(),latitude:z.number().min(-90).max(90).optional(),longitude:z.number().min(-180).max(180).optional(),radius:z.number().min(1).max(500).optional(),saved:z.boolean().optional()});
-export const quickRatingSchema=z.object({place_id:z.uuid(),stars:z.number().int().min(1).max(5),visit_date:z.iso.date(),firsthand:z.literal(true)});
+export const quickRatingSchema=z.object({place_id:z.uuid(),stars:z.number().int().min(1).max(5),visit_date:z.iso.date().optional()});
 export function distanceKm(a:{latitude:number;longitude:number},b:{latitude:number;longitude:number}){
  const r=Math.PI/180,dlat=(b.latitude-a.latitude)*r,dlng=(b.longitude-a.longitude)*r;
  const h=Math.sin(dlat/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dlng/2)**2;

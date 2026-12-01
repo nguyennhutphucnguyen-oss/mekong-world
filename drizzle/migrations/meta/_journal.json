@@ -743,6 +743,27 @@
       "when": 1796133022863,
       "tag": "0105_align_restored_moment_media_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796134306651,
+      "tag": "0106_optional_quick_rating_visit_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796134394157,
+      "tag": "0107_close_public_payment_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796134467575,
+      "tag": "0108_place_trusted_reviews",
+      "breakpoints": true
     }
   ]
 }

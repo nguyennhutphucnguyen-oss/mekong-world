@@ -7,6 +7,7 @@ import { getPiRevenue } from "@/lib/mekong/pi-payments.functions";
 import { PI_STALE_MS } from "@/lib/mekong/pricing";
 import { PI_COPY, REVENUE_COPY as COPY } from "@/lib/mekong/merchant-copy";
 import { useMekong } from "./context";
+import { RateRefreshSetting } from "./business-payments";
 
 /** Owner-only Revenue & Pi panel: chart, feed status, usage and anomaly/stale alerts. */
 export function AdminPiRevenue() {
@@ -19,6 +20,7 @@ export function AdminPiRevenue() {
   const stale = !d.cache.pi_at || Date.now() - Date.parse(d.cache.pi_at) > PI_STALE_MS;
   const alerts = [!d.configured && c.keyMissing, d.configured && stale && c.stale, d.cache.pi_status === "held" && c.held, d.cache.pi_status === "error" && `${c.error}: ${d.cache.pi_error}`, !d.paymentsEnabled && c.payOff].filter((a): a is string => !!a);
   return <section className="grid gap-4 mb-6">
+    <div className="biz-card"><RateRefreshSetting /></div>
     {alerts.map(a => <p key={a} role="alert" className="biz-card flex items-center gap-2 text-sm"><AlertTriangle size={16} className="text-destructive shrink-0" />{a}</p>)}
     <div className="biz-card"><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{c.title}</h2>
       <div className="flex gap-2" role="tablist">{([1, 7] as const).map(r => <button key={r} type="button" role="tab" aria-selected={range === r} className={`notif-tab${range === r ? " active" : ""}`} onClick={() => setRange(r)}>{r === 1 ? c.h24 : c.d7}</button>)}</div></div>

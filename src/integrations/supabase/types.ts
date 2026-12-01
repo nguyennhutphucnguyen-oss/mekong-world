@@ -2701,7 +2701,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
-          visit_date: string
+          visit_date: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2716,7 +2716,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
-          visit_date: string
+          visit_date?: string | null
         }
         Update: {
           created_at?: string
@@ -2730,7 +2730,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
-          visit_date?: string
+          visit_date?: string | null
         }
         Relationships: [
           {
@@ -4533,6 +4533,7 @@ export type Database = {
           name: string
         }[]
       }
+      place_review_summary: { Args: { _place: string }; Returns: Json }
       privacy_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
       privacy_flow_readable: {
         Args: {
@@ -4890,7 +4891,7 @@ export type Database = {
         Returns: boolean
       }
       save_quick_rating: {
-        Args: { _date: string; _place: string; _stars: number }
+        Args: { _date?: string; _place: string; _stars: number }
         Returns: string
       }
       save_simple_moment: {

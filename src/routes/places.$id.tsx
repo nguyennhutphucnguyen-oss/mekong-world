@@ -1,7 +1,8 @@
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { TravelCare } from "@/components/mekong/travel-care";
 import { SmartRide } from "@/components/mekong/smart-ride";
+import { getPlaceReviewSummary } from "@/lib/mekong/global-places.functions";
+import { trustedFirst } from "@/lib/mekong/trusted-reviews";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { offersDelivery, offersRooms, phoneLink, storedDeliveryLinks } from "@/lib/mekong/place-links";
 import { useBusinessEvent } from "@/components/mekong/use-business-event";
@@ -93,6 +94,8 @@ function Place() {
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [descriptionLanguage, setDescriptionLanguage] = useState("");
   const feedback = useQuery(feedbackQuery(id, page));
+  const summary = useQuery({ queryKey: ["place-review-summary", id], queryFn: () => getPlaceReviewSummary({ data: id }), staleTime: 60000 });
+  const trustedIds = summary.data?.trustedIds ?? [];
   const recordDirections = useBusinessEvent(id,detail?.place.is_business??false);
   if (!detail)
     return (
@@ -237,13 +240,19 @@ function Place() {
           })}
           <BusinessDetailsView template={place.business_template} details={place.category_details} currency={place.currency_code} />
           <QuickRating placeId={place.id} ownerId={place.owner_id}/>
-          <h2>{en ? uiCopy.u_94f8f4c660 : uiCopy.u_94f8f4c660}</h2>
+          <section className="trusted-reviews mt-4" aria-label={en ? "Trusted reviews" : "Đánh giá đáng tin"}>
+            <h2>{en ? "Trusted reviews" : "Đánh giá đáng tin"}{summary.data?.trustedCount ? <span className="ml-2 text-base font-normal">★ {summary.data.trustedAvg} · {summary.data.trustedCount} {en ? "reviews from senior explorers" : "đánh giá từ Nhà thám hiểm cấp cao"}</span> : null}</h2>
+            {summary.data && !summary.data.trustedCount && <p className="muted-note">{en ? "No reviews from senior explorers yet" : "Chưa có đánh giá từ Nhà thám hiểm cấp cao"}</p>}
+            {(feedback.data?.posts ?? []).filter(p => trustedIds.includes(p.id)).slice(0, 3).map(post => <MomentCard key={`t-${post.id}`} moment={post} />)}
+            {summary.data?.trustedCount ? <a href="#all-reviews" className="text-sm font-medium text-primary">{en ? "See all" : "Xem tất cả"}</a> : null}
+          </section>
+          <h2 id="all-reviews">{en ? uiCopy.u_94f8f4c660 : uiCopy.u_94f8f4c660}{summary.data?.allCount ? <span className="ml-2 text-base font-normal">{en ? "All reviews" : "Tất cả đánh giá"} ★ {summary.data.allAvg} · {summary.data.allCount}</span> : null}</h2>
           {feedback.isPending ? (
             <p>{t.loading}</p>
           ) : feedback.isError ? (
             <p role="alert">{en ? uiCopy.u_884079d73b : uiCopy.u_884079d73b}</p>
           ) : feedback.data?.posts.length ? (
-            feedback.data.posts.map((post) => <MomentCard key={post.id} moment={post} />)
+            trustedFirst(feedback.data.posts, trustedIds).map((post) => <MomentCard key={post.id} moment={post} />)
           ) : (
             <EmptyMoments />
           )}
@@ -316,10 +325,8 @@ function Place() {
           {!!served.length && <ServedLanguagesLine codes={served} en={en} />}
           {place.contact && <div>
             <strong className="flex gap-2 items-center"><Phone size={15} />{en ? uiCopy.u_603522f107 : uiCopy.u_603522f107}</strong>
-            <p className="whitespace-pre-wrap">{place.contact}</p>
+            {tel ? <a className="flex min-h-12 items-center gap-2 font-medium text-primary underline-offset-4 hover:underline" href={tel}><Phone size={16} />{en ? "Call" : "Gọi"} · <span className="tabular-nums">{place.contact}</span></a> : <p className="whitespace-pre-wrap">{place.contact}</p>}
           </div>}
-          <div><strong>{en?uiCopy.u_1d48801d34:uiCopy.u_1d48801d34}</strong><p>{place.reliable_rating!==null?`${Number(place.reliable_rating).toFixed(1)}/5 · ${place.reliable_rating_count}`:(en?uiCopy.u_e42226c725:uiCopy.u_e42226c725)}</p>{place.latest_experience&&<small>{en?uiCopy.u_18f36e31c9:uiCopy.u_18f36e31c9}: {place.latest_experience}</small>}</div>
-          <div><strong>{en?uiCopy.u_7a502afe33:uiCopy.u_7a502afe33}</strong><p>{place.business_status.replaceAll("_"," ")}{place.status_as_of?` · ${place.status_as_of}`:""}</p>{place.season_months.length>0&&<p>{en?uiCopy.u_6a959b4a8b:uiCopy.u_6a959b4a8b}: {place.season_months.join(", ")}</p>}</div>
           <div className="place-actions">
             {tel && <Button asChild variant="outline"><a href={tel}><Phone />{en ? uiCopy.u_603522f107 : uiCopy.u_603522f107}</a></Button>}
             {delivery.length > 0 && (delivery.length === 1 ? <Button asChild><a href={delivery[0]!.url} target="_blank" rel="noopener noreferrer"><UtensilsCrossed />{en ? uiCopy.u_c320725a5a : uiCopy.u_c320725a5a}</a></Button> : <DropdownMenu><DropdownMenuTrigger asChild><Button><UtensilsCrossed />{en ? uiCopy.u_c320725a5a : uiCopy.u_c320725a5a}</Button></DropdownMenuTrigger><DropdownMenuContent>{delivery.map(l => <DropdownMenuItem key={l.url} asChild><a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}<ExternalLink /></a></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>)}
@@ -328,7 +335,6 @@ function Place() {
             {place.latitude!==null&&place.longitude!==null&&<SmartRide destination={{ name, address: place.address, latitude: place.latitude, longitude: place.longitude, country: place.country_code, city: place.city }}/>}
             {user&&place.latitude!==null&&place.longitude!==null&&<CheckInButton placeId={place.id} en={en}/>}
           </div>
-          <TravelCare/>
           {place.is_business && <BusinessPayments place={place}/>}
           {place.is_business && (
             <BusinessClaim placeId={place.id} owned={Boolean(place.owner_id)} />

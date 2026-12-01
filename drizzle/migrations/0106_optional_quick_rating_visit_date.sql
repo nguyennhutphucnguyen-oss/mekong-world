@@ -1,0 +1,9 @@
+ALTER TABLE public.place_ratings ALTER COLUMN visit_date DROP NOT NULL;
+CREATE OR REPLACE FUNCTION public.save_quick_rating(_place uuid, _stars integer, _date date DEFAULT NULL)
+ RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$ DECLARE state text:='review'; d date:=_date; BEGIN
+IF NOT public.account_is_active() OR _stars NOT BETWEEN 1 AND 5 OR (d IS NOT NULL AND d>current_date) THEN RAISE EXCEPTION 'Active member and valid stars required'; END IF;
+PERFORM 1 FROM public.places WHERE id=_place AND is_published AND deleted_at IS NULL AND owner_id IS DISTINCT FROM auth.uid() FOR SHARE; IF NOT FOUND THEN RAISE EXCEPTION 'Another available place required'; END IF;
+IF d IS NULL THEN SELECT (c.created_at AT TIME ZONE 'UTC')::date INTO d FROM public.explorer_checkins c WHERE c.user_id=auth.uid() AND c.place_id=_place AND c.status='verified' ORDER BY c.created_at DESC LIMIT 1; END IF;
+IF d IS NOT NULL AND EXISTS(SELECT 1 FROM public.posts WHERE user_id=auth.uid() AND place_id=_place AND status='published' AND verified_visit AND metric_eligible AND visit_date=d) THEN state:='approved'; END IF;
+INSERT INTO public.place_ratings(place_id,user_id,stars,visit_date,status,evidence_kind) VALUES(_place,auth.uid(),_stars,d,state,CASE WHEN state='approved' THEN 'verified_visit' ELSE 'none' END) ON CONFLICT(user_id,place_id) DO UPDATE SET stars=excluded.stars,visit_date=excluded.visit_date,status=excluded.status,evidence_kind=excluded.evidence_kind,revision=place_ratings.revision+1,review_note='',reviewed_by=NULL,updated_at=now();RETURN state; END $function$;

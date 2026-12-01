@@ -59,10 +59,10 @@ export const getMyConnectPlaces=createServerFn({method:"GET"}).middleware([requi
  return r.data.map(p=>({...p,photo_urls:photos}));
 });
 export const getQuickRatings=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.uuid().parse(i)).handler(async({data,context})=>{
- const r=await context.supabase.from("place_ratings").select("*").eq("place_id",data).eq("user_id",context.userId).maybeSingle();if(r.error)throw new Error("Your rating unavailable");return r.data;
+ const r=await context.supabase.from("place_ratings").select("*").eq("place_id",data).eq("user_id",context.userId).maybeSingle();if(r.error)throw new Error("Your rating unavailable");const c=await context.supabase.from("explorer_checkins").select("id").eq("place_id",data).eq("user_id",context.userId).eq("status","verified").limit(1);return r.data?{...r.data,checked_in:!!c.data?.length}:null;
 });
 export const saveQuickRating=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>quickRatingSchema.parse(i)).handler(async({data,context})=>{
- const r=await context.supabase.rpc("save_quick_rating",{_place:data.place_id,_stars:data.stars,_date:data.visit_date});if(r.error)throw new Error(r.error.message);return r.data;
+ const r=await context.supabase.rpc("save_quick_rating",{_place:data.place_id,_stars:data.stars,...(data.visit_date?{_date:data.visit_date}:{})});if(r.error)throw new Error(r.error.message);return r.data;
 });
 export const getRatingReviews=createServerFn({method:"POST"}).middleware([requireFounder]).inputValidator(i=>z.object({page:z.number().int().min(0).max(100000)}).parse(i)).handler(async({data,context})=>{
  const r=await context.supabase.from("place_ratings").select("*,places(name,country_code)",{count:"exact"}).eq("status","review").order("updated_at").order("id").range(data.page*25,data.page*25+24);if(r.error)throw new Error("Rating reviews unavailable");return {rows:r.data,total:r.count??0};
@@ -78,4 +78,10 @@ export const inspectPhotoLocation=createServerFn({method:"POST"}).middleware([re
  const r=await context.supabase.storage.from("place-media").download(data.path);if(r.error||!r.data||r.data.size>10*1024*1024)throw new Error("Photo metadata unavailable");
  const exifr=await import("exifr");
  try {const parsed:unknown=await exifr.gps(new Uint8Array(await r.data.arrayBuffer()));const coords=z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180)}).safeParse(parsed);return coords.success?coords.data:null;}catch{return null;}
+});export const getPlaceReviewSummary=createServerFn({method:"GET"}).inputValidator(i=>z.uuid().parse(i)).handler(async({data})=>{
+ const url=process.env["SUPABASE_URL"],key=process.env["SUPABASE_PUBLISHABLE_KEY"];if(!url||!key)throw new Error("Reviews unavailable");
+ const {viewerDatabase}=await import("./public-db.server");const db=await viewerDatabase(url,key);
+ const r=await db.rpc("place_review_summary",{_place:data});if(r.error)throw new Error("Reviews unavailable");
+ const v=(r.data??{}) as {all_avg?:number|null;all_count?:number;trusted_avg?:number|null;trusted_count?:number;trusted_ids?:string[]};
+ return {allAvg:v.all_avg??null,allCount:v.all_count??0,trustedAvg:v.trusted_avg??null,trustedCount:v.trusted_count??0,trustedIds:v.trusted_ids??[]};
 });

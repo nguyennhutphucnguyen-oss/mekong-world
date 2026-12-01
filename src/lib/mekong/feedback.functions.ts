@@ -52,11 +52,9 @@ export const savePaymentMethods = createServerFn({ method: "POST" }).middleware(
   const r = await context.supabase.rpc("save_business_payment_methods",{_place:data.place_id,_methods:data.methods,_note:data.note});
   if (r.error) throw new Error(r.error.message); return true;
 });
+/** Retired: public payment-method suggestions are closed; only verified owners or the app owner edit payment methods. */
 export const suggestPaymentCorrection = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
-.inputValidator((input) => paymentSchema.extend({note:z.string().trim().min(3).max(500)}).parse(input)).handler(async ({ data, context }) => {
-  const r = await context.supabase.from("payment_corrections").insert({...data,user_id:context.userId});
-  if(r.error) throw new Error(r.error.message); return true;
-});
+.handler(async () => { throw new Error("Payment methods can only be changed by the verified business owner."); });
 export const resolvePaymentCorrection = createServerFn({method:"POST"}).middleware([requireActiveAccount])
 .inputValidator((input)=>z.uuid().parse(input)).handler(async({data,context})=>{
   const role=await context.supabase.rpc("is_founder"); if(role.data!==true) throw new Error("Founder required");
