@@ -1,3 +1,5 @@
+import { MemberShares } from "@/components/mekong/community-feed";
+import { sc } from "@/lib/mekong/share-copy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
@@ -46,7 +48,7 @@ function PublicProfile() {
   const { data } = useSuspenseQuery(publicProfileQuery(handle));
   const { user, language } = useMekong(), en = language === "en", navigate = Route.useNavigate();
   const extras = useProfileExtras(), client = useQueryClient(), follow = useServerFn(toggleFollow);
-  const [tab, setTab] = useState<"posts" | "feedback">("posts"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
+  const [tab, setTab] = useState<"share" | "posts" | "feedback">("share"), [viewing, setViewing] = useState<string | null>(null), [bioOpen, setBioOpen] = useState(false), [shareOpen, setShareOpen] = useState(false);
   const memberPostsFn=useServerFn(getMemberProfilePosts);
   const memberPosts=useQuery({queryKey:["private","visitor-profile",user?.id,data.state==="ok"?data.profile.id:null],enabled:!!user&&data.state==="ok",queryFn:()=>memberPostsFn({data:data.state==="ok"?data.profile.id:""}),retry:false});
   const own = data.state === "ok" && user?.id === data.profile.id;
@@ -57,7 +59,7 @@ function PublicProfile() {
     onSuccess: () => { void client.invalidateQueries({ queryKey: ["private"] }); void client.invalidateQueries({ queryKey: ["public-profile"] }); }, onError: e => toast.error(e.message) });
   if (data.state !== "ok") return <div className="profile-page"><div className="pf-empty"><span><Lock /></span><p>{data.state === "unavailable" ? (en ? uiCopy.u_2003b4a82d : uiCopy.u_2003b4a82d) : (en ? uiCopy.u_35ed9964d1 : uiCopy.u_35ed9964d1)}</p><Button asChild variant="outline"><Link to="/">{en ? uiCopy.u_738a4cd148 : uiCopy.u_738a4cd148}</Link></Button></div></div>;
   if(user&&(memberPosts.isPending||memberPosts.isError||memberPosts.data?.blocked))return <div className="page-width py-12" role={memberPosts.isError?"alert":"status"}>{memberPosts.isPending?"…":en?uiCopy.u_28cd41288f:uiCopy.u_28cd41288f}</div>;
-  const moments=user?(memberPosts.data?.posts??[]).filter(p=>!p.is_feedback):data.moments,reviews=user?(memberPosts.data?.posts??[]).filter(p=>p.is_feedback):data.reviews;
+  const moments=(user?(memberPosts.data?.posts??[]).filter(p=>!p.is_feedback):data.moments).filter(p=>!("is_share" in p&&p.is_share)),reviews=user?(memberPosts.data?.posts??[]).filter(p=>p.is_feedback):data.reviews;
   const p = data.profile, code = countryFromProfile(p.country ?? "");
   const list = tab === "posts" ? moments : reviews;
 
@@ -86,10 +88,10 @@ function PublicProfile() {
       </div>
     </div>
     <section className="pf-content">
-      <div className="pf-tabs pf-tabs-2" role="tablist">
-        {([["posts", en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7], ["feedback", en ? uiCopy.u_d0170783fe : uiCopy.u_d0170783fe]] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{l}</button>)}
+      <div className="pf-tabs" role="tablist">
+        {([["share", sc(en, "s_5a95a425")], ["posts", en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7], ["feedback", en ? uiCopy.u_d0170783fe : uiCopy.u_d0170783fe]] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{l}</button>)}
       </div>
-      {list.length === 0 ? <div className="pf-empty"><span>{tab === "posts" ? <ImagePlus /> : <Star />}</span><p>{tab === "posts" ? (en ? uiCopy.u_2c56125963 : uiCopy.u_2c56125963) : (en ? uiCopy.u_7cd377c069 : uiCopy.u_7cd377c069)}</p></div>
+      {tab === "share" ? <MemberShares userId={p.id} own={false}/> : list.length === 0 ? <div className="pf-empty"><span>{tab === "posts" ? <ImagePlus /> : <Star />}</span><p>{tab === "posts" ? (en ? uiCopy.u_2c56125963 : uiCopy.u_2c56125963) : (en ? uiCopy.u_7cd377c069 : uiCopy.u_7cd377c069)}</p></div>
         : tab === "posts" ? <div className="pf-grid">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} photoTile onOpen={() => setViewing(m.id)} />)}</div>
         : <div className="pf-list">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} />)}</div>}
     </section>

@@ -1,4 +1,5 @@
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { sc } from "@/lib/mekong/share-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -217,8 +218,8 @@ function SystemPanel({ en, go }: { en: boolean; go: Go }) {
   const ok = (bad: boolean) => <span className={`biz-chip ${bad ? "rejected" : "verified"}`}>{bad ? (en ? uiCopy.u_d290780737 : uiCopy.u_d290780737) : "OK"}</span>;
   return <>
     <Card title={en ? uiCopy.u_71d1001ea0 : uiCopy.u_71d1001ea0}><ul className="fc-list">
-      <li role="note" className="font-bold text-destructive">{en ? "Disable quick login before competition submission/Mainnet" : "Tắt đăng nhập nhanh trước khi nộp thi/Mainnet"}</li>
-      <li role="note" className="font-bold text-destructive">{en ? "Remove temporary Google sign-in before competition submission" : "Gỡ đăng nhập Google tạm thời trước khi nộp thi"}</li>
+      <li role="note" className="font-bold text-destructive">{sc(en, "s_fe6cda4c")}</li>
+      <li role="note" className="font-bold text-destructive">{sc(en, "s_a29494aa")}</li>
       <li><span>{en ? uiCopy.u_4a3b50cba9 : uiCopy.u_4a3b50cba9}<small className="block">{t(d.rates?.checked_at)}</small></span>{ok(!!(d.rates?.fiat_error || d.rates?.pi_error))}</li>
       <li><span>{en ? uiCopy.u_a517b7a201 : uiCopy.u_a517b7a201}<small className="block">{t(d.weather?.checked_at)}</small></span>{ok(Number(d.weather?.errors) > 0)}</li>
       <li><span>{en ? uiCopy.u_10a284791f : uiCopy.u_10a284791f}<small className="block">{t(d.knowledge?.checked_at)}</small></span>{ok(false)}</li>

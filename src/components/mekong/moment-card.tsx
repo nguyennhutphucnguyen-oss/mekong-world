@@ -1,4 +1,8 @@
 import { MomentTile } from "./moment-tile";
+import { sc } from "@/lib/mekong/share-copy";
+import { LinkCard, ResharedCard, PollBlock } from "./share-parts";
+import { togglePin } from "@/lib/mekong/share.functions";
+import { canPinMore } from "@/lib/mekong/share";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, IdentityInline, UserIdentityInline, UserIdentityCorner } from "./identity-badge";
@@ -15,7 +19,7 @@ import { Money } from "./money";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck } from "lucide-react";
+import { MoreHorizontal, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck, Pin, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,7 +54,7 @@ import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings } from "./beauty-flow-settings";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
-export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusComment, profileTile=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean }) {
+export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, pinCount=0 }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; pinCount?: number }) {
  const uiCopy = useUiCopy();
 
   const { t, user, language } = useMekong();
@@ -183,6 +187,10 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
         });
     } catch {}
   }
+  const pinFn = useServerFn(togglePin);
+  const pin = useMutation({ mutationFn: () => pinFn({ data: { post_id: moment.id, pinned } }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const hasMedia = attachments.length > 0 || !!moment.media_path;
+  const longCaption = moment.body.length > 240 || moment.body.split("\n").length > 4;
   const authorIdentity = useIdentity(moment.user_id);
   if(profileTile)return <MomentTile moment={moment} {...(onOpen?{onOpen}:{})}/>;
   return (
@@ -199,7 +207,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
           <div className="min-w-0">
             <strong><span className="moment-author-name">{moment.profiles?.username ?? uiCopy.u_c16ea6613a}</span><IdentityInline identity={authorIdentity}/></strong>
             {moment.profiles?.handle && <em className="handle">@{moment.profiles.handle}</em>}
-            <small><time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
+            <small>{pinned && <span className="share-pinned"><Pin size={11}/> {sc(language === "en", "s_3c5e891b")} · </span>}<time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time></small>
           </div>
         </AuthorLink>
         <div className="flex items-center gap-2">
@@ -223,22 +231,26 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
           {!photoTile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? uiCopy.u_16d491dc20 : uiCopy.u_16d491dc20}><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {canManagePost(user?.id, moment.user_id) ? <>
-                <DropdownMenuItem asChild>{moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link>}</DropdownMenuItem>
+                <DropdownMenuItem asChild>{moment.is_share ? <Link to="/create" search={{kind:"share",edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link>}</DropdownMenuItem>
+                {moment.is_share && moment.status === "published" && <DropdownMenuItem disabled={pin.isPending || (!pinned && !canPinMore(pinCount))} onSelect={() => pin.mutate()}><Pin />{pinned ? (sc(language === "en", "s_bb792693")) : (sc(language === "en", "s_87deb227"))}</DropdownMenuItem>}
                 <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? uiCopy.u_8c284770e8 : uiCopy.u_8c284770e8)) remove.mutate(); }}><Trash2 />{language === "en" ? uiCopy.u_aa1d94fc16 : uiCopy.u_aa1d94fc16}</DropdownMenuItem>
               </> : <>
                 <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
                 <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}>{language==="en"?uiCopy.u_849e51fad0:uiCopy.u_849e51fad0}</DropdownMenuItem>
+                {canShare && moment.status === "published" && <DropdownMenuItem asChild><Link to="/create" search={{ reshare: moment.reshare_of ?? moment.id }}><Repeat2 />{sc(language === "en", "s_833d39d3")}</Link></DropdownMenuItem>}
                 {canShare && <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? uiCopy.u_4ddf6f1d3e : uiCopy.u_4ddf6f1d3e)); }}><LinkIcon />{language === "en" ? uiCopy.u_8607e0cea5 : uiCopy.u_8607e0cea5}</DropdownMenuItem>}
               </>}
             </DropdownMenuContent></DropdownMenu>}
         </div>
       </header>
-      {!photoTile&&<CheckinChip moment={moment} locality={provenance?.locality} province={provenance?.province}/>}
-      {photoTile ? <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? uiCopy.u_d71249a4e4 : uiCopy.u_d71249a4e4} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || uiCopy.u_19582c0d98}/></Button> : <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
+      {photoTile && <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? uiCopy.u_d71249a4e4 : uiCopy.u_d71249a4e4} onClick={onOpen}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || uiCopy.u_19582c0d98}/></Button>}
       <div className="moment-content">
         {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}><CountryFlag code={moment.forum_country} language={language}/> {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
-        <div className={`moment-caption ${captionOpen ? "" : "line-clamp-2"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>{!photoTile && moment.body.length > 90 && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? uiCopy.u_b075cef228 : uiCopy.u_b075cef228) : (language === "en" ? uiCopy.u_a0a9a390c7 : uiCopy.u_a0a9a390c7)}</button>}
+        {moment.feeling && <p className="share-feeling">{sc(language === "en", "s_ed8c35a1")} {moment.feeling}</p>}{moment.body.trim() && <div className={`moment-caption ${captionOpen ? "" : "line-clamp-4"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>}{!photoTile && moment.body.trim() && longCaption && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? uiCopy.u_b075cef228 : uiCopy.u_b075cef228) : (language === "en" ? uiCopy.u_a0a9a390c7 : uiCopy.u_a0a9a390c7)}</button>}
+        {moment.link_url && <LinkCard url={moment.link_url}/>}
+        {moment.reshare_of && <ResharedCard id={moment.reshare_of}/>}
+        {moment.poll && moment.status === "published" && <PollBlock postId={moment.id} poll={moment.poll}/>}
         {canManagePost(user?.id, moment.user_id) && <PostTrust post={moment}/>}
         
         {provenance && <div className="gallery-credit">{photoTile && <LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>}{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? uiCopy.u_2fbceed933 : uiCopy.u_2fbceed933} ↗</a> · {provenance.license}</span>}</div>}
@@ -266,6 +278,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
         </div>
       </div>
 
+      {!photoTile && hasMedia && <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.caption&&!moment.is_gallery&&<figcaption>{a.caption}</figcaption>}</figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
       {user?.id === moment.user_id && !moment.is_draft && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
         <>
@@ -362,6 +375,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
           )}
         </>
       )}
+      {!photoTile&&<CheckinChip moment={moment} locality={provenance?.locality} province={provenance?.province}/>}
     </article>
   );
 }

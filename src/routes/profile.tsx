@@ -1,3 +1,5 @@
+import { MemberShares } from "@/components/mekong/community-feed";
+import { sc } from "@/lib/mekong/share-copy";
 import { z } from "zod";
 import { getOwnProfileMoment } from "@/lib/mekong/community-moment.functions";
 import { notificationWords } from "@/lib/mekong/notification-target";
@@ -49,7 +51,7 @@ import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
 export const Route = createFileRoute("/profile")({
-  validateSearch:z.object({moment:z.uuid().optional(),comment:z.uuid().optional(),settings:z.string().optional(),view:z.string().optional()}),
+  validateSearch:z.object({moment:z.uuid().optional(),comment:z.uuid().optional(),settings:z.string().optional(),view:z.string().optional(),tab:z.enum(["share","posts","feedback"]).optional()}),
   head: () =>
     pageHead(
       "Your Mekong Profile",
@@ -68,7 +70,7 @@ function Profile() {
   const ownMoment=useQuery({queryKey:["private","focused-moment",user?.id,focused.moment],queryFn:()=>ownFn({data:focused.moment??""}),enabled:!!user&&!!focused.moment,retry:false});
   const { data: discovery } = useSuspenseQuery(discoveryQuery);
   const myIdentity = useIdentity(user?.id);
-  const [tab, setTab] = useState("posts");
+  const [tab, setTab] = useState<string>(focused.tab ?? "share");
   const [historyPage, setHistoryPage] = useState(0);
   const [settings, setSettings] = useState<string | null>(null);
   const [countryChanged,setCountryChanged]=useState(false);
@@ -182,7 +184,7 @@ function Profile() {
   const countryCode = countryFromProfile(profile.country ?? "");
   const drafts = posts.filter((p) => p.is_draft);
   const published = posts.filter((p) => !p.is_draft);
-  const momentsShown = published.filter((p) => !p.is_feedback);
+  const momentsShown = published.filter((p) => !p.is_feedback && !p.is_share);
   const reviews = published.filter((p) => p.is_feedback);
 
   async function signOut() {
@@ -350,8 +352,9 @@ function Profile() {
       </Sheet>
       <section className="pf-content">
         <div className="pf-tabs" role="tablist" aria-label={en ? uiCopy.u_5ab5b2faa9 : uiCopy.u_5ab5b2faa9}>
-          {([["posts", en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7], ["feedback", en ? uiCopy.u_d0170783fe : uiCopy.u_d0170783fe]] as const).map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id)}>{label}</button>)}
+          {([["share", sc(en, "s_5a95a425")], ["posts", en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7], ["feedback", en ? uiCopy.u_d0170783fe : uiCopy.u_d0170783fe]] as const).map(([id, label]) => <button type="button" role="tab" aria-selected={tab === id} key={id} onClick={() => setTab(id)}>{label}</button>)}
         </div>
+        {tab === "share" && user && <div role="tabpanel"><MemberShares userId={user.id} own/></div>}
         {tab === "posts" && <div role="tabpanel">
           {drafts.length > 0 && <button type="button" className="pf-drafts-pill" onClick={() => setSettings("drafts")}><FileText size={14} />{en ? formatUi(uiCopy.u_a0e1f3fad3, [drafts.length]) : formatUi(uiCopy.u_a0e1f3fad3, [drafts.length])}</button>}
           {momentsShown.length ? <div className="pf-grid">{momentsShown.map((p) => <MomentCard key={p.id} moment={p} profileTile onOpen={() => setViewing(p.id)} />)}</div>

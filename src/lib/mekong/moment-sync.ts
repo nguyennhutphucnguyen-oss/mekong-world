@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 // All views reference the same original posts; refresh their cached projections together.
 const MOMENT_QUERY_ROOTS = [
-  "discovery", "gallery", "forum", "world-directory", "flow",
+  "discovery", "community-feed", "member-shares", "gallery", "forum", "world-directory", "flow",
   "beauty-flow-settings", "private", "passport-identity",
   "place-feedback", "global-explore", "home-covers",
   "flow-media",

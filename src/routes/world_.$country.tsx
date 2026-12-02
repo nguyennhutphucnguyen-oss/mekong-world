@@ -1,5 +1,6 @@
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
+import { CountryChat } from "@/components/mekong/country-chat";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ function CountryForum() {
       <Button asChild size="lg" className="country-share"><Link to="/world/compose" search={{ country: code }}><Camera/>{en ? uiCopy.u_b0efa11dd4 : uiCopy.u_b0efa11dd4}</Link></Button>
     </header>
     <CountryGuidePanel country={code} section={section} onSection={next => navigate({ search: { section: next } })}/>
-    {section === "community" && <>{search.post && <Button asChild variant="link" className="mb-5"><Link to="/world/$country" params={{ country: code }} search={{}}>{en ? uiCopy.u_bfeb61d874 : uiCopy.u_bfeb61d874}</Link></Button>}
+    {section === "community" && <><CountryChat key={code} country={code}/>{search.post && <Button asChild variant="link" className="mb-5"><Link to="/world/$country" params={{ country: code }} search={{}}>{en ? uiCopy.u_bfeb61d874 : uiCopy.u_bfeb61d874}</Link></Button>}
     {data.posts.length ? <section className="gallery-masonry forum-stories" aria-label={en ? uiCopy.u_c2d9202a68 : uiCopy.u_c2d9202a68}>{data.posts.map(p => <MomentCard key={p.id} moment={p} avatars={data.avatars}/>)}</section> : <section className="gallery-empty"><Globe2 size={40}/><h2>{en ? uiCopy.u_2858ca9c72 : uiCopy.u_2858ca9c72}</h2><p>{search.post ? (en ? uiCopy.u_ece8f8bbf2 : uiCopy.u_ece8f8bbf2) : (en ? uiCopy.u_902da7d406 : uiCopy.u_902da7d406)}</p></section>}
     {!search.post && data.total > 24 && <nav className="flex justify-center items-center gap-4 my-8" aria-label={en ? uiCopy.u_a75fc51f08 : uiCopy.u_a75fc51f08}><Button variant="outline" size="icon" aria-label={en ? uiCopy.u_d676ae2541 : uiCopy.u_d676ae2541} disabled={page === 0} onClick={() => navigate({ search: { section: "community", page: page - 1 } })}><ArrowLeft/></Button><span>{page + 1} / {Math.ceil(data.total / 24)}</span><Button variant="outline" size="icon" aria-label={en ? "Next page" : uiCopy.u_48201dec5b} disabled={(page + 1) * 24 >= data.total} onClick={() => navigate({ search: { section: "community", page: page + 1 } })}><ArrowRight/></Button></nav>}</>}
   </div>;

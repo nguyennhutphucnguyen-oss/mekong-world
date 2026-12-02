@@ -1,4 +1,6 @@
+import { sc } from "@/lib/mekong/share-copy";
 import { useEffect, useState } from "react";
+import { sc } from "@/lib/mekong/share-copy";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -21,9 +23,9 @@ export function TempOwnerGoogleLink() {
   async function go() {
     localStorage.setItem(MARK, "1");
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/welcome?step=2` });
-    if (r.error) { localStorage.removeItem(MARK); toast.error(en ? "Google sign-in failed" : "Đăng nhập Google thất bại"); }
+    if (r.error) { localStorage.removeItem(MARK); toast.error(sc(en, "s_71c4be40")); }
   }
-  return <button type="button" className="pi-admin-pill" onClick={() => void go()}>{en ? "Google sign-in (temporary – owner)" : "Đăng nhập Google (tạm thời – chủ app)"}</button>;
+  return <button type="button" className="pi-admin-pill" onClick={() => void go()}>{sc(en, "s_985783fa")}</button>;
 }
 /** Signs out any Google session started from the temporary link that is not the owner. */
 export function useTempOwnerGoogleGuard() {
@@ -35,7 +37,7 @@ export function useTempOwnerGoogleGuard() {
     void verify().then(r => r.ok, () => false).then(async ok => {
       if (ok) return;
       await supabase.auth.signOut();
-      toast.error("Chỉ dành cho chủ ứng dụng");
+      toast.error(sc(false, "owner_only"));
     });
   }, [user?.id]);
 }

@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { getCachedContentTranslation, translatePublicContent } from "@/lib/mekong/translation.functions";
 import { languageDirection, navigationWords } from "@/lib/mekong/languages";
 import { useMekong } from "./context";
-export function TranslatedContent({kind,id,original,source="auto"}:{kind:"post"|"comment"|"place"|"guide"|"alert";id:string;original:string;source?:string}) {
+export function TranslatedContent({kind,id,original,source="auto",auto=false}:{kind:"post"|"comment"|"place"|"guide"|"alert"|"chat";id:string;original:string;source?:string;auto?:boolean}) {
  const uiCopy = useUiCopy();
 
  const {preferredLanguage,autoTranslate,user}=useMekong();const words=navigationWords(preferredLanguage);
  const [requested,setRequested]=useState(false),[showOriginal,setShowOriginal]=useState(false);
  const cache=useServerFn(getCachedContentTranslation),translate=useServerFn(translatePublicContent);
- const enabled=source!==preferredLanguage&&(requested||autoTranslate)&&!!original.trim();
+ const enabled=source!==preferredLanguage&&(requested||autoTranslate||auto)&&!!original.trim();
  const q=useQuery({queryKey:["content-translation",kind,id,preferredLanguage,original,user?.id],enabled,staleTime:300000,retry:false,queryFn:async()=>{
   const data={kind,id,target:preferredLanguage};const existing=await cache({data});if(existing)return existing;if(!user)throw new Error(uiCopy.u_d729583811);return translate({data});
  }});

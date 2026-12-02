@@ -1,3 +1,4 @@
+import { CommunityFeed, HomeComposerBar } from "@/components/mekong/community-feed";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { CountryFlag } from "@/components/mekong/country-flag";
@@ -89,12 +90,14 @@ function Home() {
     <div className="page-width home-discovery-body">
       <HomeDestinationPicker areaName={areaName} selection={selection} locations={results.data?.locations ?? base.locations} onSelect={selectArea} onNearby={nearMe} onForget={gps.clear} locating={gps.locating} hasGPS={!!gps.position}/>
       <HomeCountrySearch/>
+      <HomeComposerBar/>
       <HomeNearby point={nearbyPoint} approximate={!livePoint && !gps.position} onAllow={nearMe} locating={gps.locating}/>
       {isDestination && destination.data?.unavailable && <p className="home-service-note" role="status">{en ? uiCopy.u_89fd4d344f : uiCopy.u_89fd4d344f}</p>}
       <RecentMoments country={country}/>
       <section className="home-shortcuts" aria-label={en ? uiCopy.u_479c88dfde : uiCopy.u_479c88dfde}>
         <button type="button" className="home-shortcut" onClick={() => { const i = document.querySelector<HTMLInputElement>(".home-country-search input"); i?.scrollIntoView({ block: "start", behavior: "smooth" }); i?.focus({ preventScroll: true }); }}><Globe2 size={26} className="text-primary"/><span><strong>{en ? uiCopy.u_d9926a9964 : uiCopy.u_d9926a9964}</strong><small>{en ? uiCopy.u_6f7976d582 : uiCopy.u_6f7976d582}</small></span><ArrowRight size={18}/></button>
       </section>
+      <CommunityFeed mode={selection.feed ?? "for_you"} onMode={feed => void navigate({ to: "/", search: prev => ({ ...prev, feed }), replace: true, resetScroll: false })}/>
     </div>
   </div>;
 }

@@ -598,6 +598,39 @@ export type Database = {
           },
         ]
       }
+      chat_message_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "country_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkin_appeals: {
         Row: {
           checkin_id: string
@@ -783,6 +816,45 @@ export type Database = {
           translated_text?: string | null
         }
         Relationships: []
+      }
+      country_chat_messages: {
+        Row: {
+          body: string
+          country: string
+          created_at: string
+          id: string
+          language: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          country: string
+          created_at?: string
+          id?: string
+          language?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          country?: string
+          created_at?: string
+          id?: string
+          language?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "country_chat_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       dev_login_attempts: {
         Row: {
@@ -3101,6 +3173,63 @@ export type Database = {
           },
         ]
       }
+      post_pins: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_pins_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_poll_votes: {
+        Row: {
+          created_at: string
+          option_index: number
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          option_index: number
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          option_index?: number
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_poll_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           address: string
@@ -3112,6 +3241,7 @@ export type Database = {
           comments_policy: string
           created_at: string
           discoverable: boolean
+          feeling: string
           firsthand_confirmed: boolean
           flow_payload: NonNullable<Json>
           food_name: string
@@ -3125,9 +3255,11 @@ export type Database = {
           is_feedback: boolean
           is_flow: boolean
           is_gallery: boolean
+          is_share: boolean
           is_simple_moment: boolean
           language: string
           latitude: number | null
+          link_url: string | null
           location_visibility: string
           longitude: number | null
           media_path: string | null
@@ -3140,9 +3272,11 @@ export type Database = {
           original_media_verified: boolean
           photo_provenance: NonNullable<Json>
           place_id: string | null
+          poll: Json | null
           price_vnd: number | null
           privacy_version: number
           rating: number | null
+          reshare_of: string | null
           review_items: NonNullable<Json>
           revision: number
           reward_eligible: boolean
@@ -3171,6 +3305,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          feeling?: string
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
           food_name?: string
@@ -3184,9 +3319,11 @@ export type Database = {
           is_feedback?: boolean
           is_flow?: boolean
           is_gallery?: boolean
+          is_share?: boolean
           is_simple_moment?: boolean
           language?: string
           latitude?: number | null
+          link_url?: string | null
           location_visibility?: string
           longitude?: number | null
           media_path?: string | null
@@ -3199,9 +3336,11 @@ export type Database = {
           original_media_verified?: boolean
           photo_provenance?: NonNullable<Json>
           place_id?: string | null
+          poll?: Json | null
           price_vnd?: number | null
           privacy_version?: number
           rating?: number | null
+          reshare_of?: string | null
           review_items?: NonNullable<Json>
           revision?: number
           reward_eligible?: boolean
@@ -3223,6 +3362,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          feeling?: string
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
           food_name?: string
@@ -3236,9 +3376,11 @@ export type Database = {
           is_feedback?: boolean
           is_flow?: boolean
           is_gallery?: boolean
+          is_share?: boolean
           is_simple_moment?: boolean
           language?: string
           latitude?: number | null
+          link_url?: string | null
           location_visibility?: string
           longitude?: number | null
           media_path?: string | null
@@ -3251,9 +3393,11 @@ export type Database = {
           original_media_verified?: boolean
           photo_provenance?: NonNullable<Json>
           place_id?: string | null
+          poll?: Json | null
           price_vnd?: number | null
           privacy_version?: number
           rating?: number | null
+          reshare_of?: string | null
           review_items?: NonNullable<Json>
           revision?: number
           reward_eligible?: boolean
@@ -3271,6 +3415,13 @@ export type Database = {
             columns: ["place_id"]
             isOneToOne: false
             referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_reshare_of_fkey"
+            columns: ["reshare_of"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
           {
@@ -4145,6 +4296,12 @@ export type Database = {
         Args: { _key: string; _source: string }
         Returns: boolean
       }
+      community_feed: {
+        Args: { _limit?: number; _mode: string; _offset?: number }
+        Returns: {
+          post_id: string
+        }[]
+      }
       complete_member_onboarding: {
         Args: {
           _accepted: boolean
@@ -4562,6 +4719,7 @@ export type Database = {
         }[]
       }
       place_review_summary: { Args: { _place: string }; Returns: Json }
+      poll_results: { Args: { _post: string }; Returns: Json }
       privacy_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
       privacy_flow_readable: {
         Args: {
@@ -4983,6 +5141,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      vote_poll: { Args: { _option: number; _post: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user" | "owner"
