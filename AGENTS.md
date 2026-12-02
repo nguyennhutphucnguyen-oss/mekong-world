@@ -79,6 +79,7 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder and non-Pi-linked accounts never earn (account_reward_excluded); Pi-linked businesses earn.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 ## Removed by owner – do not re-add
+- Quote requests, saved posts and favorite places: removed from Profile screen only; keep access through My Trips.
 - Navigate-to-edit post links and member link previews/buttons are retired; keep official credit/safety/weather/place source actions.
 - White-box photo viewers and profile photo sheets are retired; use PhotoLightbox. Photo grids show photos/video-play only; identity/location/credits belong in its glass caption.
 - Before submission remove temporary developer/Google owner logins and test-customer login/switch controls; revoke test leases and disable developer access, preserving real accounts and audit history.
