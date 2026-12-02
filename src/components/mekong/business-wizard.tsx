@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ProvinceSelect, WardSelect } from "./area-select";
+import { loadRegions, matchRegion, regionName } from "@/lib/mekong/admin-areas";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users, Landmark, MoreHorizontal } from "lucide-react";
@@ -15,7 +19,7 @@ import { Money } from "./money";
 import { BusinessDetailsView } from "./business-details-view";
 import { discoveryQuery } from "@/lib/mekong/queries";
 import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
-import { getBusinessDraft, saveBusinessDraft, deleteBusinessDraft, saveBusinessDetails, getBusinessPrivate } from "@/lib/mekong/business-wizard.functions";
+import { saveBusinessDetails, getBusinessPrivate, discardBusinessUploads } from "@/lib/mekong/business-wizard.functions";
 import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { customerCurrency } from "@/lib/mekong/pricing";
 import { FIAT_CODES } from "@/lib/mekong/place-validation";
@@ -36,13 +40,13 @@ type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
 type Rec = Record<string, unknown>;
 const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Landmark, other: MoreHorizontal, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
 const CARD = ["visa", "mastercard", "jcb", "unionpay"];
-type Form = { template: string; templates: string[]; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
+type Form = { template: string; templates: string[]; name: string; short: string; country: string; city: string; province: string; provinceCode: string; ward: string; wardCode: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
 
 function initial(place: OwnedPlace | null, categorySlug: string): Form {
   const d = isRec(place?.category_details) ? place.category_details : {}, g = isRec(d["general"]) ? d["general"] : {};
   const tpl0 = place?.business_template ?? (place ? inferTemplate(categorySlug) : "");
-  return { template: tpl0, templates: place?.business_templates?.length ? place.business_templates : tpl0 ? [tpl0] : [], name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", address: place?.address ?? "",
+  return { template: tpl0, templates: place?.business_templates?.length ? place.business_templates : tpl0 ? [tpl0] : [], name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", province: place?.province || place?.city || "", provinceCode: place?.province_code ?? "", ward: place?.locality ?? "", wardCode: place?.locality_code ?? "", address: place?.address ?? "",
     point: place?.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null, confirmed: place?.latitude != null, phone: place?.contact ?? "",
     email: typeof g["email"] === "string" ? g["email"] : "", website: typeof g["website"] === "string" ? g["website"] : "", languages: typeof g["languages"] === "string" ? g["languages"] : "",
     hours: isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {},
@@ -52,13 +56,13 @@ function initial(place: OwnedPlace | null, categorySlug: string): Form {
     details: Object.fromEntries(Object.entries(d).filter(([k]) => k !== "general")), currency: place?.currency_code ?? "VND", methods: place?.payment_methods ?? [], pi: g["pi_payments"] === true, licence: "", licencePath: null, rep: "" };
 }
 
-/** Four-step registration/edit wizard with per-category templates and server-side autosaved drafts. */
+/** Four-step registration/edit wizard with per-category templates and in-memory state only (no drafts); leaving asks once and discards unsent uploads. */
 export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; onDone: () => void }) {
   const { user, language } = useMekong(), en = language === "en", w = WIZARD_COPY[language], client = useQueryClient(), upload = useSecureUpload();
   const { data: discovery } = useQuery(discoveryQuery);
   const categorySlug = discovery?.categories.find(c => c.id === place?.category_id)?.slug ?? "";
-  const [f, setF] = useState<Form>(() => initial(place, categorySlug)), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
-  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [savedAt, setSavedAt] = useState<string | null>(null), [consent, setConsent] = useState(false);
+  const [f, setF] = useState<Form>(() => initial(place, categorySlug)), pristineForm = useRef(f), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
+  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [consent, setConsent] = useState(false);
   // Long-press (touch) or press-and-move (mouse) a photo, then drop on another tile to reorder.
   const dragFrom = useRef<number | null>(null), [dragging, setDragging] = useState<number | null>(null);
   const startDrag = (i: number) => { dragFrom.current = i; setDragging(i); };
@@ -69,26 +73,26 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const picked = [...new Set((f.templates.length ? f.templates : f.template ? [f.template] : []).map(pickerId))];
   const togglePick = (id: string) => setF(o => { const cur = [...new Set((o.templates.length ? o.templates : o.template ? [o.template] : []).map(pickerId))]; const nx = cur.includes(id) ? cur.filter(x => x !== id) : cur.length < 5 ? [...cur, id] : cur; return { ...o, templates: nx, template: nx[0] === pickerId(o.template) ? o.template : nx[0] ?? "" }; });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }));
-  const getDraft = useServerFn(getBusinessDraft), putDraft = useServerFn(saveBusinessDraft), dropDraft = useServerFn(deleteBusinessDraft), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
-  const placeId = place?.id ?? null, restored = useRef(false), ready = useRef(false);
-  // Draft restore only applies to an untouched, freshly opened wizard; it must never move the step after the user starts.
-  const fRef = useRef(f), stepRef = useRef(step), pristine = useRef({ f, step }); fRef.current = f; stepRef.current = step;
+  const discard = useServerFn(discardBusinessUploads), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
+  const placeId = place?.id ?? null;
   useEffect(() => {
-    void (async () => {
-      try {
-        const [draft, priv] = await Promise.all([getDraft({ data: { place_id: placeId } }), placeId ? getPrivate({ data: { place_id: placeId } }) : Promise.resolve(null)]);
-        if (priv) setF(o => ({ ...o, licence: priv.licence_number, licencePath: priv.licence_path, rep: priv.representative_name }));
-        const saved = draft && isRec(draft.data) ? draft.data["form"] : null;
-        if (draft && isRec(saved) && fRef.current === pristine.current.f && stepRef.current === pristine.current.step) { setF(o => ({ ...o, ...(saved as Partial<Form>) })); setStep(draft.step); restored.current = true; toast(w.draftRestored); }
-      } catch { /* drafts are optional */ } finally { ready.current = true; }
-    })();
+    if (!placeId) return;
+    void getPrivate({ data: { place_id: placeId } }).then(priv => { if (priv) setF(o => ({ ...o, licence: priv.licence_number, licencePath: priv.licence_path, rep: priv.representative_name })); }, () => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeId]);
-  useEffect(() => {
-    if (!ready.current || !user) return;
-    const t = window.setTimeout(() => { putDraft({ data: { place_id: placeId, step, data: { form: { ...f, licence: "", licencePath: null, rep: "" } } } }).then(r => setSavedAt(r.saved_at), () => setSavedAt(null)); }, 1200);
-    return () => window.clearTimeout(t);
-  }, [f, step, placeId, user, putDraft]);
+  // Unsent uploads from this session; removed from storage if the member leaves without submitting.
+  const uploaded = useRef<string[]>([]), finished = useRef(false), [flyZoom, setFlyZoom] = useState<number | undefined>();
+  const dirty = JSON.stringify(f) !== JSON.stringify(pristineForm.current) || uploaded.current.length > 0;
+  const blocker = useBlocker({ shouldBlockFn: ({ current, next }) => !finished.current && dirty && (next.pathname !== current.pathname || JSON.stringify(next.search) !== JSON.stringify(current.search)), enableBeforeUnload: () => !finished.current && dirty, withResolver: true });
+  const leave = () => { const paths = uploaded.current; uploaded.current = []; finished.current = true; if (paths.length) void discard({ data: { paths } }).catch(() => undefined); blocker.proceed?.(); };
+  const applyArea = async (country: string, region: string, ward: string, address: string) => {
+    const match = region ? matchRegion(await loadRegions(country), region) : null;
+    setF(o => ({ ...o, country: country || o.country, ...(match ? { province: regionName(match, language), provinceCode: match.c, city: regionName(match, language) } : country !== o.country ? { province: "", provinceCode: "", city: "" } : {}), ...(ward ? { ward, wardCode: "" } : match ? { ward: "", wardCode: "" } : {}), address: address || o.address }));
+  };
+  const pickOnMap = (p: Point) => {
+    setFlyZoom(undefined); setF(o => ({ ...o, point: p, confirmed: false }));
+    void lookup({ data: { ...p, consent: true, language: en ? "en" : "vi" } }).then(r => { if (r) void applyArea(r.country, r.region, r.locality || r.city, r.address); }, () => undefined);
+  };
   useEffect(() => { if (!place && f.country) setF(o => o.currency === "VND" && o.country !== "VN" ? { ...o, currency: customerCurrency(o.country, []) ?? o.currency } : o); }, [f.country, place]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const tpl = templateById(f.template), fields = tpl ? FAMILY_FIELDS[tpl.family].filter(x => !(x.key === "stars" && !tpl.stars)) : [];
@@ -101,20 +105,20 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       const path = `${user.id}/${crypto.randomUUID()}.${ext}`, r = await upload("place-media", path, file, { contentType: file.type });
       if (r.error) throw new Error(r.error.message);
       const s = await supabase.storage.from("place-media").createSignedUrl(path, 600); if (s.data) setPreviews(p => ({ ...p, [path]: s.data.signedUrl }));
-      onPath(path);
+      uploaded.current = [...uploaded.current, path]; onPath(path);
     } } catch (e) { toast.error(e instanceof Error ? e.message : w.uploadFailed); } finally { setBusy(false); }
   }
   function locate() {
     if (!consent || !navigator.geolocation) return; setBusy(true);
     navigator.geolocation.getCurrentPosition(async pos => {
       const p = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }; set("point", p); set("confirmed", false);
-      try { const r = await lookup({ data: { ...p, consent: true, language } }); if (r) setF(o => ({ ...o, country: o.country || r.country, city: o.city || r.city, address: o.address || r.address || "" })); } catch { /* manual entry stays */ } finally { setBusy(false); }
+      try { const r = await lookup({ data: { ...p, consent: true, language } }); if (r) await applyArea(r.country, r.region, r.locality || r.city, r.address); } catch { /* manual entry stays */ } finally { setBusy(false); }
     }, () => setBusy(false), { timeout: 10000, maximumAge: 0 });
   }
   const stepIssues = (n: number): string[] => {
     const l = (s: string) => s.replace(/\*$/, "");
     if (n === 1) return !tpl ? [w.pickType] : picked.includes("other") && !String(f.details["other_type"] ?? "").trim() ? [en ? "Business type name" : "Tên loại hình"] : [];
-    if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone), !scheduleValid(f.schedule) && l(w.hours), !f.served.length && l(w.languages)].filter((x): x is string => !!x);
+    if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.provinceCode && l(w.city), !f.ward.trim() && (en ? "Ward/commune" : "Phường/Xã"), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone), !scheduleValid(f.schedule) && l(w.hours), !f.served.length && l(w.languages)].filter((x): x is string => !!x);
     if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
     return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
   };
@@ -133,7 +137,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       if (!category) throw new Error(w.pickType);
       const listing = await saveListing({ data: connectPlaceSchema.parse({
         id: place?.id ?? null, revision: place?.listing_revision ?? 0, name: f.name.trim(), name_vi: place?.name_vi ?? "", description: f.short.trim(), description_vi: place?.description_vi ?? "", translations: place?.translations ?? {},
-        country_code: f.country, province: place?.province ?? "", city: f.city.trim(), locality: place?.locality ?? "", address: f.address.trim(), category_id: category, currency_code: f.currency,
+        country_code: f.country, province: f.province, province_code: f.provinceCode, locality_code: f.wardCode, city: f.province || f.city.trim(), locality: f.ward, address: f.address.trim(), category_id: category, currency_code: f.currency,
         contact: f.phone.trim(), opening_hours: hoursSummary(toLegacy(f.schedule), !en) || place?.opening_hours || "", is_business: true,
         latitude: f.point.latitude, longitude: f.point.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
         payment_methods: place?.verified && place.owner_id === user?.id ? place.payment_methods : f.methods, accepted_cryptocurrencies: place?.accepted_cryptocurrencies ?? [], crypto_lawful: true,
@@ -141,17 +145,18 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
         delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
       }) });
       await saveDetails({ data: { place_id: listing.id, template: f.template, templates: f.templates, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: toLegacy(f.schedule) as never, hours_v2: f.schedule, served_languages: f.served, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
-      await dropDraft({ data: { place_id: placeId } }).catch(() => undefined);
       return listing;
     },
-    onSuccess: () => { toast.success(w.sent); void client.invalidateQueries(); onDone(); },
+    onSuccess: () => { finished.current = true; uploaded.current = []; toast.success(w.sent); void client.invalidateQueries(); onDone(); },
     onError: e => toast.error(e instanceof Error ? e.message : String(e)),
   });
   const titles = [w.s1, w.s2, w.s3, w.s4];
   const previewPlace = useMemo(() => ({ name: f.name, short: f.short, city: f.city, cover: f.photos[0] ? previews[f.photos[0]] : undefined }), [f.name, f.short, f.city, f.photos, previews]);
   return <div className="bw" onKeyDown={e => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
+    <AlertDialog open={blocker.status === "blocked"}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{en ? "Leave registration?" : "Thoát đăng ký?"}</AlertDialogTitle><AlertDialogDescription>{en ? "The information you entered will be deleted." : "Thông tin đã nhập sẽ bị xóa."}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogFooter><AlertDialogCancel onClick={() => blocker.reset?.()}>{en ? "Stay" : "Ở lại"}</AlertDialogCancel><AlertDialogAction onClick={leave}>{en ? "Leave" : "Thoát"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <header className="bw-head"><h1>{place ? w.edit : w.register}</h1>
-      <div className="bw-progress"><span>{formatUi(w.step, [step])} · {titles[step - 1]}</span><small aria-live="polite">{savedAt ? w.saved : ""}</small></div>
+      <div className="bw-progress"><span>{formatUi(w.step, [step])} · {titles[step - 1]}</span></div>
       <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
     {errors.length > 0 && <p role="alert" className="form-errors">{formatUi(w.required, [errors.join(", ")])}</p>}
 
@@ -169,12 +174,13 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
         {f.photos.map((p, i) => <PhotoTile key={p} idx={i} src={previews[p]} badge={i === 0 ? (en ? "Cover" : "Bìa") : undefined} dragging={dragging === i} onHold={() => startDrag(i)} onRemove={() => set("photos", f.photos.filter(x => x !== p))} />)}
         {f.photos.length < 10 && <UploadTile label={w.addPhoto} plus multiple disabled={busy} onFiles={fl => void uploadFiles(fl, p => setF(o => ({ ...o, photos: o.photos.length < 10 ? [...o.photos, p] : o.photos })))} />}</div></section>
       <section className="bw-section"><h2 className="bw-group">{en ? "Location" : "Vị trí"}</h2>
-      <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
-      <Field label={w.city}><Input className="bw-input" value={f.city} maxLength={100} onChange={e => set("city", e.target.value)} /></Field>
-      <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} onChange={e => set("address", e.target.value)} /></Field>
+      <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, ...(v !== o.country ? { province: "", provinceCode: "", city: "", ward: "", wardCode: "", address: "", point: null, confirmed: false } : {}), served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
+      <Field label={w.city}><ProvinceSelect label={w.city.replace(/\*$/, "")} country={f.country} language={language} en={en} value={f.province} onPick={a => { setFlyZoom(10); setF(o => a.code === o.provinceCode ? o : ({ ...o, province: a.name, provinceCode: a.code, city: a.name, ward: "", wardCode: "", address: "", point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
+      <Field label={en ? "Ward / commune*" : "Phường / Xã*"}><WardSelect label={en ? "Ward / commune" : "Phường / Xã"} country={f.country} province={f.province} language={language} en={en} value={f.ward} onPick={a => { setFlyZoom(15); setF(o => ({ ...o, ward: a.name, wardCode: a.code, point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
+      <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} placeholder={en ? "House number, street" : "Số nhà, tên đường"} onChange={e => set("address", e.target.value)} /></Field>
       <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
         <Button type="button" variant="outline" className="h-12" disabled={!consent || busy} onClick={locate}><MapPin />{w.useLocation}</Button>
-        <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} onChange={p => setF(o => ({ ...o, point: p, confirmed: false }))} /></Suspense></ClientOnly></div>
+        <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} zoom={flyZoom} onChange={pickOnMap} /></Suspense></ClientOnly></div>
         <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field></section>
       <section className="bw-section"><h2 className="bw-group">{en ? "Contact & hours" : "Liên hệ & giờ mở cửa"}</h2>
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>

@@ -12,7 +12,7 @@ export const globalPlaceFields={
  season_months:z.array(z.number().int().min(1).max(12)).max(12).default([]),status_as_of:z.iso.date().nullable().default(null),
 };
 export const connectPlaceSchema=z.object({
- ...globalPlaceFields,id:z.uuid().nullable().default(null),revision:z.number().int().min(0).default(0),name:text(120).min(1),name_vi:text(120).default(""),category_id:z.uuid(),province:text(100).default(""),city:text(100).min(1),address:text(500).min(3),
+ ...globalPlaceFields,id:z.uuid().nullable().default(null),revision:z.number().int().min(0).default(0),name:text(120).min(1),name_vi:text(120).default(""),category_id:z.uuid(),province:text(100).default(""),province_code:text(20).default(""),locality_code:text(40).default(""),city:text(100).min(1),address:text(500).min(3),
  description:text(5000),description_vi:text(5000).default(""),translations:z.record(z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/),z.object({name:text(120),description:text(5000)})).default({}),
  delivery_links:deliveryLinksSchema.default([]),room_booking_url:roomBookingSchema,contact:text(500).default(""),opening_hours:text(1000).default(""),is_business:z.boolean(),latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable(),coordinate_source:z.enum(["manual","consented_current","photo_metadata"]).default("manual"),
  cover_path:text(300).nullable().default(null),gallery_paths:z.array(text(300).min(1)).max(99).default([]),rights_confirmed:z.literal(true),payment_methods:z.array(z.string()).max(20).default([]),

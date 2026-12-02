@@ -59,3 +59,15 @@ export const saveBusinessDetails = createServerFn({ method: "POST" }).middleware
   }
   return { ok: true };
 });
+/** Removes photos uploaded during an abandoned registration: only the caller's own paths that no place row references. */
+export const discardBusinessUploads = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => z.object({ paths: z.array(z.string().max(300)).max(40) }).parse(i)).handler(async ({ data, context }) => {
+  const own = [...new Set(data.paths)].filter(p => ownsProfilePath(p, context.userId));
+  if (!own.length) return { removed: 0 };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const used = await supabaseAdmin.from("places").select("cover_path,gallery_paths").or(`cover_path.in.(${own.map(p => `"${p}"`).join(",")}),gallery_paths.ov.{${own.map(p => `"${p}"`).join(",")}}`);
+  if (used.error) throw new Error("Cleanup unavailable");
+  const keep = new Set(used.data.flatMap(r => [r.cover_path, ...(r.gallery_paths ?? [])]));
+  const drop = own.filter(p => !keep.has(p));
+  if (drop.length) { const r = await supabaseAdmin.storage.from("place-media").remove(drop); if (r.error) throw new Error("Cleanup unavailable"); }
+  return { removed: drop.length };
+});

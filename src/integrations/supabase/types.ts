@@ -3369,6 +3369,7 @@ export type Database = {
           listing_reason: string
           listing_revision: number
           locality: string
+          locality_code: string | null
           longitude: number | null
           media_review_state: string
           name: string
@@ -3380,6 +3381,7 @@ export type Database = {
           payment_methods_verified: boolean
           price_vnd: number | null
           province: string
+          province_code: string | null
           reference_id: string | null
           region_id: string | null
           reliable_rating: number | null
@@ -3431,6 +3433,7 @@ export type Database = {
           listing_reason?: string
           listing_revision?: number
           locality?: string
+          locality_code?: string | null
           longitude?: number | null
           media_review_state?: string
           name: string
@@ -3442,6 +3445,7 @@ export type Database = {
           payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
+          province_code?: string | null
           reference_id?: string | null
           region_id?: string | null
           reliable_rating?: number | null
@@ -3492,6 +3496,7 @@ export type Database = {
           listing_reason?: string
           listing_revision?: number
           locality?: string
+          locality_code?: string | null
           longitude?: number | null
           media_review_state?: string
           name?: string
@@ -3503,6 +3508,7 @@ export type Database = {
           payment_methods_verified?: boolean
           price_vnd?: number | null
           province?: string
+          province_code?: string | null
           reference_id?: string | null
           region_id?: string | null
           reliable_rating?: number | null
@@ -5453,6 +5459,7 @@ export type Database = {
           listing_reason: string
           listing_revision: number
           locality: string
+          locality_code: string | null
           longitude: number | null
           media_review_state: string
           name: string
@@ -5464,6 +5471,7 @@ export type Database = {
           payment_methods_verified: boolean
           price_vnd: number | null
           province: string
+          province_code: string | null
           reference_id: string | null
           region_id: string | null
           reliable_rating: number | null

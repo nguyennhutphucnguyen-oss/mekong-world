@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Point } from "@/lib/mekong/place-links";
-export default function BusinessPinMap({ point, onChange }: { point: Point | null; onChange: (point: Point) => void }) {
+export default function BusinessPinMap({ point, onChange, zoom }: { point: Point | null; onChange: (point: Point) => void; zoom?: number | undefined }) {
  const uiCopy = useUiCopy();
 
   const container = useRef<HTMLDivElement>(null), map = useRef<LeafletMap | null>(null), marker = useRef<Marker | null>(null), callback = useRef(onChange);
@@ -33,14 +33,14 @@ export default function BusinessPinMap({ point, onChange }: { point: Point | nul
   }, []);
   useEffect(() => {
     if (!point || !map.current) return;
-    if (marker.current) { marker.current.setLatLng([point.latitude, point.longitude]); map.current.panTo([point.latitude, point.longitude]); return; }
+    if (marker.current) { marker.current.setLatLng([point.latitude, point.longitude]); if (zoom) map.current.setView([point.latitude, point.longitude], zoom); else map.current.panTo([point.latitude, point.longitude]); return; }
     let active=true;
     void import("leaflet").then(({default:L})=>{
       if(!active||!map.current||marker.current)return;
       marker.current=L.marker([point.latitude,point.longitude],{draggable:true,icon:L.divIcon({className:"map-pin",iconSize:[20,20]})}).addTo(map.current);
       marker.current.on("dragend",()=>{const location=marker.current?.getLatLng();if(location)callback.current({latitude:location.lat,longitude:location.lng});});
-      map.current.setView([point.latitude,point.longitude],17);
+      map.current.setView([point.latitude,point.longitude],zoom??17);
     });return()=>{active=false;};
-  }, [point]);
+  }, [point, zoom]);
   return <div className="business-entrance-map"><div ref={container} aria-label={uiCopy.u_d7d8180ec2} /></div>;
 }

@@ -981,6 +981,13 @@
       "when": 1796229760343,
       "tag": "0139_add_business_templates_list",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796231479059,
+      "tag": "0140_add_place_admin_area_codes",
+      "breakpoints": true
     }
   ]
 }

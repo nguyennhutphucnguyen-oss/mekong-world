@@ -37,13 +37,13 @@ export const saveConnectPlace=createServerFn({method:"POST"}).middleware([requir
  let oldPaths:string[]=[];
  if(data.id){const old=await context.supabase.from("places").select("owner_id,verified,contributor_id,cover_path,gallery_paths").eq("id",data.id).single();if(old.error||!(old.data.owner_id===context.userId&&old.data.verified||old.data.contributor_id===context.userId&&!old.data.owner_id&&!old.data.verified))throw new Error("Owned or unclaimed contributed place required");oldPaths=[...old.data.gallery_paths,...(old.data.cover_path?[old.data.cover_path]:[])];}
  for(const path of paths){if(!oldPaths.includes(path)&&!ownsProfilePath(path,context.userId))throw new Error("Use your own uploaded photo");const info=await supabaseAdmin.storage.from("place-media").info(path);if(info.error)throw new Error("Uploaded photo unavailable");}
- const {id,revision,rights_confirmed,payment_methods,delivery_links,room_booking_url,accepted_cryptocurrencies,service_links,pin_confirmed,crypto_lawful,...fields}=data;
+ const {id,revision,rights_confirmed,payment_methods,delivery_links,room_booking_url,accepted_cryptocurrencies,service_links,pin_confirmed,crypto_lawful,province_code:_pc,locality_code:_lc,...fields}=data;
  if(payment_methods.some(m=>!PAYMENT_METHODS.some(v=>v===m)))throw new Error("Unsupported payment method");
  const submitted=await supabaseAdmin.rpc("save_connect_place",{_user:context.userId,_values:{...fields,id,listing_revision:revision,payment_methods}});
  if(submitted.error)throw new Error(submitted.error.message);
  const result=z.object({id:z.uuid(),matched:z.boolean()}).parse(submitted.data);
  if(result.matched)return {...result,decision:"matched",reason:"An existing place matches this listing. Its reviews and ownership are preserved."};
- const links=await supabaseAdmin.from("places").update({delivery_links,room_booking_url,accepted_cryptocurrencies,service_links}).eq("id",result.id);if(links.error)throw new Error("Service links could not be saved");
+ const links=await supabaseAdmin.from("places").update({province_code:data.province_code||null,locality_code:data.locality_code||null,delivery_links,room_booking_url,accepted_cryptocurrencies,service_links}).eq("id",result.id);if(links.error)throw new Error("Service links could not be saved");
  const row=await supabaseAdmin.from("places").select("listing_revision,owner_id,verified").eq("id",result.id).single();if(row.error)throw new Error("Listing saved privately; review unavailable");
 
  const {checkCommunityContent}=await import("./moderation.server");
@@ -76,6 +76,9 @@ export const reviewQuickRating=createServerFn({method:"POST"}).middleware([requi
 });
 export const lookupGlobalLocation=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),consent:z.literal(true),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
  const {lookupLocation}=await import("./global-location.server");return lookupLocation(data);
+});
+export const searchLocalities=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({country:z.string().regex(/^[A-Z]{2}$/),province:z.string().trim().min(1).max(100),query:z.string().trim().min(2).max(80),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
+ const m=await import("./global-location.server");return m.searchLocalities(data);
 });
 export const inspectPhotoLocation=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({path:z.string().max(300),consent:z.literal(true)}).parse(i)).handler(async({data,context})=>{
  if(!ownsProfilePath(data.path,context.userId))throw new Error("Your uploaded image required");
