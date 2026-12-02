@@ -227,7 +227,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
 
     <footer className="bw-foot">
       {step > 1 && <Button type="button" variant="outline" className="h-12" onClick={() => window.history.back()}><ArrowLeft />{w.back}</Button>}
-      {step < 4 ? <Button type="button" className="h-12 flex-1" disabled={step === 1 && !tpl} onClick={next}>{w.next}<ArrowRight /></Button>
+      {step < 4 ? <Button type="button" className="h-12 flex-1" onClick={next}>{w.next}<ArrowRight /></Button>
         : <Button type="button" className="h-12 flex-1" disabled={submit.isPending || busy} onClick={() => submit.mutate()}>{place ? w.saveChanges : w.submit}</Button>}
     </footer>
   </div></IssueCtx.Provider>;
