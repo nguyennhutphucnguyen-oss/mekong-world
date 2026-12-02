@@ -1,4 +1,5 @@
 # Adaptive discovery
+- Follow lists use a separate two-tab route with 20-row pages, verified viewer privacy checks and the existing authenticated toggle; this avoids changing follows RLS.
 - Test passwords reuse enabled founder slots, Cloud Auth, 30-minute leases and limits; customer origins never extend owner access.
 - Keep hidden Translate panels in an unmounted module; read persisted TTS normally and load history recording only after translation, so hiding controls cannot reset preferences.
 - Covers and listed official place photos use lazy local manifests; Home shuffles both without image repeats, country covers retain only their credit popover. Never enumerate unlisted photo files or alter source images.
@@ -44,6 +45,7 @@
 - Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards keep the top-right menu and an inline time/privacy/location row; public photo downloads reuse existing authorization.
 
 ## Removed by owner – do not re-add
+- The paired gallery/create promotional links above Credits are retired; retain Credits and shared gallery/posting/source paths, which still serve current Moments.
 - Comment AI/date attribution beneath the text is retired; show only the creation timestamp beside the badge, never wrapping it. Name truncation uses all available space; translation and moderation remain unchanged.
 - Retired Home showcase and per-card Flow settings have no mounted consumers; remove their exclusive UI, rotation helper and styles, preserving shared Flow permission functions and cover rotation.
 - Sign-in emblem/title/subtitle/tagline overlays and their scrims are retired; the owner poster supplies those texts. Keep real language/Pi controls, bottom security and temporary preview login links.

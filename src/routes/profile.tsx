@@ -46,7 +46,7 @@ import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/meko
 import { CountryField } from "@/components/mekong/country-select";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
-import { useIdentity, ProfileIdentityLines, ProfileAvatarIdentity, MemberIdentity } from "@/components/mekong/identity-badge";
+import { useIdentity, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
@@ -217,8 +217,8 @@ function Profile() {
         </div>
         <div className="pf-stats">
           <button type="button" onClick={() => setTab("posts")}><strong>{momentsShown.length}</strong><small>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</small></button>
-          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.followers.length ?? 0}</strong><small>{en ? uiCopy.u_1de0df2510 : uiCopy.u_1de0df2510}</small></button>
-          <button type="button" onClick={() => setSettings("people")}><strong>{ex?.following.length ?? 0}</strong><small>{en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc}</small></button>
+          <Button variant="ghost" onClick={() => void navigate({ to: "/u/$handle/connections", params: { handle: profile.handle }, search: { tab: "followers" } })}><strong>{ex?.followersCount ?? 0}</strong><small>{uiCopy.u_1de0df2510}</small></Button>
+          <Button variant="ghost" onClick={() => void navigate({ to: "/u/$handle/connections", params: { handle: profile.handle }, search: { tab: "following" } })}><strong>{ex?.followingCount ?? 0}</strong><small>{uiCopy.u_dc2aa53fbc}</small></Button>
           <button type="button" onClick={() => setSettings("explorer")}><strong>{explored}</strong><small>{en ? uiCopy.u_c16ea6613a : uiCopy.u_c16ea6613a}</small></button>
         </div>
         {profile.account_type==="business" && !showRewards && <p className="text-sm text-muted-foreground my-3">{en?uiCopy.u_b4c1bfe463:uiCopy.u_b4c1bfe463}</p>}
@@ -244,7 +244,7 @@ function Profile() {
         <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="flex-row items-center gap-2 space-y-0">
             {settings !== "menu" && <Button variant="ghost" size="icon" aria-label={en ? uiCopy.u_8a09e03d20 : uiCopy.u_8a09e03d20} onClick={() => setSettings("menu")}><ChevronLeft /></Button>}
-            <SheetTitle>{settings === "drafts" ? (en ? uiCopy.u_6971cc7442 : uiCopy.u_6971cc7442) : settings === "edit" || settings === "currency" ? (en ? uiCopy.u_b70d1e2772 : uiCopy.u_b70d1e2772) : settings === "sharing" ? (en ? uiCopy.u_15541185c5 : uiCopy.u_15541185c5) : settings === "notifications" ? (en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2) : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?uiCopy.u_57832ad3e4:uiCopy.u_57832ad3e4) : settings === "rewards" ? (en?uiCopy.u_57aa6fd75c:uiCopy.u_57aa6fd75c) : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?uiCopy.u_58985892fb:uiCopy.u_58985892fb) : settings === "people" ? (en?uiCopy.u_1de0df2510:uiCopy.u_1de0df2510) : (en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2)}</SheetTitle>
+            <SheetTitle>{settings === "drafts" ? (en ? uiCopy.u_6971cc7442 : uiCopy.u_6971cc7442) : settings === "edit" || settings === "currency" ? (en ? uiCopy.u_b70d1e2772 : uiCopy.u_b70d1e2772) : settings === "sharing" ? (en ? uiCopy.u_15541185c5 : uiCopy.u_15541185c5) : settings === "notifications" ? (en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2) : settings === "explorer" ? "Mekong Passport" : settings === "passport" ? t.passport : settings === "history" ? (en?uiCopy.u_57832ad3e4:uiCopy.u_57832ad3e4) : settings === "rewards" ? (en?uiCopy.u_57aa6fd75c:uiCopy.u_57aa6fd75c) : settings === "stamps" ? t.stamps : settings === "favorites" ? t.favorites : settings === "saved" ? (en?uiCopy.u_58985892fb:uiCopy.u_58985892fb) : (en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2)}</SheetTitle>
           </SheetHeader>
           <div className="mt-4">
           {settings === "menu" && <ProfileSettingsList profile={profile} onOpen={view => {if (view === "saved" || view === "favorites" || view === "quotes") {void navigate({to: "/journey", search: {view}});} else setSettings(view);}} onSignOut={signOut} showRewards={showRewards} />}
@@ -279,24 +279,6 @@ function Profile() {
           ) : (
             <p className="muted-note py-8">{en ? uiCopy.u_6e08d7fb76 : uiCopy.u_6e08d7fb76}</p>
           )
-        ) : settings === "people" ? (
-          <div className="people-grid">
-            {(["followers", "following"] as const).map((k) => (
-              <div key={k} className="form-panel">
-                <h3>{k === "followers" ? (en ? uiCopy.u_1de0df2510 : uiCopy.u_1de0df2510) : (en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc)}</h3>
-                {(ex?.[k] ?? []).length ? (
-                  ex?.[k].map((p) => (
-                    <div key={p.id} className="person-row">
-                      <Avatar name={p.username} />
-                      <span className="min-w-0"><MemberIdentity name={p.username} userId={p.id}/> <em className="handle">@{p.handle}</em></span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted-note">{en ? uiCopy.u_c9d150c32b : uiCopy.u_c9d150c32b}</p>
-                )}
-              </div>
-            ))}
-          </div>
         ) : settings === "favorites" ? (
           favoritePlaces.length ? (
             <div className="place-grid">{favoritePlaces.map(p => <PlaceCard key={p.id} place={p}/>)}</div>

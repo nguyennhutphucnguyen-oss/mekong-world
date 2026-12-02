@@ -298,12 +298,12 @@ export const getProfileExtras = createServerFn({ method: "GET" })
       db.from("profiles").select("avatar_path, cover_path").eq("id", uid).single(),
       db
         .from("follows")
-        .select("profiles!follows_follower_id_fkey(id, username, handle:public_handle)")
+        .select("profiles!follows_follower_id_fkey(id, username, handle:public_handle)", { count: "exact" })
         .eq("following_id", uid)
         .limit(200),
       db
         .from("follows")
-        .select("profiles!follows_following_id_fkey(id, username, handle:public_handle)")
+        .select("profiles!follows_following_id_fkey(id, username, handle:public_handle)", { count: "exact" })
         .eq("follower_id", uid)
         .limit(200),
       db.from("saved_posts").select("post_id").eq("user_id", uid).limit(200),
@@ -322,6 +322,8 @@ export const getProfileExtras = createServerFn({ method: "GET" })
       coverUrl: me.data.cover_path ? (urls[me.data.cover_path] ?? null) : null,
       followers: followers.data.flatMap((f) => (f.profiles ? [f.profiles] : [])),
       following: following.data.flatMap((f) => (f.profiles ? [f.profiles] : [])),
+      followersCount: followers.count ?? 0,
+      followingCount: following.count ?? 0,
       savedIds: ids,
       savedPosts: savedPosts.data,
     };

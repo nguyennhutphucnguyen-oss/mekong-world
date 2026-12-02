@@ -67,7 +67,6 @@ function World() {
       })}
     </section>
     <section className="world-search-list" aria-label={en ? uiCopy.u_3b5e29de03 : uiCopy.u_3b5e29de03}><HomeCountrySearch/></section>
-    <div className="simple-community-links"><Link to="/gallery">{uiCopy.u_37857fa551}</Link><Link to="/create">{en?uiCopy.u_f4365b90d5:uiCopy.u_f4365b90d5}</Link></div>
-    <details className="text-xs text-muted-foreground mt-6"><summary>{en?uiCopy.u_9daadab877:uiCopy.u_9daadab877}</summary><p><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">{uiCopy.u_b3902b5efd}</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">{uiCopy.u_79c79e8989}</a></p></details>
+    <details className="text-xs text-muted-foreground mt-4"><summary>{en?uiCopy.u_9daadab877:uiCopy.u_9daadab877}</summary><p><a href="https://github.com/mledoze/countries" target="_blank" rel="noopener noreferrer">{uiCopy.u_b3902b5efd}</a> · <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener noreferrer">{uiCopy.u_79c79e8989}</a></p></details>
   </div>;
 }

@@ -2422,8 +2422,6 @@ select {
 .rank-chip { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--secondary); color: var(--primary); border: 1px solid var(--gold); }
 .privacy-toggle { display: flex; gap: 10px; align-items: center; font-size: 13px; align-self: end; padding-bottom: 8px; }
 .crop-area { position: relative; height: min(320px, 42dvh); background: var(--muted); border-radius: 8px; overflow: hidden; }
-.people-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.person-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; min-width: 0; }
 .comment-avatar .avatar { width:40px; height:40px; border:2px solid var(--primary); }
 @media (max-width: 640px) {
   .profile-heading-cover { grid-template-columns: 1fr; margin-top: 0; }

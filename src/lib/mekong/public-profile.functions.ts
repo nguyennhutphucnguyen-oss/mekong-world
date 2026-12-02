@@ -30,7 +30,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     const urls = await signProfileMedia([{ ownerId: p.id, path: p.avatar_path }, { ownerId: p.id, path: p.cover_path }]).catch(() => ({} as Record<string, string>));
     return {
       state: "ok" as const,
-      profile: { id: p.id, username: p.username, handle: publicHandle(pi?.pi_username, p.handle), bio: p.bio, country: p.country_code, piVerified: !!pi,
+      profile: { id: p.id, username: p.username, handle: publicHandle(pi?.pi_username, p.handle), bio: p.bio, country: p.country_code, piVerified: !!pi, isPrivate: p.is_private,
         avatarUrl: p.avatar_path ? urls[p.avatar_path] ?? null : null, coverUrl: p.cover_path ? urls[p.cover_path] ?? null : null },
       stats: { followers: followers.count ?? 0, following: following.count ?? 0, explorer: new Set((checkins.data ?? []).map(c => c.canonical_key ?? c.place_id)).size },
       moments: visible.filter(x => !x.is_feedback),

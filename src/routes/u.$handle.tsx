@@ -76,8 +76,8 @@ function PublicProfile() {
       </div>
       <div className="pf-stats">
         <div><strong>{moments.length}</strong><small>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</small></div>
-        <div><strong>{data.stats.followers}</strong><small>{en ? uiCopy.u_1de0df2510 : uiCopy.u_1de0df2510}</small></div>
-        <div><strong>{data.stats.following}</strong><small>{en ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc}</small></div>
+        <Button variant="ghost" disabled={p.isPrivate} onClick={() => void navigate({ to: "/u/$handle/connections", params: { handle: p.handle }, search: { tab: "followers" } })}><strong>{data.stats.followers}</strong><small>{uiCopy.u_1de0df2510}</small></Button>
+        <Button variant="ghost" disabled={p.isPrivate} onClick={() => void navigate({ to: "/u/$handle/connections", params: { handle: p.handle }, search: { tab: "following" } })}><strong>{data.stats.following}</strong><small>{uiCopy.u_dc2aa53fbc}</small></Button>
         <div><strong>{data.stats.explorer}</strong><small>{en ? uiCopy.u_c16ea6613a : uiCopy.u_c16ea6613a}</small></div>
       </div>
       <div className="pf-actions">
