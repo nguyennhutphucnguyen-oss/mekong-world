@@ -45,7 +45,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   const readPreferences = useServerFn(getLanguagePreferences);
   const writePreferences = useServerFn(saveLanguagePreferences);
   const preferences = useQuery({queryKey:["private","language-preferences",user?.id],enabled:!!user,queryFn:()=>readPreferences(),retry:false});
-  const interfaceProfile = useQuery({queryKey:["private","interface-language",user?.id],enabled:!!user,queryFn:async()=>{if(!user)return null;const r=await supabase.from("profiles").select("country_code,language").eq("id",user.id).single();if(r.error)throw r.error;return r.data;},retry:false});
+  const interfaceProfile = useQuery({queryKey:["private","interface-language",user?.id],enabled:!!user,staleTime:60000,queryFn:async()=>{if(!user)return null;const r=await supabase.from("profiles").select("country_code,language").eq("id",user.id).maybeSingle();if(r.error)throw r.error;return r.data;},retry:false});
   useEffect(()=>{if(preferences.data){setPreferred(resolveLanguage(preferences.data.language_code));setAutomatic(preferences.data.auto_translate);}},[preferences.data]);
   useEffect(()=>{const explicit=localStorage.getItem("mekong-interface-language");const previous=preferences.data?.language_code ?? localStorage.getItem("mekong-language") ?? interfaceProfile.data?.language ?? navigator.language;setLang(resolveInterfaceLanguage(explicit ?? previous,interfaceProfile.data?.country_code));},[preferences.data,interfaceProfile.data]);
   useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir="ltr";},[language]);

@@ -925,6 +925,13 @@
       "when": 1796210712898,
       "tag": "0131_allow_leased_test_customer_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796212246518,
+      "tag": "0132_require_independent_business_claim_review",
+      "breakpoints": true
     }
   ]
 }

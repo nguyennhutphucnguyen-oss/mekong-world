@@ -10,7 +10,9 @@ export const requireActiveAccount = createMiddleware({ type: "function" })
     if(test.data){
       const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
       const lease=await context.supabase.rpc("preview_test_session_allowed");
-      if(!allowed||lease.error||!lease.data)throw new Error("Test access expired or unavailable outside preview");
+      if(!allowed)throw new Error(process.env["DEV_LOGIN_ENABLED"]!=="true"||!process.env["DEV_LOGIN_CODE"]?"TEST_LOGIN_DISABLED":"TEST_HOST_REFUSED");
+      if(lease.error)throw new Error("Account verification unavailable");
+      if(!lease.data)throw new Error("TEST_SESSION_EXPIRED");
     }
     const active = await context.supabase.rpc("account_active_touch");
     if (active.error || active.data !== true)

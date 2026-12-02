@@ -14,15 +14,15 @@ import {LanguagePicker} from "@/components/mekong/language-picker";
 import {LoginPoster} from "@/components/mekong/login-poster";
 import {useTempOwnerGoogleGuard} from "@/components/mekong/temp-owner-google";
 import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
-import profileDawn from "@/assets/mekong-profile-dawn.png";
-import {countryLandmarksQuery} from "@/lib/mekong/knowledge.queries";
+import profileDawn from "@/assets/mekong-profile-dawn.webp.asset.json";
 import {getOnboardingState,completeOnboarding} from "@/lib/mekong/onboarding.functions";
 import {onboardingProfileSchema,onboardingTarget,onboardingWords,onboardingFieldErrors,type OnboardingField} from "@/lib/mekong/onboarding";
 import {pageHead} from "@/lib/mekong/content";
-const coverQuery=countryLandmarksQuery(["VN"]);
+import {AccountStatus} from "@/components/mekong/account-status";
+import {sessionFailure} from "@/lib/mekong/session-recovery";
+import {supabase} from "@/integrations/supabase/client";
 export const Route=createFileRoute("/welcome")({
   validateSearch:z.object({step:z.coerce.number().int().min(1).max(4).optional()}),
-  loader:({context})=>context.queryClient.ensureQueryData(coverQuery),
   head:()=>pageHead(onboardingWords.en.metadataTitle,onboardingWords.en.metadataDescription),
   component:Welcome,
 });
@@ -33,7 +33,9 @@ function Welcome() {
   const [accepted,setAccepted]=useState(false), [fieldErrors,setFieldErrors]=useState<Partial<Record<OnboardingField,string>>>({});
   useTempOwnerGoogleGuard();
   const get=useServerFn(getOnboardingState), save=useServerFn(completeOnboarding);
-  const q=useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user,retry:false});
+  const q=useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user,retry:false,staleTime:60000});
+  const loginAgain=async()=>{await supabase.auth.signOut({scope:"local"});await navigate({to:"/welcome",search:{step:2},replace:true});};
+  useEffect(()=>{if(user&&sessionFailure(q.error)==="expired")void loginAgain();},[user?.id,q.error]);
   useEffect(()=>{
     if(!ready)return;
     if(!user){if(step>2)setStep(2);return;}
@@ -56,11 +58,12 @@ function Welcome() {
   const errors=Object.values(fieldErrors);
   const profileProgress=<div className="profile-setup-progress"><ol aria-label={copy.progress}><li className="is-complete"><span><Check aria-hidden="true"/></span></li><li aria-current="step"><span>2</span></li><li><span>3</span></li></ol><p>{en?"Step 2 / 3":"Bước 2 / 3"}</p></div>;
   if(ready&&step===2&&!user)return <LoginPoster/>;
+  if(q.isError)return <AccountStatus error={q.error} onRetry={()=>void q.refetch()} onLogin={()=>void loginAgain()}/>;
   return <div className={`onboarding-stage onboarding-step-${step} profile-onboarding-stage`}>
-    {(step===3||step===4)&&<><div className="profile-setup-scenery" aria-hidden="true"><img src={profileDawn} alt=""/></div><svg className="profile-setup-waves" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0C140 0 150 130 330 80S480 80 600 110V120H0Z"/><path d="M0 65C150 140 170 45 300 85S450 135 600 90V120H0Z"/></svg></>}
+    {(step===3||step===4)&&<><div className="profile-setup-scenery" aria-hidden="true"><img src={profileDawn.url} alt=""/></div><svg className="profile-setup-waves" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0C140 0 150 130 330 80S480 80 600 110V120H0Z"/><path d="M0 65C150 140 170 45 300 85S450 135 600 90V120H0Z"/></svg></>}
     <header className="onboarding-header">{<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     <div className="profile-onboarding-language"><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en")setLanguage(l);}} label={copy.language}/></div>
-    {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>
+    {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:<>
       
       {step===3&&user&&<section className="onboarding-form-panel profile-setup-panel">
         <div className="profile-setup-heading"><h1>{copy.profileTitle}</h1><p>{en?"Complete your details to personalize your journey":"Hoàn thiện thông tin để cá nhân hóa hành trình của bạn"}</p></div>
