@@ -967,6 +967,13 @@
       "when": 1796223106967,
       "tag": "0137_bind_reply_mentions_to_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796228376087,
+      "tag": "0138_limit_one_pending_business_claim_per_account",
+      "breakpoints": true
     }
   ]
 }

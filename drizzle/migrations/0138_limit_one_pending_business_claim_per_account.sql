@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS claims_one_pending_per_account_idx ON public.business_claims (user_id) WHERE status = 'pending';
