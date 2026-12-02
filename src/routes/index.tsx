@@ -20,6 +20,7 @@ import { findWeatherLocation } from "@/lib/mekong/safety.functions";
 import { lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
 import { homeSearchSchema } from "@/lib/mekong/home-discovery";
 import { pageHead } from "@/lib/mekong/content";
+import { getOnboardingState } from "@/lib/mekong/onboarding.functions";
 
 export const Route = createFileRoute("/")({
   validateSearch: homeSearchSchema,
@@ -32,6 +33,8 @@ export const Route = createFileRoute("/")({
 function Home() {
   const { language, user } = useMekong();
   const selection = Route.useSearch(), navigate = useNavigate(), gps = useDiscoveryLocation();
+  const getProfile = useServerFn(getOnboardingState);
+  const greeting = useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>getProfile(),enabled:!!user,retry:false});
   useAutomaticHomeLocation();
   const profileCountry = useQuery({ queryKey: ["private", "interface-language", user?.id], enabled: !!user, retry: false, queryFn: async () => {
     if (!user) return null;
@@ -52,6 +55,7 @@ function Home() {
     <HomeHero country={country} point={gps.position} city={actualArea.data?.city??""} locality={actualArea.data?.locality??""}/>
     <div className="page-width home-discovery-body">
       <HomeCountrySearch/>
+      {user&&greeting.data?.username&&<p className="home-member-greeting">{language==="en"?"Welcome":"Xin chào"}, <strong>{greeting.data.username}</strong>!</p>}
       <HomeComposerBar/>
       <div className="home-content-layout"><main className="home-main-column">
         <HomeFeed mode={selection.feed === "following" ? "following" : "latest"} onMode={feed => void navigate({ to: "/", search: prev => ({ ...prev, feed }), replace: true, resetScroll: false })}/>

@@ -3,7 +3,7 @@ import {useNavigate,useRouterState} from "@tanstack/react-router";
 import {useQuery} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {getOnboardingState} from "@/lib/mekong/onboarding.functions";
-import {onboardingTarget} from "@/lib/mekong/onboarding";
+import {onboardingTarget,onboardingRequiresProfileCheck} from "@/lib/mekong/onboarding";
 import {useMekong} from "./context";
 import {Header,Footer} from "./shell";
 import {getLegacyPiAccess} from "@/lib/mekong/pi.functions";
@@ -17,7 +17,8 @@ export function FirstRunGate({children}:{children:ReactNode}) {
   const access = useServerFn(getLegacyPiAccess);
   const legacy = useQuery({queryKey:["private","legacy-pi-access",user?.id],queryFn:()=>access(),enabled:ready&&!!user,retry:false,staleTime:0});
   const [checked,setChecked] = useState(false), get = useServerFn(getOnboardingState);
-  const entry = path === "/" || path === "/auth" || path === "/profile";
+  // Policy documents must remain reachable while consent is still unchecked.
+  const entry = onboardingRequiresProfileCheck(path);
   const q = useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user && entry,retry:false,staleTime:60000});
   useEffect(() => {
     if (!ready) return;
@@ -36,6 +37,8 @@ export function FirstRunGate({children}:{children:ReactNode}) {
   },[ready,user?.id,path,q.data,legacy.data,legacy.isSuccess]);
   if(ready&&user&&(legacy.isPending||legacy.isError)) return <div className="page-width py-10" role="status">{legacy.isError?<><p>{language==="en"?"Account verification unavailable. Please retry.":"Chưa xác minh được tài khoản. Vui lòng thử lại."}</p><Button onClick={()=>void legacy.refetch()}>{language==="en"?"Retry":"Thử lại"}</Button></>:t.loading}</div>;
   if(ready&&user&&legacy.data?.needsLink) return <div className="page-width py-10"><section className="mx-auto grid max-w-md gap-4 text-center"><h1 className="text-2xl font-bold">{language==="en"?(legacy.data.business?"Your business account must link Pi Network to continue":"Link Pi Network to continue with your existing account"):(legacy.data.business?"Tài khoản doanh nghiệp cần liên kết Pi Network để tiếp tục":"Liên kết Pi Network để tiếp tục với tài khoản hiện có")}</h1><p className="text-sm text-muted-foreground">{language==="en"?"Your data stays in this account. Linking requires fresh, verified access; accounts are never matched by name or email.":"Dữ liệu vẫn được giữ trong tài khoản này. Liên kết cần quyền truy cập mới đã xác minh; không ghép tài khoản theo tên hoặc email."}</p><PiSignInButton linkExisting label={language==="en"?"Link and continue with Pi":"Liên kết và tiếp tục với Pi"}/><PiSafetyCallout/><Button variant="outline" onClick={()=>void supabase.auth.signOut()}>{language==="en"?"Sign out":"Đăng xuất"}</Button></section></div>;
-  if(entry && (!ready || !checked)) return <p className="page-width py-10" role="status">{t.loading}</p>;
+  if(entry && (!ready || !checked || (user && q.isPending))) return <p className="page-width py-10" role="status">{t.loading}</p>;
+  if(entry && user && q.isError) return <div className="page-width py-10" role="alert"><p>{language==="en"?"Profile verification unavailable. Please retry.":"Chưa kiểm tra được hồ sơ. Vui lòng thử lại."}</p><Button onClick={()=>void q.refetch()}>{language==="en"?"Retry":"Thử lại"}</Button></div>;
+  if(entry && user && q.data && onboardingTarget({validSession:true,returning:true,completed:!!q.data.onboarding_completed_at,existingProfile:!q.data.onboarding_required,business:q.data.account_type==="business"})===3) return <p className="page-width py-10" role="status">{t.loading}</p>;
   return <>{path!=="/welcome" && <Header/>}{children}{path!=="/welcome" && <Footer/>}</>;
 }

@@ -7,6 +7,9 @@ export const onboardingProfileSchema = z.object({
 }).strict();
 export type OnboardingProfile = z.infer<typeof onboardingProfileSchema>;
 export type OnboardingField = "name" | "country" | "language" | "accepted";
+export function onboardingRequiresProfileCheck(path:string) {
+  return !["/welcome","/terms","/privacy","/policies","/guidelines","/business"].includes(path);
+}
 export function onboardingFieldErrors(input: {name:string;country:string;language:string;accepted:boolean}, locale:"vi"|"en") {
   const errors: Partial<Record<OnboardingField,string>> = {};
   const result=onboardingProfileSchema.safeParse(input);

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {onboardingTarget,onboardingProfileSchema,onboardingWords,onboardingFieldErrors} from "@/lib/mekong/onboarding";
+import {onboardingTarget,onboardingProfileSchema,onboardingWords,onboardingFieldErrors,onboardingRequiresProfileCheck} from "@/lib/mekong/onboarding";
 const state={validSession:false,returning:false,completed:false,existingProfile:false,business:false};
 describe("first-run onboarding", () => {
   it("starts new visitors on Welcome",()=>expect(onboardingTarget(state)).toBe(1));
@@ -25,4 +25,6 @@ describe("first-run onboarding", () => {
   it("identifies an unselected country",()=>expect(Object.keys(onboardingFieldErrors({...valid,country:""},"vi"))).toEqual(["country"]));
   it("identifies an unselected language",()=>expect(Object.keys(onboardingFieldErrors({...valid,language:""},"vi"))).toEqual(["language"]));
   it("clears validation when corrected values are submitted",()=>expect(onboardingFieldErrors(valid,"vi")).toEqual({}));
+  it.each(["/","/flow","/create","/explore","/world","/community","/integration","/places/example"])("checks unfinished profiles on %s",path=>expect(onboardingRequiresProfileCheck(path)).toBe(true));
+  it.each(["/welcome","/terms","/privacy","/business"])("keeps setup and consent accessible on %s",path=>expect(onboardingRequiresProfileCheck(path)).toBe(false));
 });

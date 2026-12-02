@@ -12,6 +12,10 @@ export const getOnboardingState = createServerFn({method:"GET"}).middleware([req
 });
 export const completeOnboarding = createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(input => onboardingProfileSchema.parse(input)).handler(async ({data,context}) => {
   const r = await context.supabase.rpc("complete_member_onboarding",{_name:data.name,_country:data.country,_language:data.language,_accepted:data.accepted});
-  if (r.error) throw new Error("Profile could not be completed");
+  if (r.error) {
+    // Record only the database error classification, never submitted profile values.
+    console.error("onboarding_save_failed",{code:r.error.code,reason:r.error.message});
+    throw new Error(r.error.message==="Verified Pi identity required"?"ONBOARDING_PI_REQUIRED":"Profile could not be completed");
+  }
   return z.object({name:z.string(),country:z.string().nullable(),language:z.string(),already_completed:z.boolean()}).parse(r.data);
 });
