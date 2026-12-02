@@ -22,7 +22,7 @@ export function PiSafetyLine() {
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="rounded-t-2xl"><SheetHeader><SheetTitle className="flex items-center gap-2"><ShieldAlert size={18} aria-hidden="true" />{w.warnTitle}</SheetTitle><SheetDescription>{w.warn}</SheetDescription></SheetHeader></SheetContent></Sheet></>;
 }
 
-export function OpenInPiBrowser({ className, icon, label }: { className?: string; icon?: React.ReactNode; label?: string | undefined }) {
+export function OpenInPiBrowser({ className, icon, label, ariaLabel }: { className?: string; icon?: React.ReactNode; label?: string | undefined; ariaLabel?: string | undefined }) {
   const { language } = useMekong(), w = W[language === "en" ? "en" : "vi"];
   const [target, setTarget] = useState<string | null>(null), [mobile, setMobile] = useState<"ios" | "android" | null>(null);
   const [sheet, setSheet] = useState<"fallback" | "qr" | null>(null), [busy, setBusy] = useState(false), [qr, setQr] = useState("");
@@ -42,7 +42,7 @@ export function OpenInPiBrowser({ className, icon, label }: { className?: string
     window.location.href = piDeepLink(target);
   }
   return <>
-    <Button type="button" className={className} disabled={busy} onClick={open}>{busy ? <Loader2 className="animate-spin" /> : icon}{busy ? w.opening : label ?? w.open}</Button>
+    <Button type="button" className={className} aria-label={ariaLabel} disabled={busy} onClick={open}>{busy ? <Loader2 className="animate-spin" /> : icon}<span className={className?.includes("pi-poster-hit") ? "sr-only" : undefined}>{busy ? w.opening : label ?? w.open}</span></Button>
     <Sheet open={sheet !== null} onOpenChange={o => { if (!o) setSheet(null); }}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
         <SheetHeader><SheetTitle>{sheet === "qr" ? w.scanTitle : w.notInstalled}</SheetTitle><SheetDescription>{sheet === "qr" ? w.scan : w.notInstalledCopy}</SheetDescription></SheetHeader>

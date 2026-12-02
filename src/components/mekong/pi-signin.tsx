@@ -27,7 +27,7 @@ function updateState(patch: Partial<typeof initialState>) {
   listeners.forEach(listener => listener());
 }
 function subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
-export function PiSignInButton({ automatic = false, label, linkExisting = false }: { automatic?: boolean; label?: string; linkExisting?: boolean }) {
+export function PiSignInButton({ automatic = false, label, linkExisting = false, poster = false, ariaLabel }: { automatic?: boolean; label?: string; linkExisting?: boolean; poster?: boolean; ariaLabel?: string }) {
  const uiCopy = useUiCopy();
 
   const { language, user, ready } = useMekong();
@@ -73,6 +73,6 @@ export function PiSignInButton({ automatic = false, label, linkExisting = false 
     if (ready && !user && !pending && /^(Signed in as|Đã đăng nhập với)/.test(state.message)) updateState({ message: "" });
   }, [ready, user?.id]);
   if (user && !linkExisting) return user.user_metadata?.["pi_username"] ? <p role="status" className="text-sm text-primary">{en ? uiCopy.u_f5d58e1e1b : uiCopy.u_f5d58e1e1b} @{String(user.user_metadata?.["pi_username"])}</p> : /^(Signed in as|Đã đăng nhập với)/.test(message) ? <p role="status" className="text-sm text-primary">{message}</p> : null;
-  if(piEnvironment===false)return <div className="grid gap-3"><OpenInPiBrowser className="w-full pi-primary" icon={<PiMark/>} label={label}/></div>;
-  return <div className="grid gap-3"><Button className="w-full pi-primary" disabled={busy || !ready} onClick={() => void run()}>{busy ? <Loader2 className="animate-spin"/> : <PiMark/>}{busy ? (en ? uiCopy.u_cc82258d6f : uiCopy.u_cc82258d6f) : failed ? onboardingWords[language].retry : label ?? uiCopy.u_3042acbc4f}</Button>{message && <p role={failed?"alert":"status"} className="text-sm text-muted-foreground">{message}</p>}</div>;
+  if(piEnvironment===false)return <div className="grid gap-3"><OpenInPiBrowser className={`w-full pi-primary${poster ? " pi-poster-hit" : ""}`} icon={poster ? undefined : <PiMark/>} label={label} ariaLabel={ariaLabel}/></div>;
+  return <div className="grid gap-3"><Button className={`w-full pi-primary${poster ? " pi-poster-hit" : ""}`} aria-label={ariaLabel} disabled={busy || !ready} onClick={() => void run()}>{!poster && (busy ? <Loader2 className="animate-spin"/> : <PiMark/>)}<span className={poster ? "sr-only" : undefined}>{busy ? (en ? uiCopy.u_cc82258d6f : uiCopy.u_cc82258d6f) : failed ? onboardingWords[language].retry : label ?? uiCopy.u_3042acbc4f}</span></Button>{message && <p role={failed?"alert":"status"} className="text-sm text-muted-foreground">{message}</p>}</div>;
 }

@@ -3,21 +3,15 @@ import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {z} from "zod";
-import {ArrowRight,Check,Globe,CheckCircle2} from "lucide-react";
+import {ArrowRight,CheckCircle2} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
-import {Popover,PopoverContent,PopoverTrigger} from "@/components/ui/popover";
 import {useMekong} from "@/components/mekong/context";
 import {CountrySelect} from "@/components/mekong/country-select";
 import {CountryFlag} from "@/components/mekong/country-flag";
 import {LanguagePicker} from "@/components/mekong/language-picker";
-import {PiSignInButton} from "@/components/mekong/pi-signin";
-import {PiSafetyLine} from "@/components/mekong/pi-browser-open";
-import {DeveloperQuickLogin} from "@/components/mekong/developer-quick-login";
-import {TestCustomerLogin} from "@/components/mekong/test-customer-login";
-import {TempOwnerGoogleLink,useTempOwnerGoogleGuard} from "@/components/mekong/temp-owner-google";
-import bgPortrait from "@/assets/onboarding/signin-bg-portrait.webp";
-import bgPortrait2x from "@/assets/onboarding/signin-bg-portrait@2x.webp";
+import {LoginPoster} from "@/components/mekong/login-poster";
+import {useTempOwnerGoogleGuard} from "@/components/mekong/temp-owner-google";
 import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
 import {RankEmblem} from "@/components/mekong/rank-emblem";
 import {countryName} from "@/lib/mekong/countries";
@@ -59,14 +53,7 @@ function Welcome() {
   }});
   const valid=onboardingProfileSchema.safeParse({name,country,language,accepted:true}).success;
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
-  if(ready&&step===2&&!user)return <div className="pi-login-stage"><div className="pi-login">
-    <img className="pi-login-bg" src={bgPortrait} srcSet={`${bgPortrait} 1x, ${bgPortrait2x} 2x`} width={941} height={1672} alt="" aria-hidden="true" loading="eager" fetchPriority="high"/>
-    <Popover><PopoverTrigger asChild><button type="button" className="pi-login-lang" aria-label={en?"Language":"Ngôn ngữ"}><Globe size={16} aria-hidden="true"/>{en?"EN":"VI"}</button></PopoverTrigger>
-      <PopoverContent align="end" className="w-44 p-1">{(["vi","en"] as const).map(l=><button key={l} type="button" className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={()=>{setLanguage(l);localStorage.setItem("mekong-signin-language-pending",l);}}>{l==="vi"?"Tiếng Việt":"English"}{language===l&&<Check size={16} aria-hidden="true"/>}</button>)}</PopoverContent></Popover>
-    <span className="pi-login-band" aria-hidden="true"/><section className="pi-login-card"><span className="pi-login-emblem"><img src={brandEmblem} width={112} height={112} alt="MEKONG WORLD"/></span><p className="pi-login-label">{copy.signInLabel}</p><h1>{copy.signInTitle}</h1><p className="pi-login-sub">{copy.signInBody}</p>
-      <div className="pi-login-actions"><PiSignInButton label={copy.signInButton}/><p className="pi-login-tagline">{copy.tagline}</p></div></section>
-    <div className="pi-login-admin"><DeveloperQuickLogin/><TempOwnerGoogleLink/><TestCustomerLogin/></div>
-    <div className="pi-login-foot"><PiSafetyLine/></div></div></div>;
+  if(ready&&step===2&&!user)return <LoginPoster/>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
     <header className="onboarding-header">{<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>

@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Sign-in poster: supplied aa.jpg saved as public/brand/login-bg.webp, real Pi hit area aligned, duplicate overlays deleted; poster and visible customer link checked at 390/820/1334px.
+- [ ] Customer test sign-in verification: link/slots and disabled guard checked; successful session requires owner enabling DEV_LOGIN_ENABLED (currently disabled). Existing protected session/role rules unchanged.
 - [x] Inline edit every post type: shared in-card edit state, preserve id/interactions, revision-safe moderation, media reorder/replace, existing poll-vote guard, edited label; owner draft save/reload verified; all legacy populated variants not individually checked
 - [x] No external links: reject URL/domain text on new post/comment/public-chat writes, remove member link controls/previews, persistent Pi passphrase chat warning; private messages remain unbuilt
 

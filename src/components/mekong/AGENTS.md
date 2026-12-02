@@ -35,13 +35,14 @@
 - Developer quick login uses server-checked preview origins, private atomic attempt reservations and the sole owner-role row, even before Pi linkage; missing secrets fail closed, and only a server-verified owner can defer legacy linking on enabled preview origins.
 - Legacy account access gates use server-read provider identities and Pi links; linking preserves the same user ID behind a fresh-session, one-use origin-bound challenge rather than matching editable names or email.
 - All full post reads reuse the browser-safe FK-qualified post selector; route errors share a Vietnamese retry boundary and log details rather than exposing them.
-- Portrait sign-in layers full-width contained artwork above a blurred fill; landscape retains cover, with fixed image ratios preventing layout shift.
+- LoginPoster uses /brand/login-bg.webp with the existing artwork as fallback; poster-coordinate controls track the image box and desktop has a centered 9:16 column with same-image blurred sides. Test login reuses protected slot sessions, never bypassing disabled access.
 - TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.
 - Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
 - CountryChat serves ISO rooms and reserved ZZ World Square through one private broadcast/presence channel per room; text/emoji writes use free server filters and atomic rate/mute guards. Chat translation uses only visible-message browser Translator/LanguageDetector calls, never remote AI.
 - Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use a two-column author/menu-location header, caption, media and actions (no footer); public photo downloads reuse existing authorization.
 
 ## Removed by owner – do not re-add
+- Sign-in emblem/title/subtitle/tagline overlays and their scrims are retired; the owner poster supplies those texts. Keep real language/Pi controls, bottom security and temporary preview login links.
 - Navigate-to-edit links and external member-link controls/previews are retired. Public text rejects links; official credits/safety/weather/place actions remain. Future private 1–1 links require confirmation, no auto-open and the red warning: “⚠️ Tuyệt đối không cung cấp 24 từ khoá bí mật (passphrase) của ví cho bất kỳ ai hay bất kỳ nền tảng nào.” Do not build private chat now.
 - Photo tile avatar/official/location badges and stack icons are retired; only video-play remains. Viewer information uses a togglable bottom-left glass caption.
 - White-card country/gallery/place viewers and profile photo sheets are retired; PhotoLightbox owns portal/full-screen photo viewing, while comment details keep their separate sheet.
