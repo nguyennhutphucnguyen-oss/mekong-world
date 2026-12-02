@@ -75,5 +75,3 @@ use the editor.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 - Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
 
-- Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
-- Country chat rows are inserted only by the server after AI moderation; anyone reads, realtime INSERT per country plus shared presence topic.

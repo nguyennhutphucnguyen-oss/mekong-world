@@ -33,3 +33,5 @@
 - All full post reads reuse the browser-safe FK-qualified post selector; route errors share a Vietnamese retry boundary and log details rather than exposing them.
 - Portrait sign-in layers full-width contained artwork above a blurred fill; landscape retains cover, with fixed image ratios preventing layout shift.
 - TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.
+- Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
+- Country chat rows are inserted only by the server after AI moderation; anyone reads, realtime INSERT per country plus shared presence topic.
