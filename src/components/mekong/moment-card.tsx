@@ -10,7 +10,7 @@ import { sc } from "@/lib/mekong/share-copy";
 import { ResharedCard, PollBlock } from "./share-parts";
 import { formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { useIdentity, IdentityCorner, MemberIdentity, UserIdentityCorner } from "./identity-badge";
+import { useIdentity, IdentityCorner, MemberIdentity } from "./identity-badge";
 import { capabilityAllows } from "@/lib/mekong/content-privacy";
 import { setMemberBlocked } from "@/lib/mekong/content-privacy.functions";
 import { siteOrigin } from "@/lib/mekong/site-url";
@@ -22,7 +22,7 @@ import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedbac
 import { Money } from "./money";
 import { useEffect, useRef, useState } from "react";
 import { EmojiInsertButton } from "./emoji-picker";
-import { EmojiReactions } from "./emoji-reactions";
+import { CommentThreads } from "./comment-threads";
 import { reactToComment } from "@/lib/mekong/comment-reactions.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,8 +56,9 @@ import { usePassportIdentities } from "./use-passport";
 import { ShareEvidence } from "./share-evidence";
 import { TranslatedContent } from "./translated-content";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
-import { orderComments, type CommentOrder } from "@/lib/mekong/comment-order";
-import { CornerUpLeft, ChevronDown } from "lucide-react";
+import { type CommentOrder } from "@/lib/mekong/comment-order";
+import { ChevronDown, X } from "lucide-react";
+import { commentWords } from "@/lib/mekong/comment-copy";
 export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; detail?: boolean }) {
  const [editedPost,setEditedPost]=useState<Moment|null>(null),[editing,setEditing]=useState(false),inlineEditor=useRef<HTMLTextAreaElement>(null);
  const moment=editedPost&&editedPost.id===incomingMoment.id&&editedPost.revision>=incomingMoment.revision?editedPost:incomingMoment;
@@ -72,16 +73,20 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [photoOpen,setPhotoOpen]=useState<number|null>(null);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
+  const [newCommentId,setNewCommentId]=useState<string|null>(null);
+  const focusedComment=newCommentId??focusComment;
   useEffect(()=>{
-    if(!focusComment)return;
+    if(!focusedComment)return;
     if(!commentsOpen){setCommentsOpen(true);return;}
-    const frame=requestAnimationFrame(()=>document.getElementById(`comment-${focusComment}`)?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
+    const frame=requestAnimationFrame(()=>document.getElementById(`comment-${focusedComment}`)?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
     return()=>cancelAnimationFrame(frame);
-  },[focusComment,commentsOpen,moment.id,moment.comments.length]);
+  },[focusedComment,commentsOpen,moment.id,moment.comments.length]);
 
   const [comment, setComment] = useState("");
+  const [recentComments,setRecentComments]=useState<Moment["comments"]>([]);
   const commentEditor = useRef<HTMLInputElement>(null);
   const [parentId, setParentId] = useState<string | null>(null);
+  const [mentionChip,setMentionChip]=useState(true);
   const [reporting, setReporting] = useState(false);
   const [reportedComment, setReportedComment] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -130,7 +135,8 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
   const myRow = moment.likes.find((l) => l.user_id === user?.id);
   const myReaction = myRow ? reactionOf(myRow.reaction_emoji ?? myRow.reaction) : null;
   const [captionOpen, setCaptionOpen] = useState(false);
-  const publishedComments = moment.comments.filter((c) => c.status === "published");
+  const publishedComments = [...moment.comments,...recentComments.filter(c=>!moment.comments.some(existing=>existing.id===c.id))].filter((c) => c.status === "published");
+  useEffect(()=>setRecentComments(previous=>previous.filter(c=>!moment.comments.some(existing=>existing.id===c.id))),[moment.comments]);
   const reactFn = useServerFn(setReaction);
   const react = useMutation({ mutationFn: (r: ReactionId) => reactFn({ data: { post_id: moment.id, current: myReaction, reaction: r } }), onSuccess: () => refresh(), onError: (e) => toast.error(e.message) });
   function refresh() {
@@ -141,6 +147,7 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
       commentFn({ data: { post_id: moment.id, body: comment, parent_id: parentId } }),
     onSuccess: (result) => {
       if (result.status !== "hidden") { setComment(""); setParentId(null); }
+      if (result.status === "published") { const stored=result.comment;if(stored)setRecentComments(previous=>[...previous,stored]);setNewCommentId(result.id); }
       if (result.status !== "published") toast(result.reason);
       refresh();
     },
@@ -288,29 +295,8 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
               <header className="post-comments-heading"><h3>{language === "en" ? "Comments" : "Bình luận"} ({publishedComments.length})</h3>
                 <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" className="comment-sort" aria-label={language === "en" ? "Sort comments" : "Sắp xếp bình luận"}><span>{language === "en" ? "Sort:" : "Sắp xếp:"} {commentOrder === "newest" ? language === "en" ? "Newest" : "Mới nhất" : commentOrder === "oldest" ? language === "en" ? "Oldest" : "Cũ nhất" : language === "en" ? "Most liked" : "Nhiều thích nhất"}</span><ChevronDown size={14}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{(["newest", "oldest", "likes"] as const).map(value=><DropdownMenuItem key={value} onSelect={()=>setCommentOrder(value)}>{value === "newest" ? language === "en" ? "Newest" : "Mới nhất" : value === "oldest" ? language === "en" ? "Oldest" : "Cũ nhất" : language === "en" ? "Most liked" : "Nhiều thích nhất"}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
               </header>
-              <div className="comment-list">
-                {orderComments(publishedComments, commentOrder).map((c) => (
-                  <div id={`comment-${c.id}`} key={c.id} className={`comment-item ${c.parent_id ? "is-reply" : ""} ${focusComment===c.id?"is-focused":""}`}>
-                    <svg className="comment-mekong-watermark" viewBox="0 0 200 100" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 75Q35 65 65 75T125 75T195 75M0 88Q40 78 80 88T160 88T200 88M100 69Q130 88 160 69Z M130 68L118 48M28 75Q37 48 31 20M31 20Q12 3 5 23M31 20Q52 0 64 22M31 20Q11 20 6 37M31 20Q53 19 62 35M174 70Q167 45 173 21M173 21Q151 3 143 22M173 21Q194 4 199 23M173 21Q152 20 145 37M173 21Q190 24 198 39"/></svg>
-                    <AuthorLink handle={c.profiles?.handle} className="comment-avatar"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} /></AuthorLink>
-                    <div className="comment-content">
-                      <div className="comment-author"><AuthorLink handle={c.profiles?.handle} className="comment-author-name"><strong><MemberIdentity name={c.profiles?.username} userId={c.user_id} badgeOnly/></strong></AuthorLink><time dateTime={c.created_at}>· {new Date(c.created_at).toLocaleTimeString(language === "en" ? "en-GB" : "vi-VN", {hour:"2-digit",minute:"2-digit",hour12:false})} {new Date(c.created_at).toLocaleDateString(language === "en" ? "en-GB" : "vi-VN", {day:"numeric",month:"numeric",year:"numeric"})}</time></div>
-                      {c.parent_id && <span className="comment-reply-label">{t.reply}</span>}
-                      <TranslatedContent kind="comment" id={c.id} original={c.body}/>
-                    </div>
-                    <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="comment-menu" aria-label={language === "en" ? "Comment options" : "Tuỳ chọn bình luận"}><MoreHorizontal size={18}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>requireUser(()=>{setReportedComment(c.id);setReporting(true);})}><Flag size={16}/>{t.report}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-                    <div className="comment-actions"><EmojiReactions compact rows={c.comment_reactions} userId={user?.id} disabled={commentReaction.isPending} onReact={reaction => requireUser(() => commentReaction.mutate({ id: c.id, reaction }))}/>
-                    <Button
-                      type="button" variant="ghost" size="icon" aria-label={t.reply} title={t.reply}
-                      disabled={!canComment}
-                      onClick={() => requireUser(() => {setParentId(c.id);commentEditor.current?.focus();})}
-                    >
-                      <CornerUpLeft size={18}/>
-                    </Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label={t.report} title={t.report} onClick={() => requireUser(() => { setReportedComment(c.id); setReporting(true); })}><Flag size={18}/></Button></div>
-                  </div>
-                ))}
-              </div>
+              <CommentThreads comments={publishedComments} order={commentOrder} postAuthor={moment.user_id} canReply={canComment} pendingReaction={commentReaction.isPending} focusComment={focusedComment} avatarOf={avatarOf} frameOf={frameOf} onReact={(id,reaction)=>requireUser(()=>commentReaction.mutate({id,reaction}))} onReport={id=>requireUser(()=>{setReportedComment(id);setReporting(true);})} onReply={c=>requireUser(()=>{flushSync(()=>{setParentId(c.id);setMentionChip(true);});commentEditor.current?.focus();commentEditor.current?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});})}/>
+              {parentId&&<div className="comment-replying-to"><span>{commentWords[language].replyingTo} <strong>{publishedComments.find(c=>c.id===parentId)?.profiles?.username}</strong></span><Button type="button" size="icon" variant="ghost" aria-label={commentWords[language].cancelReply} onClick={()=>{setParentId(null);setComment("");commentEditor.current?.focus();}}><X size={16}/></Button></div>}
               {canComment && <form
                 className="comment-input-form"
                 onSubmit={(e) => {
@@ -319,6 +305,7 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
                 }}
               >
                 <div className="comment-input-pill"><Avatar name={user?.user_metadata?.['username'] ?? ""} url={extras.data?.avatarUrl}/>
+                {parentId&&mentionChip&&publishedComments.find(c=>c.id===parentId)?.user_id!==user?.id&&<Button type="button" variant="secondary" className="comment-mention-chip" onClick={()=>setMentionChip(false)} aria-label={commentWords[language].removeMention}>{publishedComments.find(c=>c.id===parentId)?.profiles?.username}<X size={12}/></Button>}
                 <Input ref={commentEditor}
                   aria-label={t.comment}
                   maxLength={1000}

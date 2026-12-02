@@ -16,14 +16,17 @@ export const NOTIFICATION_SETTINGS: { types: NotificationType[]; vi: string; en:
 
 export const badgeCount = (n: number) => (n > 99 ? "99+" : String(n));
 
-export function notificationText(n: { type: string; actor_count: number; emoji: string; post_id: string | null }, actor: string | null, en: boolean) {
-  const who = actor ? `@${actor}` : en ? "Someone" : "Ai đó";
+export function notificationPreview(body:string) { const text=body.replace(/\s+/g," ").trim();return text.length>120?`${text.slice(0,120)}…`:text; }
+export function notificationText(n: { type: string; actor_count: number; emoji: string; post_id: string | null; comment_id?:string|null; preview?:string }, actor: string | null, en: boolean) {
+  const commentAction=n.type==="comment"||n.type==="reply"||(n.type==="reaction"&&!!n.comment_id);
+  const who = actor ? commentAction?actor:`@${actor}` : en ? "Someone" : "Ai đó";
   const others = n.actor_count > 1 ? (en ? ` and ${n.actor_count - 1} other${n.actor_count > 2 ? "s" : ""}` : ` và ${n.actor_count - 1} người khác`) : "";
   const a = who + others;
+  const preview=n.preview?`: ${notificationPreview(n.preview)}`:"";
   switch (n.type) {
-    case "reaction": return en ? `${a} reacted ${n.emoji} to your moment` : `${a} đã thả ${n.emoji} vào khoảnh khắc của bạn`;
-    case "comment": return en ? `${a} commented on your moment` : `${a} đã bình luận khoảnh khắc của bạn`;
-    case "reply": return en ? `${a} replied to your comment` : `${a} đã trả lời bình luận của bạn`;
+    case "reaction": return n.comment_id?(en?`${a} liked your comment${preview}`:`${a} đã thích bình luận của bạn${preview}`):(en ? `${a} reacted ${n.emoji} to your moment` : `${a} đã thả ${n.emoji} vào khoảnh khắc của bạn`);
+    case "comment": return (en ? `${a} commented on your moment` : `${a} đã bình luận bài viết của bạn`)+preview;
+    case "reply": return (en ? `${a} replied to your comment` : `${a} đã trả lời bình luận của bạn`)+preview;
     case "mention": return en ? `${a} mentioned you` : `${a} đã nhắc đến bạn`;
     case "follow": return en ? `${a} started following you` : `${a} đã bắt đầu theo dõi bạn`;
     case "share": return en ? `${a} shared your ${n.post_id ? "moment" : "profile"}` : `${a} đã chia sẻ ${n.post_id ? "khoảnh khắc" : "hồ sơ"} của bạn`;

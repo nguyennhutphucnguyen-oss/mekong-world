@@ -164,7 +164,7 @@ function SocialRowView({n,actors,en,onOpen,onActor,onFollow}:{n:SocialRow;actors
  const uiCopy=useUiCopy(),copy=notificationWords[en?"en":"vi"];
  const leadId=n.actor_ids[0],lead=leadId?actors[leadId]:undefined,second=n.actor_ids[1]?actors[n.actor_ids[1]]:undefined,identity=useIdentity(leadId);
  const [following,setFollowing]=useState(false);
- const action=lead?notificationText(n,null,en).replace(en?/^Someone /:/^Ai đó /,""):notificationText(n,null,en);
+ const action=notificationText(n,lead?.username??null,en);
  return <div className={`notif-row${n.read_at?"":" unread"}`}>
    <span className="notif-avatars">{lead&&leadId?<Button variant="ghost" size="icon" className="notif-actor-avatar" aria-label={formatUi(copy.openProfile,[lead.username])} onClick={()=>onActor(leadId)}><Avatar url={lead.avatarUrl} name={lead.username} badge={<IdentityCorner identity={identity}/>}/>{identity&&identity.kind!=="business"&&<span className="notif-avatar-rank"><RankEmblem index={identity.level} size={14} en={en}/></span>}</Button>:<span className="notif-system"><Bell size={18}/></span>}{second&&<span className="notif-avatar-2"><Avatar url={second.avatarUrl} name={second.username}/></span>}</span>
    <div className="min-w-0 flex-1">{lead&&leadId&&<Button variant="ghost" className="notif-actor-name" onClick={()=>onActor(leadId)}><MemberIdentity name={lead.username} identity={identity}/><small className="truncate text-muted-foreground">@{lead.handle}</small></Button>}

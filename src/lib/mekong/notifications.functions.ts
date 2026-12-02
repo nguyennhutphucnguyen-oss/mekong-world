@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
 import { ownsProfilePath } from "./validation";
 import { notificationPostAllowed } from "./notification-target";
-import { NOTIFICATION_TYPES } from "./notifications";
+import { NOTIFICATION_TYPES, notificationPreview } from "./notifications";
 
 const PAGE = 20;
 
@@ -17,9 +17,11 @@ export const listNotifications = createServerFn({ method: "POST" }).middleware([
     const r = await q; if (r.error) throw new Error("Notifications unavailable");
     const actorIds = [...new Set(r.data.flatMap(n => n.actor_ids.slice(0, 3)))];
     const postIds = [...new Set(r.data.map(n => n.post_id).filter((x): x is string => !!x))];
-    const [people, posts] = await Promise.all([
+    const commentIds=[...new Set(r.data.map(n=>n.comment_id).filter((id):id is string=>!!id))];
+    const [people, posts,comments] = await Promise.all([
       actorIds.length ? context.supabase.from("profiles").select("id,username,handle:public_handle,avatar_path").in("id", actorIds) : Promise.resolve({ error: null, data: [] as { id: string; username: string; handle: string; avatar_path: string | null }[] }),
       postIds.length ? context.supabase.from("posts").select("id,user_id,status,media_path,media_type,forum_country,is_gallery,is_flow,is_draft,media_visibility,audience").in("id", postIds) : Promise.resolve({ error: null, data: [] as { id: string; user_id: string; status: string; media_path: string | null; media_type: string | null; forum_country: string | null; is_gallery: boolean; is_flow: boolean; is_draft:boolean; media_visibility:string; audience:string }[] }),
+      commentIds.length?context.supabase.from("comments").select("id,post_id,body").in("id",commentIds).eq("status","published"):Promise.resolve({error:null,data:[] as {id:string;post_id:string;body:string}[]}),
     ]);
     // Recipient-scoped notification rows authorize this narrow privacy check and profile signing.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -29,7 +31,7 @@ export const listNotifications = createServerFn({ method: "POST" }).middleware([
       supabaseAdmin.from("account_controls").select("user_id").eq("suspended",true).in("user_id",ids).limit(100),
       context.supabase.from("follows").select("following_id").eq("follower_id",context.userId).in("following_id",ids).limit(100),
     ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
-    if(blocks.error||controls.error||following.error||people.error||posts.error)throw new Error("Notifications unavailable");
+    if(blocks.error||controls.error||following.error||people.error||posts.error||comments.error)throw new Error("Notifications unavailable");
     const blocked=new Set((blocks.data??[]).map(b=>b.user_id===context.userId?b.blocked_id:b.user_id));
     const suspended=new Set((controls.data??[]).map(c=>c.user_id));
     const follows=new Set((following.data??[]).map(f=>f.following_id));
@@ -42,7 +44,8 @@ export const listNotifications = createServerFn({ method: "POST" }).middleware([
     for(const p of posts.data??[]){const allowed=!suspended.has(p.user_id)&&notificationPostAllowed(p,context.userId,follows.has(p.user_id),blocked.has(p.user_id));thumbs[p.id]=allowed&&p.media_path&&p.media_type!=="video"?await signAuthorizedMedia(p.media_path).catch(()=>null):null;}
     const actors=Object.fromEntries(prof.map(p=>[p.id,{username:p.username,handle:p.handle,avatarUrl:p.avatar_path?avatars[p.avatar_path]??null:null,following:follows.has(p.id)}]));
     const postMeta = Object.fromEntries((posts.data ?? []).map(p => [p.id, { forum_country: p.forum_country, is_gallery: p.is_gallery, is_flow: p.is_flow }]));
-    return { rows: r.data.map(n => ({ ...n, actor_ids: n.actor_ids.filter(id=>!!actors[id]).slice(0, 3), thumb: n.post_id ? thumbs[n.post_id] ?? null : null, post: n.post_id ? postMeta[n.post_id] ?? null : null })), actors, more: r.data.length === PAGE };
+    const commentMap=new Map((comments.data??[]).map(c=>[c.id,c]));
+    return { rows: r.data.map(n => {const comment=n.comment_id?commentMap.get(n.comment_id):null;return { ...n, preview:comment?.post_id===n.post_id?notificationPreview(comment.body):"", actor_ids: n.actor_ids.filter(id=>!!actors[id]).slice(0, 3), thumb: n.post_id ? thumbs[n.post_id] ?? null : null, post: n.post_id ? postMeta[n.post_id] ?? null : null };}), actors, more: r.data.length === PAGE };
   });
 
 export const countUnreadNotifications = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {

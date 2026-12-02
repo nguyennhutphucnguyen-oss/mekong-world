@@ -32,7 +32,8 @@ use the editor.
 ## Application architecture
 - InlinePostEditor edits all post types through the owner/revision-checked RPC and existing moderation, preserving IDs/interactions.
 - All photo viewing uses PhotoLightbox at the document root with contained media, safe-area controls and shared zoom; member media keeps existing signed-read authorization.
-- Preview test customers use owner-managed Cloud Auth passwords, protected slots and 30-minute leases; failed-only developer-code and separate password limits preserve testing. Verified origins, customer-only roles, RLS and founder cleanup prevent real-account access and rewards.
+- Test passwords use enabled founder slots, Cloud Auth, 30-minute leases and limits; customer preview/published origins never extend owner access.
+- CommentThreads follows real parent order with three-level capped indentation; keep authenticated moderation and insert only published replies.
 - Galleries merge lazy listed cover/place photos, authorized posts and official records; uploads stay blocked with public storage.
 - EmojiPicker is one lazy device-only picker using bundled emoji-mart data, CLDR VI keywords and split local Noto fonts; Unicode overrides preserve legacy post/chat reactions, comment reactions award no Points, and existing RLS/reward paths remain authoritative.
 - Native intros cache separately; full travel data stays intact. Shared badge assets use static WebP imports.

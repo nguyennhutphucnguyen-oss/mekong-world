@@ -1,18 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { developerLoginAllowed } from "./developer-login";
+import { testCustomerLoginAllowed } from "./test-customer-access";
 import { testCustomerLoginSchema, manageTestCustomerSchema } from "./test-customer";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 
 export const loginTestCustomer = createServerFn({method:"POST"}).inputValidator(input=>testCustomerLoginSchema.parse(input)).handler(async({data})=>{
   setResponseHeader("Cache-Control","private, no-store");
-  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]),{origin}=request;
-  const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
+  const {testCustomerRequest}=await import("./test-customer-request.server"),request=testCustomerRequest(process.env["VITE_PUBLIC_SITE_URL"]),{origin}=request;
+  const allowed=testCustomerLoginAllowed({...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data.username));
   const loginKey=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
   const reservation=await supabaseAdmin.rpc("reserve_test_password_login",{_key:loginKey,_host:request.host,_permitted:allowed}),attempt=reservation.data?.[0];
-  if(!allowed||!origin)throw new Error(process.env["DEV_LOGIN_ENABLED"]!=="true"||!process.env["DEV_LOGIN_CODE"]?"TEST_LOGIN_DISABLED":"TEST_LOGIN_REFUSED");
+  if(!allowed||!origin)throw new Error("TEST_LOGIN_REFUSED");
   if(reservation.error||!attempt)throw new Error("TEST_LOGIN_UNAVAILABLE");
   if(!attempt.admitted)throw new Error("TEST_PASSWORD_LOCKED");
   try{
@@ -35,8 +35,8 @@ export const loginTestCustomer = createServerFn({method:"POST"}).inputValidator(
 });
 export const getManagedTestCustomers=createServerFn({method:"GET"}).middleware([requireFounder]).handler(async()=>{
   setResponseHeader("Cache-Control","private, no-store");
-  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
-  const available=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
+  const {testCustomerRequest}=await import("./test-customer-request.server"),request=testCustomerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
+  const available=testCustomerLoginAllowed({...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
   if(!available)return {available:false,accounts:[]};
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const rows=await supabaseAdmin.from("preview_test_accounts").select("slot,user_id,login_username,enabled").order("slot").limit(100);
@@ -45,8 +45,8 @@ export const getManagedTestCustomers=createServerFn({method:"GET"}).middleware([
 });
 export const manageTestCustomer=createServerFn({method:"POST"}).middleware([requireFounder]).inputValidator(input=>manageTestCustomerSchema.parse(input)).handler(async({data,context})=>{
   setResponseHeader("Cache-Control","private, no-store");
-  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
-  if(!developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("TEST_LOGIN_DISABLED");
+  const {testCustomerRequest}=await import("./test-customer-request.server"),request=testCustomerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
+  if(!testCustomerLoginAllowed({...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("TEST_LOGIN_REFUSED");
   const {requireAppLockVerification}=await import("./app-lock.server");await requireAppLockVerification(context,"admin");
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const {verifiedTestCustomer,createTestCustomer}=await import("./test-password.server");
@@ -82,7 +82,7 @@ export const getTestCustomerState=createServerFn({method:"GET"}).middleware([req
   const result=await context.supabase.rpc("account_is_test",{_user:context.userId});if(result.error)throw new Error("Test status unavailable");return {isTest:result.data===true};
 });
 export const resetTestCustomers=createServerFn({method:"POST"}).middleware([requireFounder]).handler(async({context})=>{
-  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);if(!developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("Preview only");
+  const {testCustomerRequest}=await import("./test-customer-request.server"),request=testCustomerRequest(process.env["VITE_PUBLIC_SITE_URL"]);if(!testCustomerLoginAllowed({...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("TEST_LOGIN_REFUSED");
   const {requireAppLockVerification}=await import("./app-lock.server");await requireAppLockVerification(context,"admin");
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const accounts=await supabaseAdmin.from("preview_test_accounts").select("user_id").not("user_id","is",null).limit(100);if(accounts.error)throw new Error("Test cleanup unavailable");

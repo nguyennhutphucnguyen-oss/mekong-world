@@ -146,7 +146,11 @@ export const addComment = createServerFn({ method: "POST" })
       .insert({ ...data, user_id: context.userId, status: "pending" }).select("id").single();
     if (result.error) throw new Error(result.error.message);
     const { moderateSubmission } = await import("./submission-moderation.server");
-    return { id: result.data.id, ...await moderateSubmission(context.supabase, context.userId, "comment", result.data.id) };
+    const moderation = await moderateSubmission(context.supabase, context.userId, "comment", result.data.id);
+    const published = moderation.status === "published" ? await context.supabase.from("comments")
+      .select("metric_eligible,id,body,user_id,parent_id,created_at,status,comment_reactions(user_id,reaction),profiles!comments_user_id_fkey(username,handle:public_handle,avatar_path)")
+      .eq("id",result.data.id).eq("post_id",data.post_id).eq("status","published").maybeSingle() : null;
+    return { id: result.data.id, ...moderation, comment: published?.data ?? null };
   });
 export const toggleLike = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])

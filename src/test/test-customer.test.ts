@@ -1,11 +1,11 @@
 import {describe,it,expect} from "vitest";
 import {testCustomerLoginSchema,manageTestCustomerSchema,TEST_SESSION_MINUTES,TEST_PASSWORD_ATTEMPTS,TEST_PASSWORD_WINDOW_MINUTES,testCustomerExcluded} from "@/lib/mekong/test-customer";
-import {developerLoginAllowed} from "@/lib/mekong/developer-login";
+import {testCustomerLoginAllowed} from "@/lib/mekong/test-customer-access";
 describe("temporary customer testing",()=>{
  it("uses usernames/passwords without accepting an arbitrary identity or owner target",()=>{expect(testCustomerLoginSchema.parse({username:" KhachThu1 ",password:"test-only-password"}).username).toBe("khachthu1");expect(testCustomerLoginSchema.safeParse({code:"test-only",target:"owner"}).success).toBe(false);expect(testCustomerLoginSchema.safeParse({username:"khachthu1",password:"test-only-password",user_id:"arbitrary"}).success).toBe(false);});
  it("requires a password and retains the 30-minute lease",()=>{expect(testCustomerLoginSchema.safeParse({username:"khachthu1",password:""}).success).toBe(false);expect(TEST_SESSION_MINUTES).toBe(30);});
  it("sets the password guard to five attempts per ten minutes",()=>{expect(TEST_PASSWORD_ATTEMPTS).toBe(5);expect(TEST_PASSWORD_WINDOW_MINUTES).toBe(10);});
  it("requires an owner-supplied password and supports additional test accounts",()=>{expect(manageTestCustomerSchema.safeParse({action:"create",username:"khachthu3"}).success).toBe(false);expect(manageTestCustomerSchema.safeParse({action:"create",username:"khachthu3",password:"test-only-password"}).success).toBe(true);expect(manageTestCustomerSchema.safeParse({action:"password",slot:3,username:"khachthu3",password:"test-only-password"}).success).toBe(true);});
  it("excludes test customers even when real Pi-linked eligibility is otherwise met",()=>expect(testCustomerExcluded({isTest:true,piLinked:true,owner:false})).toBe(true));
- it("refuses disabled and published-origin test login",()=>{const base={enabled:"true",configured:true,requestUrl:"http://localhost:8080",origin:"http://localhost:8080",piBrowser:false};expect(developerLoginAllowed({...base,enabled:"false"})).toBe(false);expect(developerLoginAllowed({...base,requestUrl:"https://mekong-mosaic-guide.lovable.app",origin:"https://mekong-mosaic-guide.lovable.app"})).toBe(false);});
+ it("keeps customer password access on the published app without owner preview flags",()=>expect(testCustomerLoginAllowed({requestUrl:"https://mekong-mosaic-guide.lovable.app/welcome",origin:"https://mekong-mosaic-guide.lovable.app"})).toBe(true));
 });

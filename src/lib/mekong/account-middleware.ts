@@ -1,16 +1,16 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { ownerAccessAllowed } from "./owner-access";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { developerLoginAllowed } from "./developer-login";
+import { testCustomerLoginAllowed } from "./test-customer-access";
 export const requireActiveAccount = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
   .server(async ({ context, next }) => {
     const test=await context.supabase.rpc("account_is_test",{_user:context.userId});
     if(test.error)throw new Error("Account verification unavailable");
     if(test.data){
-      const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
+      const {testCustomerRequest}=await import("./test-customer-request.server"),request=testCustomerRequest(process.env["VITE_PUBLIC_SITE_URL"]);const allowed=testCustomerLoginAllowed({...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
       const lease=await context.supabase.rpc("preview_test_session_allowed");
-      if(!allowed)throw new Error(process.env["DEV_LOGIN_ENABLED"]!=="true"||!process.env["DEV_LOGIN_CODE"]?"TEST_LOGIN_DISABLED":"TEST_HOST_REFUSED");
+      if(!allowed)throw new Error("TEST_HOST_REFUSED");
       if(lease.error)throw new Error("Account verification unavailable");
       if(!lease.data)throw new Error("TEST_SESSION_EXPIRED");
     }

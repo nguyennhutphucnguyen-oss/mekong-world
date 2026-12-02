@@ -24,8 +24,9 @@ export function LoginPoster() {
           <PopoverContent align="end" className="w-44 p-1">{(["vi", "en"] as const).map(l => <Button key={l} variant="ghost" className="w-full justify-between" onClick={() => { setLanguage(l); localStorage.setItem("mekong-signin-language-pending", l); }}>{l === "vi" ? "Tiếng Việt" : "English"}{language === l && <Check size={16} aria-hidden="true" />}</Button>)}</PopoverContent>
         </Popover>
         <div className="pi-login-actions"><PiSignInButton poster={!fallback} label={en ? "Start your journey with Pi" : "Bắt đầu hành trình cùng Pi"} ariaLabel="Bắt đầu hành trình cùng Pi" /></div>
+        <div className="pi-login-customer"><TestCustomerLogin signInLink /></div>
       </div>
-      <div className="pi-login-admin"><DeveloperQuickLogin /><TempOwnerGoogleLink /><TestCustomerLogin signInLink /></div>
+      <div className="pi-login-admin"><DeveloperQuickLogin /><TempOwnerGoogleLink /></div>
       <div className="pi-login-foot"><PiSafetyLine /></div>
     </div>
   </div>;

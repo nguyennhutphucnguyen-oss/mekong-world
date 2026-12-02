@@ -1,0 +1,4 @@
+export const commentWords = {
+  vi: { author:"Tác giả", reply:"Trả lời", report:"Báo cáo", options:"Tuỳ chọn bình luận", like:"Thích", translate:"Dịch", translation:"Bản dịch", original:"Bản gốc", seeMore:"Xem thêm", seeLess:"Thu gọn", moreReplies:(count:number)=>`Xem thêm ${count} phản hồi`, translationError:"Chưa dịch được bình luận này. Vui lòng thử lại.", replyingTo:"Đang trả lời", cancelReply:"Hủy trả lời",removeMention:"Xóa thẻ tên" },
+  en: { author:"Author", reply:"Reply", report:"Report", options:"Comment options", like:"Like", translate:"Translate", translation:"Translation", original:"Original", seeMore:"See more", seeLess:"See less", moreReplies:(count:number)=>`View ${count} more replies`, translationError:"Could not translate this comment. Please try again.", replyingTo:"Replying to", cancelReply:"Cancel reply",removeMention:"Remove mention" },
+} as const;

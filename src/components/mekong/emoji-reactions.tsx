@@ -5,6 +5,7 @@ import { EmojiPicker } from "./emoji-picker";
 import { EmojiGlyph } from "./emoji-text";
 import { CHAT_REACTIONS } from "@/lib/mekong/world-chat";
 import { useMekong } from "./context";
+import { commentWords } from "@/lib/mekong/comment-copy";
 
 /** One member/one Unicode reaction across comment and chat targets. */
 export function EmojiReactions({ rows, userId, disabled, onReact, compact = false }: { rows: { user_id: string; reaction: string; reaction_emoji?: string | null }[]; userId: string | undefined; disabled: boolean; onReact: (value: string | null) => void; compact?: boolean }) {
@@ -19,7 +20,7 @@ export function EmojiReactions({ rows, userId, disabled, onReact, compact = fals
     <Button type="button" variant="ghost" className={current ? "is-reacted" : undefined} disabled={disabled} aria-label={en ? "Like comment" : "Thích bình luận"} aria-pressed={!!current}
       onPointerDown={() => { longPress.current = false; hold.current = setTimeout(() => { longPress.current = true; setQuick(true); }, 500); }}
       onPointerUp={() => { if (hold.current) clearTimeout(hold.current); }} onPointerCancel={() => { if (hold.current) clearTimeout(hold.current); }} onPointerLeave={() => { if (hold.current) clearTimeout(hold.current); }}
-      onContextMenu={event => { event.preventDefault(); setQuick(true); }} onClick={() => { if (!longPress.current) onReact(current ? null : "❤️"); }}><Heart size={18} fill={current ? "currentColor" : "none"}/>{rows.length > 0 && <span>{new Set(rows.map(row => row.user_id)).size}</span>}</Button>
+      onContextMenu={event => { event.preventDefault(); setQuick(true); }} onClick={() => { if (!longPress.current) onReact(current ? null : "❤️"); }}><Heart size={18} fill={current ? "currentColor" : "none"}/><span>{commentWords[en?"en":"vi"].like}</span>{rows.length > 0 && <span>{new Set(rows.map(row => row.user_id)).size}</span>}</Button>
     {quick && <div className="comment-reaction-picker"><Button type="button" variant="ghost" size="icon" aria-label={en ? "Close reactions" : "Đóng cảm xúc"} onClick={() => setQuick(false)}>×</Button>{[...counts].map(([emoji, count]) => <Button key={emoji} type="button" variant="ghost" disabled={disabled} aria-pressed={current === emoji} onClick={() => choose(emoji)}><EmojiGlyph emoji={emoji}/>{count}</Button>)}{CHAT_REACTIONS.map(emoji => <Button key={emoji} type="button" variant="ghost" size="icon" disabled={disabled} aria-label={emoji} onClick={() => choose(emoji)}><EmojiGlyph emoji={emoji}/></Button>)}<EmojiPicker more disabled={disabled} onSelect={choose}/></div>}
   </div>;
   return <div className="emoji-grouped-reactions">

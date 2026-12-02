@@ -13,6 +13,7 @@ describe("Original-post synchronization", () => {
       ["global-explore", { country: "VN" }],
       ["flow-media", "original-id", 1], ["home-covers", "VN"],
       ["media-download", "original-id"],
+      ["community-moment", "original-id", "member"],
     ];
     for (const key of keys) client.setQueryData(key, { previous: true });
     refreshMomentQueries(client);

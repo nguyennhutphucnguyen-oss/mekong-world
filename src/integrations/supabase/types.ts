@@ -915,6 +915,7 @@ export type Database = {
           moderation_reason: string
           parent_id: string | null
           post_id: string
+          reply_mention_user_id: string | null
           status: string
           user_id: string
         }
@@ -928,6 +929,7 @@ export type Database = {
           moderation_reason?: string
           parent_id?: string | null
           post_id: string
+          reply_mention_user_id?: string | null
           status?: string
           user_id: string
         }
@@ -940,6 +942,7 @@ export type Database = {
           moderation_reason?: string
           parent_id?: string | null
           post_id?: string
+          reply_mention_user_id?: string | null
           status?: string
           user_id?: string
         }
