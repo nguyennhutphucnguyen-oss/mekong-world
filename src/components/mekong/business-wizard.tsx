@@ -3,7 +3,7 @@ import { ClientOnly, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Mountain, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users, Landmark, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +26,7 @@ import { ServedLanguagesPicker } from "./served-languages";
 import { browserTimeZone, fromLegacy, scheduleValid, toLegacy, weekScheduleSchema, type WeekSchedule } from "@/lib/mekong/opening-hours";
 import { countryLanguage, isServedCode } from "@/lib/mekong/served-languages";
 import type { TranslationLanguage } from "@/lib/mekong/languages";
-import { FAMILY_FIELDS, TEMPLATES, TEMPLATE_GROUPS, WEEKDAYS, hoursSummary, inferTemplate, missingDetails, templateById, type DayHours, type FieldSpec } from "@/lib/mekong/business-templates";
+import { FAMILY_FIELDS, PICKER_GROUPS, pickerId, WEEKDAYS, hoursSummary, inferTemplate, missingDetails, templateById, type DayHours, type FieldSpec } from "@/lib/mekong/business-templates";
 import { WIZARD_COPY } from "@/lib/mekong/merchant-copy";
 import { formatUi } from "@/lib/mekong/ui-copy";
 import type { Point } from "@/lib/mekong/place-links";
@@ -34,7 +34,7 @@ import type { Point } from "@/lib/mekong/place-links";
 const PinMap = lazy(() => import("./business-pin-map"));
 type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
 type Rec = Record<string, unknown>;
-const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Mountain, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
+const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Landmark, other: MoreHorizontal, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
 const CARD = ["visa", "mastercard", "jcb", "unionpay"];
 type Form = { template: string; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
@@ -101,7 +101,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   }
   const stepIssues = (n: number): string[] => {
     const l = (s: string) => s.replace(/\*$/, "");
-    if (n === 1) return tpl ? [] : [w.pickType];
+    if (n === 1) return !tpl ? [w.pickType] : tpl.id === "other" && !String(f.details["other_type"] ?? "").trim() ? [en ? "Business type name" : "Tên loại hình"] : [];
     if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone), !scheduleValid(f.schedule) && l(w.hours), !f.served.length && l(w.languages)].filter((x): x is string => !!x);
     if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
     return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
@@ -137,8 +137,9 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
     {errors.length > 0 && <p role="alert" className="form-errors">{formatUi(w.required, [errors.join(", ")])}</p>}
 
-    {step === 1 && <div className="grid gap-5">{TEMPLATE_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
-      <div className="bw-cards">{TEMPLATES.filter(t => t.group === g.id).map(t => { const I = ICONS[t.id] ?? Sparkles; return <button key={t.id} type="button" aria-pressed={f.template === t.id} className={`bw-card${f.template === t.id ? " active" : ""}`} onClick={() => set("template", t.id)}><I size={22} /><span>{en ? t.en : t.vi}</span>{f.template === t.id && <Check size={16} className="bw-check" />}</button>; })}</div></section>)}</div>}
+    {step === 1 && <div className="grid gap-5">{PICKER_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
+      <div className="bw-cards">{g.items.map(([id, vi, enLabel]) => { const I = ICONS[id] ?? Sparkles, on = !!f.template && pickerId(f.template) === id; return <button key={id} type="button" aria-pressed={on} className={`bw-card${on ? " active" : ""}`} onClick={() => { if (!on) set("template", id); }}><I size={22} strokeWidth={1.5} /><span>{en ? enLabel : vi}</span>{on && <Check size={14} className="bw-check" />}</button>; })}</div></section>)}
+      {f.template === "other" && <Field label={en ? "Business type name*" : "Tên loại hình*"}><Input className="bw-input" value={typeof f.details["other_type"] === "string" ? f.details["other_type"] : ""} maxLength={80} onChange={e => set("details", { ...f.details, other_type: e.target.value })} /></Field>}</div>}
 
     {step === 2 && <div className="bw-form">
       <Field label={w.name}><Input className="bw-input" value={f.name} maxLength={120} onChange={e => set("name", e.target.value)} /></Field>
@@ -181,7 +182,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
 
     <footer className="bw-foot">
       {step > 1 && <Button type="button" variant="outline" className="h-12" onClick={() => { setErrors([]); setStep(s => s - 1); }}><ArrowLeft />{w.back}</Button>}
-      {step < 4 ? <Button type="button" className="h-12 flex-1" onClick={next}>{w.next}<ArrowRight /></Button>
+      {step < 4 ? <Button type="button" className="h-12 flex-1" disabled={step === 1 && !tpl} onClick={next}>{w.next}<ArrowRight /></Button>
         : <Button type="button" className="h-12 flex-1" disabled={submit.isPending || busy} onClick={() => submit.mutate()}>{place ? w.saveChanges : w.submit}</Button>}
     </footer>
   </div>;

@@ -3592,11 +3592,13 @@ main:has(> .profile-onboarding-stage) { width: 100%; max-width: none; padding: 0
 .bw-progress { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--primary); }
 .bw-progress small { color: var(--muted-foreground); font-weight: 500; }
 .bw-group { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--foreground); }
-.bw-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.bw-card { position: relative; display: grid; gap: 8px; justify-items: start; min-height: 88px; padding: 14px; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); text-align: left; font-size: 14px; font-weight: 600; color: var(--primary); }
+.bw-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bw-card { position: relative; display: grid; gap: 6px; justify-items: center; align-content: center; min-height: 84px; padding: 10px 4px; border: 1px solid var(--border); border-radius: 0.875rem; background: color-mix(in oklab, var(--card) 88%, transparent); text-align: center; font-size: 12px; line-height: 1.25; font-weight: 600; color: var(--primary); }
+.bw-card span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bw-card span { color: var(--foreground); }
 .bw-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 30%, transparent); }
-.bw-check { position: absolute; top: 10px; right: 10px; }
+.bw-card.active { background: color-mix(in oklab, var(--primary) 8%, var(--card)); }
+.bw-check { position: absolute; top: 6px; right: 6px; padding: 2px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); }
 .bw-form { display: grid; gap: 18px; }
 .bw-field { display: grid; gap: 6px; }
 .bw-input, .bw-field input:not([type="checkbox"]):not([type="file"]), .bw-field select { min-height: 48px; }

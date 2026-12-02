@@ -4,7 +4,7 @@ import { z } from "zod";
 /** Client-safe business registration templates: groups, per-category field specs and server-checked schemas. */
 export type FieldKind = "text" | "textarea" | "number" | "money" | "select" | "multi" | "bool" | "time" | "list" | "tags" | "band" | "stars" | "policy" | "langs" | "hours";
 export type FieldSpec = { key: string; vi: string; en: string; kind: FieldKind; required?: boolean; min?: number; options?: readonly (readonly [string, string, string])[]; fields?: FieldSpec[]; photo?: boolean; note?: [string, string]; groups?: readonly { vi: string; en: string; keys: readonly string[] }[]; max?: number; other?: boolean; search?: boolean; legacy?: boolean; placeholder?: [string, string] };
-export type Family = "food" | "stay" | "flight" | "transport" | "self_drive" | "tour" | "attraction" | "service";
+export type Family = "food" | "stay" | "flight" | "transport" | "self_drive" | "tour" | "attraction" | "service" | "other";
 export type Template = { id: string; vi: string; en: string; group: string; family: Family; category: string; stars?: boolean };
 export const TEMPLATE_GROUPS = [
   { id: "stay", vi: "Lưu trú", en: "Stay" }, { id: "food", vi: "Ăn uống", en: "Food & drink" }, { id: "move", vi: "Di chuyển", en: "Getting around" },
@@ -33,7 +33,17 @@ export const TEMPLATES: readonly Template[] = [
   { id: "sim", vi: "SIM/eSIM du lịch", en: "Travel SIM/eSIM", group: "other", family: "service", category: "services" },
   { id: "photography", vi: "Chụp ảnh du lịch", en: "Travel photography", group: "other", family: "service", category: "services" },
   { id: "shopping", vi: "Mua sắm", en: "Shopping", group: "other", family: "service", category: "services" },
+  { id: "other", vi: "Khác", en: "Other", group: "other", family: "other", category: "services" },
 ];
+/** Step-1 picker: 16 types in 4 groups. Retired ids stay valid for saved listings and map to a tile below. */
+export const PICKER_GROUPS = [
+  { id: "stay", vi: "Lưu trú", en: "Stay", items: [["hotel", "Khách sạn", "Hotel"], ["homestay", "Homestay / Hostel", "Homestay / Hostel"], ["resort", "Resort", "Resort"], ["serviced_apartment", "Căn hộ dịch vụ", "Serviced apartment"]] },
+  { id: "food", vi: "Ăn uống", en: "Food & drink", items: [["restaurant", "Nhà hàng", "Restaurant"], ["cafe", "Cà phê", "Café"], ["bar", "Bar / Pub", "Bar / Pub"], ["specialties", "Đặc sản & quà lưu niệm", "Specialties & souvenirs"]] },
+  { id: "tour", vi: "Trải nghiệm", en: "Experiences", items: [["tour_company", "Tour / Lữ hành", "Tours / Travel"], ["attraction", "Điểm tham quan", "Attraction"], ["workshop", "Workshop", "Workshop"], ["spa", "Spa / Massage", "Spa / Massage"]] },
+  { id: "move", vi: "Di chuyển & dịch vụ", en: "Transport & services", items: [["flight_agent", "Vé máy bay / xe khách", "Flight / bus tickets"], ["self_drive", "Thuê xe / Taxi", "Car rental / Taxi"], ["boat", "Tàu thuyền", "Boats"], ["other", "Khác", "Other"]] },
+] as const;
+export const LEGACY_PICK: Record<string, string> = { hostel: "homestay", guide: "tour_company", bus_tickets: "flight_agent", transfer: "self_drive", sim: "other", photography: "other", shopping: "other" };
+export const pickerId = (id: string) => LEGACY_PICK[id] ?? id;
 export const templateById = (id: string | null | undefined) => TEMPLATES.find(t => t.id === id) ?? null;
 /** Existing businesses without a template: infer from their stored category; nothing else changes. */
 export function inferTemplate(categorySlug: string | null | undefined) {
@@ -88,6 +98,7 @@ export const FAMILY_FIELDS: Record<Family, FieldSpec[]> = {
       F("summary", "Lịch trình tóm tắt", "Itinerary summary", "textarea"), F("includes", "Bao gồm", "Includes", "text"), F("excludes", "Không bao gồm", "Excludes", "text"), F("pickup", "Điểm đón", "Pick-up point", "text"), F("min_guests", "Số khách tối thiểu", "Min guests", "number"), F("max_guests", "Số khách tối đa", "Max guests", "number")] }),
     F("guide_languages", "Ngôn ngữ hướng dẫn", "Guiding languages", "langs", { required: true, legacy: true }), F("licence", "Giấy phép lữ hành/thẻ HDV (tuỳ chọn)", "Tour licence/guide card (optional)", "text")],
   attraction: [F("ticket_adult", "Giá vé người lớn", "Adult ticket", "money", { required: true }), F("ticket_child", "Giá vé trẻ em", "Child ticket", "money"), F("visit_hours", "Giờ mở cửa", "Opening hours", "text", { required: true }), F("visit_duration", "Thời gian tham quan gợi ý", "Suggested visit time", "select", { options: VISIT, legacy: true }), F("amenities", "Tiện ích", "Amenities", "multi", { options: ATTRACTION_AMENITY, legacy: true })],
+  other: [F("other_type", "Tên loại hình", "Business type name", "text", { required: true }), F("services", "Dịch vụ/sản phẩm", "Services/products", "list", { required: true, min: 1, fields: [F("name", "Tên", "Name", "text", { required: true }), F("price", "Giá", "Price", "money", { required: true })] })],
   service: [F("services", "Dịch vụ/sản phẩm", "Services/products", "list", { required: true, min: 1, fields: [F("name", "Tên", "Name", "text", { required: true }), F("price", "Giá", "Price", "money", { required: true }), F("duration", "Thời lượng", "Duration", "select", { options: SERVICE_TIME, legacy: true })] })],
 };
 const str = z.string().trim().max(500);
