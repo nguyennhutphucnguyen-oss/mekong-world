@@ -173,6 +173,7 @@ export const generalSchema = z.object({
 });
 export const businessExtrasSchema = z.object({
   place_id: z.uuid(), template: z.string().regex(/^[a-z_]{2,40}$/).refine(t => !!templateById(t), "Unknown business type"),
+  templates: z.array(z.string().refine(t => !!templateById(t))).max(5).optional(),
   details: z.record(z.string(), z.unknown()), general: generalSchema,
   private: z.object({ licence_number: z.string().trim().max(80), licence_path: z.string().max(300).nullable(), representative_name: z.string().trim().max(120) }).optional(),
 });

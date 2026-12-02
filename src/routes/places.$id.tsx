@@ -227,7 +227,7 @@ function Place() {
               </section>
             );
           })}
-          <BusinessDetailsView template={place.business_template} details={place.category_details} currency={place.currency_code} />
+          <BusinessDetailsView template={place.business_template} templates={place.business_templates} details={place.category_details} currency={place.currency_code} />
           <QuickRating placeId={place.id} ownerId={place.owner_id}/>
           <section className="trusted-reviews mt-4" aria-label={en ? "Trusted reviews" : "Đánh giá đáng tin"}>
             <h2>{en ? "Trusted reviews" : "Đánh giá đáng tin"}{summary.data?.trustedCount ? <span className="ml-2 text-base font-normal">★ {summary.data.trustedAvg} · {summary.data.trustedCount} {en ? "reviews from senior explorers" : "đánh giá từ Nhà thám hiểm cấp cao"}</span> : null}</h2>

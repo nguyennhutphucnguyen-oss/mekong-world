@@ -8,9 +8,11 @@ import { isServedCode, nativeName } from "@/lib/mekong/served-languages";
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
 /** Public category sections (menu, rooms, vehicles, packages, price tables); empty sections stay hidden. */
-export function BusinessDetailsView({ template, details, currency }: { template: string | null; details: unknown; currency: string }) {
+export function BusinessDetailsView({ template, templates, details, currency }: { template: string | null; templates?: string[] | null; details: unknown; currency: string }) {
   const { language } = useMekong(), en = language === "en", w = WIZARD_COPY[language], t = templateById(template);
-  if (!t || !isRec(details)) return null;
+  const types = (templates?.length ? templates : template ? [template] : []).map(templateById).filter(x => !!x);
+  const chips = types.length > 1 ? <div className="bw-chips mt-3">{types.map((x, i) => <span key={x.id} className={`bw-chip${i === 0 ? " active" : ""}`}>{en ? x.en : x.vi}</span>)}</div> : null;
+  if (!t || !isRec(details)) return chips;
   const label = (f: FieldSpec) => en ? f.en.replace(/\*$/, "") : f.vi.replace(/\*$/, "");
   const value = (f: FieldSpec, v: unknown) => {
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return null;
@@ -32,8 +34,8 @@ export function BusinessDetailsView({ template, details, currency }: { template:
   const fields = FAMILY_FIELDS[t.family].filter(f => !(f.key === "stars" && !t.stars));
   const lists = fields.filter(f => f.kind === "list" && Array.isArray(details[f.key]) && (details[f.key] as unknown[]).length);
   const rows = fields.filter(f => f.kind !== "list").map(f => [f, value(f, details[f.key])] as const).filter(([, v]) => v !== null);
-  if (!lists.length && !rows.length) return null;
-  return <div className="biz-details">
+  if (!lists.length && !rows.length) return chips;
+  return <div className="biz-details">{chips}
     {lists.map(f => <section key={f.key} className="place-public-catalog"><h2>{label(f)}</h2>
       {(details[f.key] as unknown[]).filter(isRec).map((item, i) => {
         const main = f.fields?.find(s => s.kind === "text"), prices = f.fields?.filter(s => s.kind === "money") ?? [], rest = f.fields?.filter(s => s !== main && s.kind !== "money") ?? [];

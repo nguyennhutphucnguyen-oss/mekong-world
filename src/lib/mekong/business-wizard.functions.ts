@@ -51,7 +51,7 @@ export const saveBusinessDetails = createServerFn({ method: "POST" }).middleware
   const checked = await checkCommunityContent({ text: JSON.stringify(details).slice(0, 12000), context: "Business listing category details (menu, rooms, vehicles, packages, prices). Allow ordinary factual business information; reject unsafe or deceptive content.", mediaChecksComplete: true });
   if (checked.decision === "reject") throw new Error(checked.reason || "Details were not accepted");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const r = await supabaseAdmin.from("places").update({ business_template: t.id, category_details: details as never }).eq("id", data.place_id);
+  const r = await supabaseAdmin.from("places").update({ business_template: t.id, business_templates: [t.id, ...(data.templates ?? []).filter(x => x !== t.id)].slice(0, 5), category_details: details as never }).eq("id", data.place_id);
   if (r.error) throw new Error("Details could not be saved");
   if (data.private) {
     const p = await context.supabase.from("business_private_details").upsert({ place_id: data.place_id, ...data.private, updated_by: context.userId, updated_at: new Date().toISOString() });

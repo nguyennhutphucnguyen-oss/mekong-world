@@ -3338,6 +3338,7 @@ export type Database = {
           address: string
           business_status: string
           business_template: string | null
+          business_templates: string[]
           category: string
           category_details: NonNullable<Json>
           category_id: string | null
@@ -3399,6 +3400,7 @@ export type Database = {
           address?: string
           business_status?: string
           business_template?: string | null
+          business_templates?: string[]
           category: string
           category_details?: NonNullable<Json>
           category_id?: string | null
@@ -3459,6 +3461,7 @@ export type Database = {
           address?: string
           business_status?: string
           business_template?: string | null
+          business_templates?: string[]
           category?: string
           category_details?: NonNullable<Json>
           category_id?: string | null
@@ -5419,6 +5422,7 @@ export type Database = {
           address: string
           business_status: string
           business_template: string | null
+          business_templates: string[]
           category: string
           category_details: NonNullable<Json>
           category_id: string | null

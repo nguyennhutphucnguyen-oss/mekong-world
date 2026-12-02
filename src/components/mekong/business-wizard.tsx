@@ -36,12 +36,13 @@ type OwnedPlace = Awaited<ReturnType<typeof getMyConnectPlaces>>[number];
 type Rec = Record<string, unknown>;
 const ICONS: Record<string, typeof Bed> = { hotel: Hotel, homestay: House, resort: Bed, hostel: Users, serviced_apartment: Building, restaurant: UtensilsCrossed, cafe: Coffee, bar: Wine, specialties: Gift, flight_agent: Plane, bus_tickets: Bus, self_drive: Car, transfer: Car, boat: Ship, tour_company: Compass, guide: Users, workshop: Sparkles, attraction: Landmark, other: MoreHorizontal, spa: Sparkles, sim: Smartphone, photography: CameraIcon, shopping: ShoppingBag };
 const CARD = ["visa", "mastercard", "jcb", "unionpay"];
-type Form = { template: string; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
+type Form = { template: string; templates: string[]; name: string; short: string; country: string; city: string; address: string; point: Point | null; confirmed: boolean; phone: string; email: string; website: string; languages: string; hours: Partial<Record<string, DayHours>>; schedule: WeekSchedule; served: TranslationLanguage[]; logo: string; photos: string[]; details: Rec; currency: string; methods: string[]; pi: boolean; licence: string; licencePath: string | null; rep: string };
 const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
 
 function initial(place: OwnedPlace | null, categorySlug: string): Form {
   const d = isRec(place?.category_details) ? place.category_details : {}, g = isRec(d["general"]) ? d["general"] : {};
-  return { template: place?.business_template ?? (place ? inferTemplate(categorySlug) : ""), name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", address: place?.address ?? "",
+  const tpl0 = place?.business_template ?? (place ? inferTemplate(categorySlug) : "");
+  return { template: tpl0, templates: place?.business_templates?.length ? place.business_templates : tpl0 ? [tpl0] : [], name: place?.name ?? "", short: (place?.description ?? "").slice(0, 160), country: place?.country_code ?? "", city: place?.city ?? "", address: place?.address ?? "",
     point: place?.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null, confirmed: place?.latitude != null, phone: place?.contact ?? "",
     email: typeof g["email"] === "string" ? g["email"] : "", website: typeof g["website"] === "string" ? g["website"] : "", languages: typeof g["languages"] === "string" ? g["languages"] : "",
     hours: isRec(g["hours"]) ? g["hours"] as Partial<Record<string, DayHours>> : {},
@@ -64,6 +65,9 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const tileAt = (e: React.PointerEvent) => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-idx]"); return el ? Number(el.getAttribute("data-idx")) : null; };
   const moveDrag = (e: React.PointerEvent) => { if (dragFrom.current === null) return; e.preventDefault(); const t = tileAt(e); if (t !== null && t !== dragFrom.current) { const from = dragFrom.current; setF(o => ({ ...o, photos: reorderBusinessPhotos(o.photos, from, t) })); dragFrom.current = t; setDragging(t); } };
   const dropDrag = () => { dragFrom.current = null; setDragging(null); };
+  // Selected types in pick order (legacy ids map to their tile); the first one is the main type.
+  const picked = [...new Set((f.templates.length ? f.templates : f.template ? [f.template] : []).map(pickerId))];
+  const togglePick = (id: string) => setF(o => { const cur = [...new Set((o.templates.length ? o.templates : o.template ? [o.template] : []).map(pickerId))]; const nx = cur.includes(id) ? cur.filter(x => x !== id) : cur.length < 5 ? [...cur, id] : cur; return { ...o, templates: nx, template: nx[0] === pickerId(o.template) ? o.template : nx[0] ?? "" }; });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }));
   const getDraft = useServerFn(getBusinessDraft), putDraft = useServerFn(saveBusinessDraft), dropDraft = useServerFn(deleteBusinessDraft), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
   const placeId = place?.id ?? null, restored = useRef(false), ready = useRef(false);
@@ -107,7 +111,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   }
   const stepIssues = (n: number): string[] => {
     const l = (s: string) => s.replace(/\*$/, "");
-    if (n === 1) return !tpl ? [w.pickType] : tpl.id === "other" && !String(f.details["other_type"] ?? "").trim() ? [en ? "Business type name" : "Tên loại hình"] : [];
+    if (n === 1) return !tpl ? [w.pickType] : picked.includes("other") && !String(f.details["other_type"] ?? "").trim() ? [en ? "Business type name" : "Tên loại hình"] : [];
     if (n === 2) return [!f.name.trim() && l(w.name), (!f.short.trim() || f.short.length > 160) && l(w.short), f.photos.length < 4 && l(w.photos), !f.country && l(w.country), !f.city.trim() && l(w.city), f.address.trim().length < 3 && l(w.address), !(f.point && f.confirmed) && l(w.pin), !f.phone.trim() && l(w.phone), !scheduleValid(f.schedule) && l(w.hours), !f.served.length && l(w.languages)].filter((x): x is string => !!x);
     if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
     return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
@@ -134,7 +138,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
         vegetarian: place?.vegetarian ?? false, serves_beer: place?.serves_beer ?? false, business_status: place?.business_status ?? "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
         delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
       }) });
-      await saveDetails({ data: { place_id: listing.id, template: f.template, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: toLegacy(f.schedule) as never, hours_v2: f.schedule, served_languages: f.served, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
+      await saveDetails({ data: { place_id: listing.id, template: f.template, templates: f.templates, details: f.details, general: { email: f.email.trim(), website: f.website.trim(), languages: f.languages.trim(), ...(f.logo ? { logo_path: f.logo } : {}), hours: toLegacy(f.schedule) as never, hours_v2: f.schedule, served_languages: f.served, pi_payments: f.pi }, private: { licence_number: f.licence.trim(), licence_path: f.licencePath, representative_name: f.rep.trim() } } });
       await dropDraft({ data: { place_id: placeId } }).catch(() => undefined);
       return listing;
     },
@@ -149,9 +153,9 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
     {errors.length > 0 && <p role="alert" className="form-errors">{formatUi(w.required, [errors.join(", ")])}</p>}
 
-    {step === 1 && <div className="grid gap-5">{PICKER_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
-      <div className="bw-cards">{g.items.map(([id, vi, enLabel]) => { const I = ICONS[id] ?? Sparkles, on = !!f.template && pickerId(f.template) === id; return <button key={id} type="button" aria-pressed={on} className={`bw-card${on ? " active" : ""}`} onClick={() => { if (!on) set("template", id); }}><I size={22} strokeWidth={1.5} /><span>{en ? enLabel : vi}</span>{on && <Check size={14} className="bw-check" />}</button>; })}</div></section>)}
-      {f.template === "other" && <Field label={en ? "Business type name*" : "Tên loại hình*"}><Input className="bw-input" value={typeof f.details["other_type"] === "string" ? f.details["other_type"] : ""} maxLength={80} onChange={e => set("details", { ...f.details, other_type: e.target.value })} /></Field>}</div>}
+    {step === 1 && <div className="grid gap-5"><small className="bw-help" aria-live="polite">{en ? `${picked.length} selected (max 5)` : `Đã chọn ${picked.length} loại hình (tối đa 5)`}</small>{PICKER_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
+      <div className="bw-cards">{g.items.map(([id, vi, enLabel]) => { const I = ICONS[id] ?? Sparkles, sel = picked.indexOf(id), on = sel >= 0; return <button key={id} type="button" aria-pressed={on} disabled={!on && picked.length >= 5} className={`bw-card${on ? " active" : ""}`} onClick={() => togglePick(id)}><I size={22} strokeWidth={1.5} /><span>{en ? enLabel : vi}</span>{on && <Check size={14} className="bw-check" />}{sel === 0 && <small className="bw-main">{en ? "Main" : "Chính"}</small>}</button>; })}</div></section>)}
+      {picked.includes("other") && <Field label={en ? "Business type name*" : "Tên loại hình*"}><Input className="bw-input" value={typeof f.details["other_type"] === "string" ? f.details["other_type"] : ""} maxLength={80} onChange={e => set("details", { ...f.details, other_type: e.target.value })} /></Field>}</div>}
 
     {step === 2 && <div className="bw-form">
       <section className="bw-section"><h2 className="bw-group">{en ? "Information" : "Thông tin"}</h2>
