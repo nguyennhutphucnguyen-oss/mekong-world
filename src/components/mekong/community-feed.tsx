@@ -15,6 +15,7 @@ import { MomentCard } from "./moment-card";
 import { Avatar } from "./avatar";
 import { useProfileExtras } from "./use-profile-extras";
 import { useMekong } from "./context";
+import { useForegroundActivity } from "./use-screen-activity";
 type Mode = "latest" | "following";
 type FeedRow = { post: Awaited<ReturnType<typeof getCommunityFeed>>["posts"][number]; avatars: Record<string, string> };
 export function HomeComposerBar() {
@@ -41,8 +42,9 @@ function useMore(fetchNext: () => void, enabled: boolean) {
   useEffect(() => { const el = ref.current; if (!el || !enabled) return; const observer = new IntersectionObserver(entries => { if (entries[0]?.isIntersecting) fetchNext(); }, { rootMargin: "400px" }); observer.observe(el); return () => observer.disconnect(); }, [fetchNext, enabled]); return ref;
 }
 function useNewsUpdates(mode: Mode, scope: string, snapshot: string | null, load: () => Promise<unknown>) {
+  const foreground = useForegroundActivity();
   const { user } = useMekong(), get = useServerFn(getCommunityFeedUpdates), latest = useRef(load); latest.current = load;
-  const q = useQuery({ queryKey: ["community-feed-updates", scope, snapshot], queryFn: () => snapshot ? get({ data: { mode, since: snapshot } }) : 0, enabled: !!snapshot && (mode === "latest" || !!user), refetchInterval: NEWS_POLL_MS, refetchIntervalInBackground: false, refetchOnWindowFocus: false, retry: false });
+  const q = useQuery({ queryKey: ["community-feed-updates", scope, snapshot], queryFn: () => snapshot ? get({ data: { mode, since: snapshot } }) : 0, enabled: foreground && !!snapshot && (mode === "latest" || !!user), refetchInterval: foreground ? NEWS_POLL_MS : false, refetchIntervalInBackground: false, refetchOnWindowFocus: false, retry: false });
   useEffect(() => { const own = () => { void latest.current(); }; window.addEventListener(HOME_POST_PUBLISHED, own); return () => window.removeEventListener(HOME_POST_PUBLISHED, own); }, [scope]); return q.data ?? 0;
 }
 function FeedSkeleton({ en }: { en: boolean }) { return <div className="community-feed-loading" role="status" aria-label={sc(en, "s_5f02f05c")}>{[0, 1].map(i => <div key={i} className="community-feed-skeleton"><div/><div/><div/></div>)}</div>; }

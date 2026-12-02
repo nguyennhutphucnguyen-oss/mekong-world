@@ -17,6 +17,7 @@ import { resolveInterfaceLanguage } from "@/lib/mekong/interface-language";
 import { resolveLanguage, navigationWords, type TranslationLanguage } from "@/lib/mekong/languages";
 import { postSelect } from "@/lib/mekong/post-select";
 import { refreshForAuthEvent } from "@/lib/mekong/auth-transitions";
+import { useBackgroundNotifications } from "./use-background-notifications";
 const Context = createContext<{
   language: Language;
   setLanguage: (l: Language) => void;
@@ -39,6 +40,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   const [preferredLanguage, setPreferred] = useState<TranslationLanguage>("en");
   const [autoTranslate, setAutomatic] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  useBackgroundNotifications(user?.id);
   const [ready, setReady] = useState(false);
   const [localCurrency, setCurrency] = useState("USD");
   const [currencyChosen, setCurrencyChosen] = useState(false);

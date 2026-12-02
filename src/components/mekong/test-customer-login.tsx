@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { developerHostAllowed } from "@/lib/mekong/developer-login";
 import { testCustomerHostAllowed } from "@/lib/mekong/test-customer-access";
 import { testLoginError } from "@/lib/mekong/test-login-copy";
+import { preserveTestPassword } from "@/lib/mekong/test-login-errors";
 import { developerLoginAvailable, developerQuickLogin } from "@/lib/mekong/developer-login.functions";
 import { loginTestCustomer, getTestCustomerState } from "@/lib/mekong/test-customer.functions";
 import { isPiEnvironment } from "@/lib/mekong/pi-sdk";
@@ -29,8 +30,8 @@ export function TestCustomerLogin({ inProfile = false, signInLink = false }: { i
   function clear(){setPassword("");setShow(false);setError("");}
   async function submit(){setBusy(true);setError("");try{
     const session=manager?await ownerLogin({data:{code:password}}):await login({data:{username,password}});
-    setPassword("");setShow(false);await client.cancelQueries();client.clear();const result=await supabase.auth.setSession(session);if(result.error)throw result.error;setOpen(false);window.location.assign("/");
-  }catch(caught){setPassword("");setShow(false);setError(testLoginError(caught,en));}finally{setBusy(false);}}
+    await client.cancelQueries();client.clear();const result=await supabase.auth.setSession(session);if(result.error)throw result.error;setPassword("");setShow(false);setOpen(false);window.location.assign("/");
+  }catch(caught){if(manager||!preserveTestPassword(caught))setPassword("");setShow(false);setError(testLoginError(caught,en));}finally{setBusy(false);}}
   return <><Button type="button" variant="ghost" className={signInLink ? "pi-customer-login-link" : inProfile?"settings-row":"pi-admin-pill test-customer-pill"} onClick={()=>{clear();setManager(false);setOpen(true);}}>{!signInLink && <FlaskConical size={16}/>}<span>{label}</span></Button>
     <Sheet open={open} onOpenChange={value=>{setOpen(value);clear();}}><SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto"><SheetHeader><SheetTitle>{label}</SheetTitle></SheetHeader><form className="grid gap-4 mt-4" onSubmit={event=>{event.preventDefault();void submit();}}>
       {inProfile&&status.data?.isTest&&managerAvailable&&<div className="flex flex-wrap gap-2"><Button type="button" variant={manager?"outline":"secondary"} onClick={()=>{clear();setManager(false);}} aria-pressed={!manager}>{en?"Test customer":"Khách thử nghiệm"}</Button><Button type="button" variant={manager?"secondary":"outline"} onClick={()=>{clear();setManager(true);}} aria-pressed={manager}>{en?"Return to manager":"Về tài khoản quản lý"}</Button></div>}

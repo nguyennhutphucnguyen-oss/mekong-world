@@ -1,0 +1,30 @@
+import { act, render, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ media: vi.fn(async () => "https://fixture.invalid/media.webp") }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/mekong/media.functions", () => ({ getPublishedMomentMedia: mocks.media, getMemberMomentMedia: mocks.media }));
+vi.mock("@/components/mekong/context", () => ({ useMekong: () => ({ language: "vi", t: {}, user: null, ready: true }) }));
+import { MomentMedia } from "@/components/mekong/media";
+let observer: IntersectionObserverCallback | undefined;
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.defineProperty(document, "hidden", { configurable: true, value: false });
+  Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+  vi.stubGlobal("IntersectionObserver", class { constructor(callback: IntersectionObserverCallback) { observer = callback; } observe() {} disconnect() {} });
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+it("does not sign offscreen media and stops refreshing after it leaves the screen or route", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(<QueryClientProvider client={client}><MomentMedia postId="fixture" path="fixture/photo.webp" type="image" alt="fixture" /></QueryClientProvider>);
+  expect(mocks.media).not.toHaveBeenCalled();
+  act(() => observer?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+  await waitFor(() => expect(mocks.media).toHaveBeenCalledTimes(1));
+  act(() => observer?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver));
+  vi.useFakeTimers();
+  await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60000); });
+  expect(mocks.media).toHaveBeenCalledTimes(1);
+  view.unmount(); client.clear();
+  await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60000); });
+  expect(mocks.media).toHaveBeenCalledTimes(1);
+});

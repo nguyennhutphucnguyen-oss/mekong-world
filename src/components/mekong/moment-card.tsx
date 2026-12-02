@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { InlinePostEditor } from "./inline-post-editor";
+import { DeferredInlinePostEditor as InlinePostEditor } from "./deferred-inline-post-editor";
 import { PostPhotoDownload } from "./post-photo-download";
 import { MemberPhotoLightbox } from "./member-photo-lightbox";
 import { PostLocationChip } from "./post-location-chip";

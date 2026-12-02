@@ -24,18 +24,24 @@ import { Avatar } from "./avatar";
 import { ChatText } from "./chat-text";
 import { MemberIdentity } from "./identity-badge";
 import { useMekong } from "./context";
+import { useScreenActivity } from "./use-screen-activity";
+import { removeIdleChannel } from "./realtime-lifecycle";
 type ChatPage = Awaited<ReturnType<typeof getCountryChat>>;
 type Message = ChatPage["messages"][number];
 type LocalMessage = { id: string; body: string; language: ReturnType<typeof useMekong>["preferredLanguage"]; reply_to: string | null; state: "sending" | "sent" | "error"; error: string };
 
 /** One shared chat stack: ZZ is World Square; ISO rooms keep their country identity. */
 export function CountryChat({ country }: { country: string }) {
+  const { ref: screenRef, active: screenActive } = useScreenActivity<HTMLElement>();
+  const activeRef = useRef(false); activeRef.current = screenActive;
+  const continuation = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const generation = useRef(0);
   const { language, preferredLanguage, user } = useMekong(), en = language === "en", world = country === WORLD_CHAT_ROOM;
   const client = useQueryClient(), key = ["country-chat", country, user?.id] as const;
   const get = useServerFn(getCountryChat), accessFn = useServerFn(getChatAccess), update = useServerFn(getChatUpdates), send = useServerFn(sendCountryChat), del = useServerFn(deleteCountryChat), report = useServerFn(reportCountryChat), react = useServerFn(reactToChat), follow = useServerFn(toggleFollow), block = useServerFn(setMemberBlocked);
-  const access = useQuery({ queryKey: ["private", "chat-access", user?.id], queryFn: () => accessFn(), enabled: !!user, retry: false });
-  const q = useInfiniteQuery({ queryKey: key, initialPageParam: null as string | null, queryFn: ({ pageParam }) => get({ data: { country, before: pageParam, after: null } }), getNextPageParam: page => page.more ? page.messages[0]?.created_at : undefined, refetchOnWindowFocus: false, staleTime: Infinity });
-  const blocks = useQuery({ queryKey: ["private", "chat-blocks", user?.id], enabled: !!user, queryFn: async () => { if (!user) return []; const r = await supabase.from("member_blocks").select("blocked_id").eq("user_id", user.id).limit(1000); return (r.data ?? []).map(b => b.blocked_id); } });
+  const access = useQuery({ queryKey: ["private", "chat-access", user?.id], queryFn: () => accessFn(), enabled: !!user && screenActive, retry: false });
+  const q = useInfiniteQuery({ queryKey: key, initialPageParam: null as string | null, queryFn: ({ pageParam }) => get({ data: { country, before: pageParam, after: null } }), getNextPageParam: page => page.more ? page.messages[0]?.created_at : undefined, refetchOnWindowFocus: false, staleTime: Infinity, enabled: screenActive });
+  const blocks = useQuery({ queryKey: ["private", "chat-blocks", user?.id], enabled: !!user && screenActive, queryFn: async () => { if (!user) return []; const r = await supabase.from("member_blocks").select("blocked_id").eq("user_id", user.id).limit(1000); return (r.data ?? []).map(b => b.blocked_id); } });
   const chatEditor = useRef<HTMLInputElement>(null);
   const [menuUser, setMenuUser] = useState<string | null>(null);
   const [messageMenu, setMessageMenu] = useState<string | null>(null), longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,9 +63,11 @@ export function CountryChat({ country }: { country: string }) {
   const avatars: Record<string, string> = Object.assign({}, ...(q.data?.pages.map(p => p.avatars) ?? []));
   const onVisible = useCallback((id: string, shown: boolean) => { if (shown) visible.current.add(id); else visible.current.delete(id); }, []);
   async function refresh() {
-    if (refreshing.current) return; refreshing.current = true;
+    if (refreshing.current || !activeRef.current) return; refreshing.current = true;
+    const currentGeneration = generation.current;
     try {
       const previous = messagesRef.current, result = await update({ data: { country, before: null, after: previous.at(-1)?.created_at ?? null, visible: [...visible.current].slice(0, 30) } });
+      if (!activeRef.current || currentGeneration !== generation.current) return;
       const known = new Set(previous.map(m => m.id)), added = result.messages.filter(m => !known.has(m.id)).length;
       if (!atBottom.current && added) setNewCount(n => n + added);
       client.setQueryData<typeof q.data>(key, old => {
@@ -67,11 +75,14 @@ export function CountryChat({ country }: { country: string }) {
         const fresh = new Map(result.messages.map(m => [m.id, m]));
         return { ...old, pages: old.pages.map((p, i) => ({ ...p, messages: i === 0 ? mergeChatMessages(p.messages, result.messages, result.removed) : p.messages.filter(m => !result.removed.includes(m.id)).map(m => fresh.get(m.id) ?? m), avatars: { ...p.avatars, ...result.avatars } })) };
       });
-      if (result.more) window.setTimeout(() => void refresh(), 500);
+      if (result.more) continuation.current = setTimeout(() => void refresh(), 500);
     } catch { /* Keep original messages and retry on the next realtime/reconnect event. */ }
     finally { refreshing.current = false; }
   }
   useEffect(() => {
+    generation.current += 1;
+    setConnected(false);
+    if (!screenActive) return;
     let active = true, timer: ReturnType<typeof setTimeout> | undefined, retry: ReturnType<typeof setTimeout> | undefined, channel: ReturnType<typeof supabase.channel> | null = null, joins = 0;
     const schedule = () => { if (timer) return; timer = setTimeout(() => { timer = undefined; if (active) void refresh(); }, 500); };
     function connect() {
@@ -83,12 +94,12 @@ export function CountryChat({ country }: { country: string }) {
       }).subscribe(status => {
         if (!active) return;
         if (status === "SUBSCRIBED") { setConnected(true); void c.track({ country: access.data?.country ?? null, is_test: access.data?.isTest === true }); const cached = client.getQueryState(key); if (joins++ > 0 || (cached?.data && Date.now() - cached.dataUpdatedAt > 10000)) schedule(); }
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { setConnected(false); setOnline(0); setCountries(0); if (!retry) retry = setTimeout(() => { retry = undefined; void supabase.removeChannel(c).then(connect); }, 5000); }
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { setConnected(false); setOnline(0); setCountries(0); if (!retry) retry = setTimeout(() => { retry = undefined; void removeIdleChannel(c).then(connect); }, 5000); }
       });
     }
     connect(); const onlineAgain = () => schedule(); window.addEventListener("online", onlineAgain);
-    return () => { active = false; clearTimeout(timer); clearTimeout(retry); window.removeEventListener("online", onlineAgain); if (channel) void supabase.removeChannel(channel); };
-  }, [country, user?.id, access.data?.country, access.data?.isTest, client]);
+    return () => { active = false; generation.current += 1; clearTimeout(timer); clearTimeout(retry); clearTimeout(continuation.current); window.removeEventListener("online", onlineAgain); if (channel) void removeIdleChannel(channel); };
+  }, [country, user?.id, access.data?.country, access.data?.isTest, client, screenActive]);
   useLayoutEffect(() => {
     const el = list.current; if (!el) return;
     if (older.current) { el.scrollTop = older.current.top + el.scrollHeight - older.current.height; older.current = null; }
@@ -102,7 +113,7 @@ export function CountryChat({ country }: { country: string }) {
   const followMember = useMutation({ mutationFn: (id: string) => follow({ data: { user_id: id, following: following.data === true } }), onSuccess: () => void client.invalidateQueries({ queryKey: ["private", "chat-follow"] }), onError: e => toast.error(e.message) });
   const blockMember = useMutation({ mutationFn: (id: string) => block({ data: { id, blocked: true } }), onSuccess: () => void client.invalidateQueries({ queryKey: ["private", "chat-blocks"] }), onError: e => toast.error(e.message) });
   const name = world ? "World Square" : countryName(country, language);
-  return <section className={`country-chat${world ? " world-square" : ""}${full ? " is-full" : ""}`} aria-label={name}>
+  return <section ref={screenRef} className={`country-chat${world ? " world-square" : ""}${full ? " is-full" : ""}`} aria-label={name}>
     {world ? <header className="world-square-header">
       <div className="world-square-heading"><span className="world-square-globe"><Globe2 size={26}/></span><div className="min-w-0"><h2>WORLD SQUARE</h2><p>{en ? "One World. No Borders." : "Một thế giới. Không biên giới."}</p></div></div>
       <Button variant="ghost" size="icon" className="world-square-fullscreen" aria-label={full ? sc(en, "s_58ccfb0b") : sc(en, "s_764ff8d9")} onClick={() => setFull(v => !v)}>{full ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</Button>

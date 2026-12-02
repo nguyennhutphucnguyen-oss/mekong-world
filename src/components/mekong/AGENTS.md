@@ -1,4 +1,6 @@
 # Adaptive discovery
+- Test passwords reuse enabled founder slots, Cloud Auth, 30-minute leases and limits; customer origins never extend owner access.
+- Keep hidden Translate panels in an unmounted module; read persisted TTS normally and load history recording only after translation, so hiding controls cannot reset preferences.
 - Covers and listed official place photos use lazy local manifests; Home shuffles both without image repeats, country covers retain only their credit popover. Never enumerate unlisted photo files or alter source images.
 - All country markers use CountryFlag with bundled SVGs and a globe fallback; emoji helpers are test-only, never UI output.
 - Home starts transient GPS only through a once-asked, permission-aware lifecycle controller; foreground refresh is silent and unavailable GPS falls back to the owner-readable profile country, never writing that preference.

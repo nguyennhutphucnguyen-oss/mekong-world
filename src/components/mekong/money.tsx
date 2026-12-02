@@ -8,11 +8,13 @@ import { getExchangeRates, refreshExchangeRates } from "@/lib/mekong/pricing.fun
 import { moneyParts, moneyText, type RateSnapshot } from "@/lib/mekong/money";
 import { PI_COPY } from "@/lib/mekong/merchant-copy";
 import { useMekong } from "./context";
+import { useForegroundActivity, useScreenActivity } from "./use-screen-activity";
 
 /** Shared cached rates (public last-good cache; members also trigger the existing throttled refresh). */
-export function useRates() {
+export function useRates(enabled = true) {
+  const foreground = useForegroundActivity();
   const { user } = useMekong(), refresh = useServerFn(refreshExchangeRates);
-  return useQuery({ queryKey: ["exchange-rates", user?.id ?? "public"], queryFn: async () => { if (user) { try { await refresh(); } catch { /* last-good cache stays */ } } return getExchangeRates(); }, staleTime: 60000, refetchInterval: 60000 });
+  return useQuery({ queryKey: ["exchange-rates", user?.id ?? "public"], queryFn: async () => { if (user) { try { await refresh(); } catch { /* last-good cache stays */ } } return getExchangeRates(); }, enabled: enabled && foreground, staleTime: 60000, refetchInterval: enabled && foreground ? 60000 : false, refetchIntervalInBackground: false, refetchOnWindowFocus: false });
 }
 const localeOf = (l: string) => (l === "vi" ? "vi-VN" : l === "en" ? "en-US" : l);
 /** Plain-text formatter for places without room for the component. */
@@ -22,12 +24,13 @@ export function useMoneyText() {
 }
 /** Every price in the app: "<display currency> · ≈ <x> π"; π hidden when missing or stale. */
 export function Money({ amount, currency, className }: { amount: number; currency: string; className?: string }) {
+  const { ref, active } = useScreenActivity<HTMLSpanElement>();
  const uiCopy = useUiCopy();
 
-  const { preferredLanguage, language, localCurrency } = useMekong(), en = language === "en", rates = useRates(), [open, setOpen] = useState(false);
+  const { preferredLanguage, language, localCurrency } = useMekong(), en = language === "en", rates = useRates(active), [open, setOpen] = useState(false);
   const p = moneyParts(amount, currency, localCurrency, rates.data as RateSnapshot, localeOf(language));
   const pc = PI_COPY[language === "en" ? "en" : "vi"], at = p.updatedAt ? new Date(p.updatedAt).toLocaleTimeString(uiCopy.locale, { hour: "2-digit", minute: "2-digit" }) : "—";
-  return <span className={`money ${className ?? ""}`}>
+  return <span ref={ref} className={`money ${className ?? ""}`}>
     <span className="money-fiat">{p.fiat}</span>
     {p.pi ? <span className="money-pi"> · ≈ {p.pi}</span> : <small className="money-pi-missing"> · {p.piReason === "not_configured" ? pc.notConfigured : pc.updating}</small>}
     <button type="button" className="money-info" aria-expanded={open} aria-label={en ? uiCopy.u_715937f1ce : uiCopy.u_715937f1ce} onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(o => !o); }}><Info size={13} /></button>

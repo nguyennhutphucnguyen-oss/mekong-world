@@ -21,11 +21,11 @@ import { useDiscoveryLocation } from "./discovery-location";
 import { useMekong } from "./context";
 import { SEVERE_WEATHER_KEY, useWeatherAlerts } from "./weather-alerts";
 import { SmartArrival, type ArrivalNotice } from "./smart-arrival";
-import { supabase } from "@/integrations/supabase/client";
 import { countUnreadNotifications, listNotifications, markNotificationsRead } from "@/lib/mekong/notifications.functions";
 import { badgeCount, notificationText, shortAgo } from "@/lib/mekong/notifications";
 import { Avatar } from "./avatar";
 import { IdentityCorner, useIdentity } from "./identity-badge";
+import { useForegroundActivity } from "./use-screen-activity";
 
 type Item = { id: string; title: string; detail: string; important: boolean; href?: string; onOpen?: () => void; kind: "arrival" | "alert" | "quote"; link?: "/journey" };
 const SEEN = "mekong.banners.seen.v1";
@@ -37,14 +37,15 @@ export function NotificationBell() {
 }
 
 function Center({ arrival }: { arrival: ArrivalNotice }) {
+ const foreground = useForegroundActivity();
  const uiCopy = useUiCopy();
 
   const { user, language } = useMekong(), en = language === "en", gps = useDiscoveryLocation(), mine = useServerFn(getMySafety);
   useWeatherAlerts(gps.position, language);
-  const safety = useQuery(publicSafetyQuery);
-  const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
+  const safety = useQuery({ ...publicSafetyQuery, enabled: foreground, refetchInterval: foreground ? 300000 : false });
+  const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user && foreground, staleTime: 60000, refetchInterval: foreground ? 300000 : false, refetchIntervalInBackground: false, retry: false });
   const quotesFn = useServerFn(getMyFlightQuotes);
-  const quotes = useQuery({ queryKey: ["private", "flight-quotes", user?.id], queryFn: () => quotesFn(), enabled: !!user, refetchInterval: 120000, retry: false });
+  const quotes = useQuery({ queryKey: ["private", "flight-quotes", user?.id], queryFn: () => quotesFn(), enabled: !!user && foreground, refetchInterval: foreground ? 120000 : false, refetchIntervalInBackground: false, retry: false });
   const [severe, setSevere] = useState<{ id: string; title: string; detail: string; at: number } | null>(null);
   useEffect(() => { const read = () => { try { const v = JSON.parse(localStorage.getItem(SEVERE_WEATHER_KEY) ?? "null"); setSevere(v && typeof v.id === "string" && Date.now() - v.at < 6 * 3600000 ? v : null); } catch { setSevere(null); } }; read(); window.addEventListener(SEVERE_WEATHER_KEY, read); return () => window.removeEventListener(SEVERE_WEATHER_KEY, read); }, []);
   const alerts = homeSafetyAlerts(safety.data?.rows ?? [], gps.position, privateSafety.data?.rows ?? []);
@@ -99,18 +100,10 @@ type SocialPage = Awaited<ReturnType<typeof listNotifications>>;
 type SocialRow = SocialPage["rows"][number];
 
 function useSocialUnread(enabled: boolean, userId: string | undefined) {
-  const qc = useQueryClient(), count = useServerFn(countUnreadNotifications);
-  const [visible, setVisible] = useState(true);
-  useEffect(() => { const on = () => setVisible(document.visibilityState === "visible"); on(); document.addEventListener("visibilitychange", on); return () => document.removeEventListener("visibilitychange", on); }, []);
-  const q = useQuery({ queryKey: ["private", "notifications-unread", userId], queryFn: () => count(), enabled, staleTime: 30000, refetchInterval: visible ? 60000 : false, refetchIntervalInBackground: false, retry: false });
-  useEffect(() => {
-    if (!userId) return;
-    const ch = supabase.channel(`notifications-${userId}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () => { void qc.invalidateQueries({ queryKey: ["private", "notifications-unread", userId] }); void qc.invalidateQueries({ queryKey: ["private", "notifications", userId] }); })
-      .subscribe();
-    return () => { void supabase.removeChannel(ch); };
-  }, [qc, userId]);
-  return q.data;
+  const count = useServerFn(countUnreadNotifications);
+  // Read the cache owned by MekongProvider; mounting a second bell never opens a channel.
+  const q = useQuery({ queryKey: ["private", "notifications-unread", userId], queryFn: () => count(), enabled: false });
+  return enabled ? q.data : undefined;
 }
 
 function SocialList({ en, userId, onClose, hasSystem }: { en: boolean; userId: string; onClose: () => void; hasSystem: boolean }) {

@@ -1,5 +1,6 @@
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useEffect,useRef,useState } from "react";
+import { useForegroundActivity } from "./use-screen-activity";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Play,Pause,Volume2,VolumeX } from "lucide-react";
@@ -13,6 +14,7 @@ import type { MusicTrack } from "@/lib/mekong/flow.queries";
 export type MusicSelection=z.infer<typeof musicSelectionSchema>;
 export const NO_MUSIC:MusicSelection={track_id:null,start:0,end:15,volume:.5,muted:false};
 export function MusicAudio({track,selection,playing,muted}:{track:MusicTrack;selection:MusicSelection;playing:boolean;muted:boolean}){
+ const foreground=useForegroundActivity();playing=playing&&foreground;
  const get=useServerFn(getFlowMusicUrl);const q=useQuery({queryKey:["flow-music-url",track.id],queryFn:()=>get({data:track.id}),enabled:playing&&!muted,staleTime:240000,retry:false});const ref=useRef<HTMLAudioElement|null>(null);
  useEffect(()=>{const a=ref.current;if(!a)return;a.volume=selection.volume;a.muted=muted||selection.muted;if(playing&&!a.muted&&q.data){a.currentTime=selection.start;void a.play().catch(()=>{});}else a.pause();return ()=>a.pause();},[playing,muted,q.data,selection.start,selection.volume,selection.muted]);
  return q.data?<audio ref={ref} src={q.data} preload="none" onTimeUpdate={()=>{const a=ref.current;if(a&&a.currentTime>=Math.min(selection.end,track.duration)){a.currentTime=selection.start;void a.play().catch(()=>{});}}} onEnded={()=>{const a=ref.current;if(a&&playing){a.currentTime=selection.start;void a.play().catch(()=>{});}}}/>:null;

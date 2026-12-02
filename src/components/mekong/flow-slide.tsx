@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { InlinePostEditor } from "./inline-post-editor";
+import { DeferredInlinePostEditor as InlinePostEditor } from "./deferred-inline-post-editor";
 import { EmojiText } from "./emoji-text";
 import { PostLocationChip } from "./post-location-chip";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
@@ -31,8 +31,10 @@ import { useMekong } from "./context";
 import { MusicAudio,NO_MUSIC } from "./flow-music";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
+import { useForegroundActivity } from "./use-screen-activity";
 const SOUND_KEY="mekong-flow-sound";
 export function FlowSlide({post:incomingPost,data,active,dataSaver}:{post:FlowData["posts"][number];data:FlowData;active:boolean;dataSaver:boolean}){
+ const foreground=useForegroundActivity();active=active&&foreground;
  const [editedPost,setEditedPost]=useState<typeof incomingPost|null>(null),[editing,setEditing]=useState(false),editor=useRef<HTMLTextAreaElement>(null);const post=editedPost&&editedPost.revision>=incomingPost.revision?editedPost:incomingPost;
  const uiCopy = useUiCopy();
 
@@ -56,7 +58,6 @@ export function FlowSlide({post:incomingPost,data,active,dataSaver}:{post:FlowDa
   void start();return ()=>{cancelled=true;v.pause();};},[active,playing,details,src]);
  useEffect(()=>{const v=ref.current;if(v)v.muted=muted||soundBlocked;},[muted,soundBlocked,src]);
  useEffect(()=>{if(!soundBlocked||!active)return;const unlock=()=>{const v=ref.current;setSoundBlocked(false);if(v){v.muted=mutedRef.current;if(v.paused)void v.play().catch(()=>{});}};window.addEventListener("pointerdown",unlock,{once:true});window.addEventListener("keydown",unlock,{once:true});return ()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};},[soundBlocked,active]);
- useEffect(()=>{const hide=()=>{if(document.hidden)ref.current?.pause();};document.addEventListener("visibilitychange",hide);return ()=>document.removeEventListener("visibilitychange",hide);},[]);
  useEffect(()=>{if(!dataSaver)setPlaying(true);else if(!active)setPlaying(false);},[active,dataSaver]);
  function requireMember(fn:()=>void){if(user)fn();else toast("Sign in to interact with this post.");}
  const recordShare=useRecordShare();

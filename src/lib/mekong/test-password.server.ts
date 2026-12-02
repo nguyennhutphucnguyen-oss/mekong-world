@@ -5,7 +5,8 @@ import { TEST_SESSION_MINUTES } from "./test-customer";
 /** Registry, profile and roles must independently identify an isolated customer. */
 export async function verifiedTestCustomer(admin:SupabaseClient<Database>,slot:number){
   const row=await admin.from("preview_test_accounts").select("slot,user_id,is_test,enabled,login_username").eq("slot",slot).single();
-  if(row.error||!row.data.user_id||!row.data.is_test)throw new Error("TEST_LOGIN_CREDENTIALS");
+  if(row.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+  if(!row.data.user_id||!row.data.is_test)throw new Error("TEST_LOGIN_CREDENTIALS");
   const id=row.data.user_id;
   const [roles,profile,control,pi,record]=await Promise.all([
     admin.from("user_roles").select("role").eq("user_id",id).limit(10),
@@ -14,12 +15,14 @@ export async function verifiedTestCustomer(admin:SupabaseClient<Database>,slot:n
     admin.from("pi_identity_links").select("user_id").eq("user_id",id).maybeSingle(),
     admin.auth.admin.getUserById(id),
   ]);
-  if(roles.error||!roles.data.length||roles.data.some(r=>r.role!=="user")||profile.error||!profile.data.is_test||control.error||control.data?.suspended||pi.error||pi.data||record.error||!record.data.user?.email)throw new Error("TEST_LOGIN_CREDENTIALS");
+  if(roles.error||profile.error||control.error||pi.error||record.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+  if(!roles.data.length||roles.data.some(r=>r.role!=="user")||!profile.data.is_test||control.data?.suspended||pi.data||!record.data.user?.email)throw new Error("TEST_LOGIN_CREDENTIALS");
   return {...row.data,user_id:id,email:record.data.user.email};
 }
 export async function bindTestSession(admin:SupabaseClient<Database>,isolated:SupabaseClient<Database>,session:Session,slot:number,origin:string){
   const customer=await verifiedTestCustomer(admin,slot);
-  if(!customer.enabled||session.user.id!==customer.user_id)throw new Error("TEST_LOGIN_CREDENTIALS");
+  if(!customer.enabled)throw new Error("TEST_ACCOUNT_DISABLED");
+  if(session.user.id!==customer.user_id)throw new Error("TEST_LOGIN_CREDENTIALS");
   const binding=await isolated.rpc("current_mekong_session_id");
   if(binding.error||!binding.data)throw new Error("TEST_LOGIN_UNAVAILABLE");
   const lease=await admin.from("preview_test_sessions").upsert({session_id:binding.data,user_id:customer.user_id,origin,expires_at:new Date(Date.now()+TEST_SESSION_MINUTES*60000).toISOString()});

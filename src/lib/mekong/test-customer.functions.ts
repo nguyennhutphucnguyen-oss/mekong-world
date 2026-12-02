@@ -3,6 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { testCustomerLoginAllowed } from "./test-customer-access";
 import { testCustomerLoginSchema, manageTestCustomerSchema } from "./test-customer";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
+import { passwordRetryMinutes, testAuthFailure, testLoginCode } from "./test-login-errors";
 
 export const loginTestCustomer = createServerFn({method:"POST"}).inputValidator(input=>testCustomerLoginSchema.parse(input)).handler(async({data})=>{
   setResponseHeader("Cache-Control","private, no-store");
@@ -13,24 +14,37 @@ export const loginTestCustomer = createServerFn({method:"POST"}).inputValidator(
   const loginKey=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
   const reservation=await supabaseAdmin.rpc("reserve_test_password_login",{_key:loginKey,_host:request.host,_permitted:allowed}),attempt=reservation.data?.[0];
   if(!allowed||!origin)throw new Error("TEST_LOGIN_REFUSED");
-  if(reservation.error||!attempt)throw new Error("TEST_LOGIN_UNAVAILABLE");
-  if(!attempt.admitted)throw new Error("TEST_PASSWORD_LOCKED");
+  if(reservation.error||!attempt){console.warn("Test customer sign-in unavailable",{stage:"reservation",host:request.host});throw new Error("TEST_LOGIN_UNAVAILABLE");}
+  if(!attempt.admitted){
+    const oldest=await supabaseAdmin.from("preview_test_login_attempts").select("created_at").eq("login_key",loginKey).eq("admitted",true).gt("created_at",new Date(Date.now()-600000).toISOString()).order("created_at").limit(1).maybeSingle();
+    if(oldest.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+    throw new Error(`TEST_PASSWORD_LOCKED:${passwordRetryMinutes(oldest.data?.created_at??"")}`);
+  }
+  let stage="registry";
   try{
-    const row=await supabaseAdmin.from("preview_test_accounts").select("slot").eq("login_username",data.username).eq("enabled",true).maybeSingle();
-    if(row.error||!row.data)throw new Error("TEST_LOGIN_CREDENTIALS");
+    const row=await supabaseAdmin.from("preview_test_accounts").select("slot").eq("login_username",data.username).maybeSingle();
+    if(row.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+    if(!row.data)throw new Error("TEST_LOGIN_CREDENTIALS");
     const {verifiedTestCustomer,bindTestSession}=await import("./test-password.server");
+    stage="identity";
     const customer=await verifiedTestCustomer(supabaseAdmin,row.data.slot);
+    if(!customer.enabled)throw new Error("TEST_ACCOUNT_DISABLED");
     const url=process.env["SUPABASE_URL"],key=process.env["SUPABASE_PUBLISHABLE_KEY"];if(!url||!key)throw new Error("TEST_LOGIN_UNAVAILABLE");
     const {publicDatabase}=await import("./public-db.server"),isolated=publicDatabase(url,key);
+    stage="password";
     const verified=await isolated.auth.signInWithPassword({email:customer.email,password:data.password});
-    if(verified.error||!verified.data.session)throw new Error("TEST_LOGIN_CREDENTIALS");
+    if(verified.error)throw new Error(testAuthFailure(verified.error));
+    if(!verified.data.session)throw new Error("TEST_LOGIN_UNAVAILABLE");
+    stage="lease";
     const session=await bindTestSession(supabaseAdmin,isolated,verified.data.session,row.data.slot,origin);
     const recorded=await supabaseAdmin.from("preview_test_login_attempts").update({outcome:"success"}).eq("id",attempt.attempt_id);
     if(recorded.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
     return session;
   }catch(error){
-    await supabaseAdmin.from("preview_test_login_attempts").update({outcome:"failed"}).eq("id",attempt.attempt_id);
-    throw new Error(error instanceof Error&&error.message==="TEST_LOGIN_UNAVAILABLE"?"TEST_LOGIN_UNAVAILABLE":"TEST_LOGIN_CREDENTIALS");
+    const code=testLoginCode(error),credentialFailure=code==="TEST_LOGIN_CREDENTIALS";
+    if(code==="TEST_LOGIN_UNAVAILABLE")console.warn("Test customer sign-in unavailable",{stage,host:request.host});
+    await supabaseAdmin.from("preview_test_login_attempts").update(credentialFailure?{outcome:"failed"}:{outcome:"refused",admitted:false}).eq("id",attempt.attempt_id);
+    throw new Error(code);
   }
 });
 export const getManagedTestCustomers=createServerFn({method:"GET"}).middleware([requireFounder]).handler(async()=>{

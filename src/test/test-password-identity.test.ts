@@ -16,7 +16,7 @@ describe("password sign-in customer isolation",()=>{
   it("refuses a founder-disabled account before binding a session",async()=>{
     const isolated={rpc:vi.fn()} as unknown as SupabaseClient<Database>;
     const session={user:{id:"test-user"}} as Session;
-    await expect(bindTestSession(fixture({enabled:false}),isolated,session,1,"https://mekong-mosaic-guide.lovable.app")).rejects.toThrow("TEST_LOGIN_CREDENTIALS");
+    await expect(bindTestSession(fixture({enabled:false}),isolated,session,1,"https://mekong-mosaic-guide.lovable.app")).rejects.toThrow("TEST_ACCOUNT_DISABLED");
     expect(isolated.rpc).not.toHaveBeenCalled();
   });
 });

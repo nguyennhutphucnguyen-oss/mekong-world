@@ -22,6 +22,19 @@ import { LoginPoster } from "@/components/mekong/login-poster";
 
 beforeEach(() => { vi.clearAllMocks(); });
 describe("landing customer password entry", () => {
+  it("keeps the entered password when the server is unavailable and never installs a session", async () => {
+    mocks.login.mockRejectedValueOnce(new Error("TEST_LOGIN_UNAVAILABLE"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><LoginPoster /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập tài khoản thử nghiệm" }));
+    fireEvent.change(await screen.findByLabelText("Tên đăng nhập"), { target: { value: "khachthu1" } });
+    fireEvent.change(screen.getByLabelText("Mật khẩu", { exact: true }), { target: { value: "fixture-password" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Đăng nhập$/ }));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Mật khẩu", { exact: true })).toHaveValue("fixture-password");
+    expect(screen.getByLabelText("Mật khẩu", { exact: true })).toHaveAttribute("type", "password");
+    expect(mocks.setSession).not.toHaveBeenCalled();
+  });
   it("opens the existing customer form even with owner developer access unavailable and preserves lockout", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><LoginPoster /></QueryClientProvider>);
