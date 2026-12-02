@@ -12,6 +12,7 @@ import {
 } from "./validation";
 import { reactionSchema, nextReaction, storedReaction } from "./reactions";
 import {profileCountryPatch} from "./profile-country";
+import {profileHandlePatch} from "./profile-username";
 import { postSelect } from "./post-select";
 export { postSelect } from "./post-select";
 export const getDiscovery = createServerFn({ method: "GET" }).handler(async () => {
@@ -88,8 +89,11 @@ export const saveProfile = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
   .inputValidator((input) => profileSchema.extend({country_changed:z.boolean().default(false)}).parse(input))
   .handler(async ({ data, context }) => {
-    const {country,country_changed,...fields}=data;
-    const result = await context.supabase.from("profiles").update({...fields,...profileCountryPatch(country,country_changed)}).eq("id", context.userId);
+    const {country,country_changed,handle,...fields}=data;
+    const current = await context.supabase.from("profiles").select("handle,public_handle,pi_username").eq("id",context.userId).single();
+    if(current.error)throw new Error("Profile unavailable");
+    const handlePatch=profileHandlePatch(current.data,handle);
+    const result = await context.supabase.from("profiles").update({...fields,...handlePatch,...profileCountryPatch(country,country_changed)}).eq("id", context.userId);
     if (result.error)
       throw new Error(
         result.error.code === "23505" ? "This @username is already taken" : result.error.message,
@@ -290,12 +294,12 @@ export const getProfileExtras = createServerFn({ method: "GET" })
       db.from("profiles").select("avatar_path, cover_path").eq("id", uid).single(),
       db
         .from("follows")
-        .select("profiles!follows_follower_id_fkey(id, username, handle)")
+        .select("profiles!follows_follower_id_fkey(id, username, handle:public_handle)")
         .eq("following_id", uid)
         .limit(200),
       db
         .from("follows")
-        .select("profiles!follows_following_id_fkey(id, username, handle)")
+        .select("profiles!follows_following_id_fkey(id, username, handle:public_handle)")
         .eq("follower_id", uid)
         .limit(200),
       db.from("saved_posts").select("post_id").eq("user_id", uid).limit(200),

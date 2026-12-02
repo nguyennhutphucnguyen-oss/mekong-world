@@ -83,7 +83,7 @@ export const getMemberShares = createServerFn({ method: "GET" }).inputValidator(
 export const getSharedOriginal = createServerFn({ method: "GET" }).inputValidator(i => z.uuid().parse(i)).handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "private, no-store");
   const { url, key } = env(); const { viewerDatabase } = await import("./public-db.server"); const db = await viewerDatabase(url, key);
-  const r = await db.from("posts").select("id,body,created_at,media_path,media_type,user_id,link_url,profiles!posts_user_id_fkey(username,handle,avatar_path)").eq("id", data).eq("status", "published").eq("is_draft", false).maybeSingle();
+  const r = await db.from("posts").select("id,body,created_at,media_path,media_type,user_id,link_url,profiles!posts_user_id_fkey(username,handle:public_handle,avatar_path)").eq("id", data).eq("status", "published").eq("is_draft", false).maybeSingle();
   if (r.error || !r.data) return null;
   return r.data;
 });

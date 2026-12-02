@@ -11,7 +11,7 @@ export const saveContentPrivacy = createServerFn({ method:"POST" }).middleware([
  if(r.error)throw new Error("Privacy settings could not be saved");return true;
 });
 export const getBlockedMembers=createServerFn({method:"GET"}).middleware([requireActiveAccount]).handler(async({context})=>{
- const r=await context.supabase.from("member_blocks").select("blocked_id,profiles!member_blocks_blocked_id_fkey(username,handle)").eq("user_id",context.userId).order("created_at",{ascending:false}).limit(100);
+ const r=await context.supabase.from("member_blocks").select("blocked_id,profiles!member_blocks_blocked_id_fkey(username,handle:public_handle)").eq("user_id",context.userId).order("created_at",{ascending:false}).limit(100);
  if(r.error)throw new Error("Blocked members unavailable");return r.data;
 });
 export const setMemberBlocked=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({id:z.uuid(),blocked:z.boolean()}).strict().parse(i)).handler(async({data,context})=>{

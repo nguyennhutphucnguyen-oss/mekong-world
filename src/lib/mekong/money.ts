@@ -37,9 +37,9 @@ export function moneyText(amount: number, currency: string, display: string, sna
   const p = moneyParts(amount, currency, display, snapshot, locale, now);
   return p.pi ? `${p.fiat} · ≈ ${p.pi}` : p.fiat;
 }
-/** Display currency: saved choice, then consented GPS country, then request-IP country, else USD. */
-export function pickDisplayCurrency(o: { saved?: string | null; gpsCountry?: string | null; ipCountry?: string | null }) {
+/** Explicit choice wins; a chosen profile country supplies the default before location fallbacks. */
+export function pickDisplayCurrency(o: { saved?: string | null; profileCountry?: string | null; gpsCountry?: string | null; ipCountry?: string | null }) {
   if (o.saved && FIAT_CODES.includes(o.saved)) return o.saved;
-  for (const c of [o.gpsCountry, o.ipCountry]) { const v = c ? customerCurrency(c) : null; if (v) return v; }
+  for (const c of [o.profileCountry, o.gpsCountry, o.ipCountry]) { const v = c ? customerCurrency(c) : null; if (v) return v; }
   return "USD";
 }

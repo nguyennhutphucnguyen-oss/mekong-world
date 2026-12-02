@@ -60,7 +60,7 @@ function ReactorList({ ids, reactions }: { ids: string[]; reactions: Record<stri
   const { language } = useMekong();
   const [people, setPeople] = useState<Record<string, { username: string; handle: string }>>({});
   useEffect(() => { let on = true; if (!ids.length) return;
-    void import("@/integrations/supabase/client").then(async ({ supabase }) => { const r = await supabase.from("profiles").select("id, username, handle").in("id", ids.slice(0, 200)); if (on && r.data) setPeople(Object.fromEntries(r.data.map(p => [p.id, p]))); });
+    void import("@/integrations/supabase/client").then(async ({ supabase }) => { const r = await supabase.from("profiles").select("id, username, handle:public_handle").in("id", ids.slice(0, 200)); if (on && r.data) setPeople(Object.fromEntries(r.data.map(p => [p.id, p]))); });
     return () => { on = false; }; }, [ids.join(",")]);
   return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji"><EmojiGlyph emoji={emojiOf(reactions[id])}/></span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><MemberIdentity name={p.username} userId={id}/> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
 }

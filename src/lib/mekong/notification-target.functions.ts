@@ -12,7 +12,7 @@ export const resolveNotificationTarget=createServerFn({method:"POST"}).middlewar
     if(!actor||!n.actor_ids.includes(actor)&&n.actor_id!==actor)return {kind:"unavailable"};
     const blocked=await db.rpc("privacy_blocked",{_a:viewer,_b:actor});
     if(blocked.error||blocked.data)return {kind:"unavailable"};
-    const profile=await db.from("profiles").select("handle").eq("id",actor).maybeSingle();
+    const profile=await db.from("profiles").select("handle:public_handle").eq("id",actor).maybeSingle();
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const control=await supabaseAdmin.from("account_controls").select("suspended").eq("user_id",actor).maybeSingle();
     return profile.data?.handle&&!control.error&&!control.data?.suspended?{kind:"profile",handle:profile.data.handle}:{kind:"unavailable"};

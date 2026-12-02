@@ -932,6 +932,27 @@
       "when": 1796212246518,
       "tag": "0132_require_independent_business_claim_review",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1796213112376,
+      "tag": "0133_verified_pi_public_username",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796213157637,
+      "tag": "0134_public_username_projection",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796213417488,
+      "tag": "0135_preserve_analytics_view_username_projection",
+      "breakpoints": true
     }
   ]
 }

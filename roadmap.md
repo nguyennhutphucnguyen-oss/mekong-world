@@ -109,3 +109,13 @@
 - [x] Facebook-style shared post card order (not Flow)
 - [x] Country live chat in Cộng đồng tab (realtime presence, translation, rate limit, Forum Connect room)
 - [ ] Verify Chia sẻ and chat end-to-end with two signed-in Pi accounts (needs real sign-in)
+
+## Current request: verified Pi usernames and load warning
+- [x] Synchronize verified Pi public usernames without deleting legacy handles; lock client edits and preserve display names/test/owner access.
+- [x] Update profile/onboarding and every public username projection; add and run rule tests and phone checks.
+- [x] Diagnose high-load warning from telemetry and Cloud metrics; correct confirmed redundant requests.
+- [x] Profile cover: diagnose current control, owner-only menu/upload/template/remove, 5 MB JPG/PNG/WebP, crop preview and WebP compression, clear errors and old-media cleanup.
+- [x] Currency picker: shared image flags, localized names, code/name/country search, country/VND/USD/EUR pin order and country-derived default without changing rates.
+- [x] Run cover/currency tests and phone verification; do not publish.
+
+Verification limits: real Pi Browser/device login was unavailable; official /me responses were simulated only in isolated tests. High-load banner source is unconfirmed; Cloud health showed no exhaustion and profile stayed idle without API repeats.

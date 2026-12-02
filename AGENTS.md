@@ -52,7 +52,7 @@ use the editor.
 - Preserve original fiat catalog/review prices; display only validated real shared-cache conversion quotes with source timestamps, never fabricated rates or payment flows.
 - Ownership approval uses a row-locked administrator RPC, separate private claims and one approved owner per place; editable public profile metadata cannot confer business verification.
 - Profile photos live in private `profile-media` (uploader-only direct reads); avatars/covers are signed server-side for public post authors or the owner, so images sync without broad bucket access.
-- Unique @handle (case-insensitive index) is separate from the display `username`; follows respect `is_private`, saved posts are owner-only.
+- Public handles use database-derived public_handle; verified Pi links sync exact names and block edits. Legacy handles and editable display names remain.
 - Classify persisted pending posts/comments and images through the server-only Gateway SDK; only a service-role finalization RPC publishes AI-approved content after an atomic suspension recheck, so direct requests cannot bypass moderation.
 - Keep videos, unavailable AI checks and uncertain decisions unpublished; store owner appeals separately and reuse administrator review/audit tools rather than automatically replaying unknown inference outcomes.
 

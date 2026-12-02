@@ -21,6 +21,7 @@ import {pageHead} from "@/lib/mekong/content";
 import {AccountStatus} from "@/components/mekong/account-status";
 import {sessionFailure} from "@/lib/mekong/session-recovery";
 import {supabase} from "@/integrations/supabase/client";
+import {initialDisplayName} from "@/lib/mekong/profile-username";
 export const Route=createFileRoute("/welcome")({
   validateSearch:z.object({step:z.coerce.number().int().min(1).max(4).optional()}),
   head:()=>pageHead(onboardingWords.en.metadataTitle,onboardingWords.en.metadataDescription),
@@ -43,7 +44,7 @@ function Welcome() {
     const target=onboardingTarget({validSession:true,returning:true,completed:!!q.data.onboarding_completed_at,existingProfile:!q.data.onboarding_required,business:q.data.account_type==="business"});
     if(target==="home"){void navigate({to:"/",replace:true});return;}
     if(target==="business"){void navigate({to:"/business",replace:true});return;}
-    setName(q.data.piUsername ?? q.data.username);
+    setName(previous=>previous || initialDisplayName(q.data.username,q.data.piUsername));
     // A new account's legacy default is not a country choice made by the member.
     setCountry(q.data.onboarding_required ? "" : q.data.country_code ?? "");setStep(3);
   },[ready,user?.id,q.data,success]);
@@ -68,6 +69,7 @@ function Welcome() {
       {step===3&&user&&<section className="onboarding-form-panel profile-setup-panel">
         <div className="profile-setup-heading"><h1>{copy.profileTitle}</h1><p>{en?"Complete your details to personalize your journey":"Hoàn thiện thông tin để cá nhân hóa hành trình của bạn"}</p></div>
         <form noValidate onSubmit={e=>{e.preventDefault();mutation.reset();const next=onboardingFieldErrors({name,country,language,accepted},language);setFieldErrors(next);if(!Object.keys(next).length)mutation.mutate();}} className="profile-setup-form">
+          {q.data?.piUsername && <p className="flex min-w-0 items-center gap-2 text-sm text-primary"><span className="truncate">@{q.data.piUsername}</span><small className="shrink-0">π · {en ? "From your Pi account" : "Theo tài khoản Pi"}</small></p>}
           <label className="profile-setup-field" data-invalid={!!fieldErrors.name}><span><UserRound aria-hidden="true"/>{copy.displayName}</span><Input aria-invalid={!!fieldErrors.name} value={name} onChange={e=>{setName(e.target.value);clearError("name");}} minLength={2} maxLength={40} required autoComplete="nickname"/></label>
           <div className="profile-setup-field" data-invalid={!!fieldErrors.country}><label><Flag aria-hidden="true"/>{copy.country}</label><CountrySelect value={country} onChange={c=>{setCountry(c);clearError("country");}} language={language} label={copy.country} required/></div>
           <div className="profile-setup-field" data-invalid={!!fieldErrors.language}><label><Languages aria-hidden="true"/>{en?copy.language:"Ngôn ngữ ứng dụng"}</label><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en"){setLanguage(l);clearError("language");}}} label={copy.language}/></div>

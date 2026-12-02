@@ -5,14 +5,14 @@ import { postSelect } from "./data.functions";
 import { visibleToVisitor, publicHandle } from "./public-profile";
 
 export const getPublicProfile = createServerFn({ method: "GET" })
-  .inputValidator((i) => z.object({ handle: z.string().trim().min(1).max(60).regex(/^[\p{L}\p{N}_.-]+$/u) }).parse(i))
+  .inputValidator((i) => z.object({ handle: z.string().trim().min(1).max(100).regex(/^[\p{L}\p{N}_.-]+$/u) }).parse(i))
   .handler(async ({ data }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const h = data.handle.replace(/^@/, "");
     const link = await db.from("pi_identity_links").select("user_id, pi_username").ilike("pi_username", h).maybeSingle();
     const prof = link.data
-      ? await db.from("profiles").select("id, username, handle, bio, country, country_code, avatar_path, cover_path, is_private").eq("id", link.data.user_id).maybeSingle()
-      : await db.from("profiles").select("id, username, handle, bio, country, country_code, avatar_path, cover_path, is_private").ilike("handle", h).maybeSingle();
+      ? await db.from("profiles").select("id, username, handle:public_handle, bio, country, country_code, avatar_path, cover_path, is_private").eq("id", link.data.user_id).maybeSingle()
+      : await db.from("profiles").select("id, username, handle:public_handle, bio, country, country_code, avatar_path, cover_path, is_private").ilike("handle", h).maybeSingle();
     if (!prof.data) return { state: "missing" as const };
     const p = prof.data;
     const control = await db.from("account_controls").select("suspended").eq("user_id", p.id).maybeSingle();

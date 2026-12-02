@@ -83,3 +83,8 @@
 - Business opening hours are stored as `general.hours_v2` (timezone, shifts, holidays) with the legacy `hours`/`opening_hours` derived for older readers; served languages are ISO codes in `general.served_languages`.
 - Post guard triggers exclude privacy-only columns; privacy changes never reset moderation/revision.
 - Composer audience is validated before writes and applied through the owner privacy RPC before moderation; omitted legacy edit fields preserve stored audiences, and new posts never offer followers-only creation.
+
+## Profile identity and cover updates
+- Profile username reads alias public_handle as handle; the legacy local handle is never overwritten, while the verified-link trigger and profile guard protect Pi names against direct client writes.
+- Cover edits use the authenticated cover wrapper and admitted owner paths, compare the previous cover before saving, and remove only unreferenced owner media server-side; this includes service-uploaded objects without owner_id.
+- Display currency defaults to the selected profile country unless explicitly overridden; catalog search and SVG representatives are device-only and never change exchange-rate calculations.

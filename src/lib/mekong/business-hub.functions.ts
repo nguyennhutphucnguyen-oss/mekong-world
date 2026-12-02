@@ -50,7 +50,7 @@ export const getBusinessReviews = createServerFn({ method: "GET" }).middleware([
   const owner = p.data.owner_id, postIds = posts.data.map(x => x.id), userIds = [...new Set(posts.data.map(x => x.user_id))];
   const [replies, profiles] = await Promise.all([
     owner && postIds.length ? context.supabase.from("comments").select("post_id").in("post_id", postIds).eq("user_id", owner) : Promise.resolve({ data: [] as { post_id: string }[] }),
-    userIds.length ? context.supabase.from("profiles").select("id,username,handle").in("id", userIds) : Promise.resolve({ data: [] as { id: string; username: string; handle: string | null }[] }),
+    userIds.length ? context.supabase.from("profiles").select("id,username,handle:public_handle").in("id", userIds) : Promise.resolve({ data: [] as { id: string; username: string; handle: string | null }[] }),
   ]);
   const replied = new Set((replies.data ?? []).map(c => c.post_id)), who = new Map((profiles.data ?? []).map(x => [x.id, x]));
   return posts.data.map(x => ({ id: x.id, body: (x.body ?? "").slice(0, 280), rating: x.rating, created_at: x.created_at, replied: replied.has(x.id), author: who.get(x.user_id)?.username ?? "" }));

@@ -18,7 +18,7 @@ export const listNotifications = createServerFn({ method: "POST" }).middleware([
     const actorIds = [...new Set(r.data.flatMap(n => n.actor_ids.slice(0, 3)))];
     const postIds = [...new Set(r.data.map(n => n.post_id).filter((x): x is string => !!x))];
     const [people, posts] = await Promise.all([
-      actorIds.length ? context.supabase.from("profiles").select("id,username,handle,avatar_path").in("id", actorIds) : Promise.resolve({ error: null, data: [] as { id: string; username: string; handle: string; avatar_path: string | null }[] }),
+      actorIds.length ? context.supabase.from("profiles").select("id,username,handle:public_handle,avatar_path").in("id", actorIds) : Promise.resolve({ error: null, data: [] as { id: string; username: string; handle: string; avatar_path: string | null }[] }),
       postIds.length ? context.supabase.from("posts").select("id,user_id,status,media_path,media_type,forum_country,is_gallery,is_flow,is_draft,media_visibility,audience").in("id", postIds) : Promise.resolve({ error: null, data: [] as { id: string; user_id: string; status: string; media_path: string | null; media_type: string | null; forum_country: string | null; is_gallery: boolean; is_flow: boolean; is_draft:boolean; media_visibility:string; audience:string }[] }),
     ]);
     // Recipient-scoped notification rows authorize this narrow privacy check and profile signing.

@@ -51,6 +51,7 @@ import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
 import { explorerSummary } from "@/lib/mekong/explorer";
+import {ProfileCoverEditor} from "@/components/mekong/profile-cover-editor";
 export const Route = createFileRoute("/profile")({
   validateSearch:z.object({moment:z.uuid().optional(),comment:z.uuid().optional(),settings:z.string().optional(),view:z.string().optional(),tab:z.enum(["share","posts","feedback"]).optional()}),
   head: () =>
@@ -93,7 +94,7 @@ function Profile() {
       save({
         data: {...profileSchema.parse({
           username: form.get("username"),
-          handle: form.get("handle"),
+          ...(form.has("handle")?{handle:form.get("handle")}:{}),
           is_private: form.get("is_private") === "on",
           country: form.get("country"),
           bio: form.get("bio"),
@@ -181,7 +182,7 @@ function Profile() {
   const ex = extras.data;
   const en = language === "en";
   const favoritePlaces = discovery.places.filter((p) => favorites.some((f) => f.place_id === p.id));
-  const piName = typeof user.user_metadata?.["pi_username"] === "string" ? String(user.user_metadata["pi_username"]) : null;
+  const piName = profile.pi_username;
   const countryCode = countryFromProfile(profile.country ?? "");
   const drafts = posts.filter((p) => p.is_draft);
   const published = posts.filter((p) => !p.is_draft);
@@ -196,10 +197,7 @@ function Profile() {
   return (
     <div className="profile-page fade-in" style={myIdentity?.kind === "individual" ? rankTheme(myIdentity.level) : undefined}>
       <section className="pf-cover" style={ex?.coverUrl ? { backgroundImage: `url(${ex.coverUrl})` } : undefined}>
-        <label className="pf-cover-edit">
-          <Camera size={15} /><span>{en ? uiCopy.u_7a6b971b70 : uiCopy.u_7a6b971b70}</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={en ? uiCopy.u_905ad7eb5c : uiCopy.u_905ad7eb5c} onChange={(e) => { pickPhoto("cover", e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
+        <ProfileCoverEditor userId={user.id} en={en} hasCover={!!profile.cover_path}/>
       </section>
       <div className="pf-body">
         <ProfileAvatarIdentity identity={myIdentity}><label className="pf-avatar" title={en ? uiCopy.u_c42e10b2ca : uiCopy.u_c42e10b2ca}>
@@ -212,6 +210,7 @@ function Profile() {
           {profile.bio && <p className={`pf-bio ${bioOpen ? "" : "line-clamp-3"}`}>{profile.bio}</p>}
           {profile.bio && profile.bio.length > 140 && <button type="button" className="pf-more" onClick={() => setBioOpen(o => !o)}>{bioOpen ? (en ? uiCopy.u_b123316808 : uiCopy.u_b123316808) : (en ? uiCopy.u_b773dc5ed8 : uiCopy.u_b773dc5ed8)}</button>}
           <div className="pf-chips">
+            {profile.is_test && !piName && <span className="pf-chip">{en ? "Test account" : "Tài khoản thử nghiệm"}</span>}
             {profile.country && <span className="pf-chip">{countryCode && <CountryFlag code={countryCode} language={language} />}{countryCode ? countryName(countryCode, language) : profile.country}</span>}
             {badges.map((b) => <span key={b.id} className="rank-chip founding-badge">{en ? b.en : b.vi}</span>)}
           </div>
@@ -325,13 +324,14 @@ function Profile() {
             <div className="field">
               <label htmlFor="country">{t.country}</label>
               <CountryField defaultValue={profile.country} name="country" language={language} label={t.country} required onChange={()=>setCountryChanged(true)}/>
-              <DisplayCurrencyRow initiallyOpen={settings === "currency"}/>
+              <DisplayCurrencyRow initiallyOpen={settings === "currency"} country={profile.country}/>
             </div>
           </div>
           <div className="field-row">
             <div className="field">
               <label htmlFor="profile-handle">{en ? uiCopy.u_2bc7a98fa2 : uiCopy.u_2bc7a98fa2}</label>
-              <Input id="profile-handle" name="handle" defaultValue={profile.handle} minLength={3} maxLength={30} pattern="[a-zA-Z0-9_.]{3,30}" required />
+              <Input id="profile-handle" {...(!piName?{name:"handle"}: {})} defaultValue={profile.handle} readOnly={!!piName} className={piName ? "bg-muted text-muted-foreground cursor-not-allowed" : undefined} {...(!piName?{minLength:3,maxLength:30,pattern:"[a-zA-Z0-9_.]{3,30}",required:true}:{})} />
+              {piName ? <small className="flex items-center gap-1 text-muted-foreground"><ShieldCheck size={14} aria-hidden="true"/>π · {en ? "From your Pi account" : "Theo tài khoản Pi"}</small> : profile.is_test && <small className="text-muted-foreground">{en ? "Test account" : "Tài khoản thử nghiệm"}</small>}
             </div>
             <label className="privacy-toggle">
               <input type="checkbox" name="is_private" defaultChecked={profile.is_private} />

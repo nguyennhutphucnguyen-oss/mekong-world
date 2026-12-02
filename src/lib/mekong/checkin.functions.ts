@@ -28,7 +28,7 @@ export const appealCheckin = createServerFn({ method: "POST" }).middleware([requ
   });
 export const getFounderCheckins = createServerFn({ method: "GET" }).middleware([requireFounder])
   .inputValidator((i) => z.object({ page: z.number().int().min(0).max(10000), status: z.enum(["flagged", "verified", "revoked"]) }).parse(i)).handler(async ({ data, context }) => {
-    const r = await context.supabase.from("explorer_checkins").select("id,user_id,status,signals,distance_m,accuracy_m,review_note,created_at,places(name),reference_places(name),profiles(username,handle),explorer_checkin_appeals(reason,resolved)", { count: "exact" }).not("canonical_key", "like", "merged:%")
+    const r = await context.supabase.from("explorer_checkins").select("id,user_id,status,signals,distance_m,accuracy_m,review_note,created_at,places(name),reference_places(name),profiles(username,handle:public_handle),explorer_checkin_appeals(reason,resolved)", { count: "exact" }).not("canonical_key", "like", "merged:%")
       .eq("status", data.status).order("created_at", { ascending: false }).range(data.page * 20, data.page * 20 + 19);
     if (r.error) throw new Error("Check-ins unavailable");
     return { rows: r.data, total: r.count ?? 0 };

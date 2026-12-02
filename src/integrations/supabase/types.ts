@@ -4098,6 +4098,8 @@ export type Database = {
           onboarding_completed_at: string | null
           onboarding_consent_at: string | null
           onboarding_required: boolean
+          pi_username: string | null
+          public_handle: string
           username: string
         }
         ComputedFields: never
@@ -4116,6 +4118,8 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_consent_at?: string | null
           onboarding_required?: boolean
+          pi_username?: string | null
+          public_handle?: never
           username?: string
         }
         Update: {
@@ -4133,6 +4137,8 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_consent_at?: string | null
           onboarding_required?: boolean
+          pi_username?: string | null
+          public_handle?: never
           username?: string
         }
         Relationships: []

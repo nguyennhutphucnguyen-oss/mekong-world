@@ -1,0 +1,1 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.founder_analytics_users(integer)'::regprocedure) INTO definition; definition:=replace(definition,'pr.public_handle AS handle','(SELECT p.public_handle FROM public.profiles p WHERE p.id=pr.id) AS handle'); EXECUTE definition; END $$;

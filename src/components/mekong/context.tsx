@@ -1,6 +1,6 @@
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
@@ -16,6 +16,7 @@ import { getLanguagePreferences, saveLanguagePreferences } from "@/lib/mekong/tr
 import { resolveInterfaceLanguage } from "@/lib/mekong/interface-language";
 import { resolveLanguage, navigationWords, type TranslationLanguage } from "@/lib/mekong/languages";
 import { postSelect } from "@/lib/mekong/post-select";
+import { refreshForAuthEvent } from "@/lib/mekong/auth-transitions";
 const Context = createContext<{
   language: Language;
   setLanguage: (l: Language) => void;
@@ -27,9 +28,10 @@ const Context = createContext<{
   user: User | null;
   ready: boolean;
   localCurrency: string;
+  profileCountry: string | null;
   setLocalCurrency: (currency: string) => void;
   noteGpsCountry: (country: string | null) => void;
-}>({ language: "en", setLanguage: () => {}, preferredLanguage: "en", setPreferredLanguage: () => {}, autoTranslate: false, setAutoTranslate: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", setLocalCurrency: () => {}, noteGpsCountry: () => {} });
+}>({ language: "en", setLanguage: () => {}, preferredLanguage: "en", setPreferredLanguage: () => {}, autoTranslate: false, setAutoTranslate: () => {}, t: words.en, user: null, ready: false, localCurrency: "USD", profileCountry:null, setLocalCurrency: () => {}, noteGpsCountry: () => {} });
 export function MekongProvider({ children }: { children: ReactNode }) {
  const uiCopy = useUiCopy();
 
@@ -46,6 +48,10 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   const writePreferences = useServerFn(saveLanguagePreferences);
   const preferences = useQuery({queryKey:["private","language-preferences",user?.id],enabled:!!user,queryFn:()=>readPreferences(),retry:false});
   const interfaceProfile = useQuery({queryKey:["private","interface-language",user?.id],enabled:!!user,staleTime:60000,queryFn:async()=>{if(!user)return null;const r=await supabase.from("profiles").select("country_code,language").eq("id",user.id).maybeSingle();if(r.error)throw r.error;return r.data;},retry:false});
+  const profileCountry=interfaceProfile.data?.country_code??null;
+  const profileCurrency=useRef<string|null>(null);
+  profileCurrency.current=profileCountry?customerCurrency(profileCountry):null;
+  useEffect(()=>{if(!localStorage.getItem("mekong-local-currency")&&profileCurrency.current)setCurrency(profileCurrency.current);},[profileCountry]);
   useEffect(()=>{if(preferences.data){setPreferred(resolveLanguage(preferences.data.language_code));setAutomatic(preferences.data.auto_translate);}},[preferences.data]);
   useEffect(()=>{const explicit=localStorage.getItem("mekong-interface-language");const previous=preferences.data?.language_code ?? localStorage.getItem("mekong-language") ?? interfaceProfile.data?.language ?? navigator.language;setLang(resolveInterfaceLanguage(explicit ?? previous,interfaceProfile.data?.country_code));},[preferences.data,interfaceProfile.data]);
   useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir="ltr";},[language]);
@@ -61,11 +67,11 @@ export function MekongProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem("mekong-local-currency");
     if (stored && FIAT_CODES.includes(stored)) { setCurrency(stored); setCurrencyChosen(true); return; }
-    void ipCountry().then(r => { if (!currencyChosen) setCurrency(c => gpsCurrency ?? (c === "USD" ? pickDisplayCurrency({ ipCountry: r.country }) : c)); }).catch(() => {});
+    void ipCountry().then(r => { if (!localStorage.getItem("mekong-local-currency")&&!profileCurrency.current) setCurrency(c => gpsCurrency ?? (c === "USD" ? pickDisplayCurrency({ ipCountry: r.country }) : c)); }).catch(() => {});
   }, []);
   function noteGpsCountry(country: string | null) {
     const v = country ? customerCurrency(country) : null;
-    if (!v || currencyChosen || localStorage.getItem("mekong-local-currency")) return;
+    if (!v || currencyChosen || profileCurrency.current || localStorage.getItem("mekong-local-currency")) return;
     setGpsCurrency(v); setCurrency(v);
   }
   function setLocalCurrency(currency: string) {
@@ -78,6 +84,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
     const initial=resolveLanguage(stored??navigator.language);setPreferred(initial);setLang(resolveInterfaceLanguage(localStorage.getItem("mekong-interface-language") ?? stored ?? navigator.language));
     setAutomatic(localStorage.getItem("mekong-auto-translate")==="true");
     let active = true;
+    let identityId: string | null = null;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -90,10 +97,13 @@ export function MekongProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         setReady(true);
       }
-      if ((event === "INITIAL_SESSION" && session?.user) || event === "SIGNED_IN" || event === "USER_UPDATED") {
-        client.invalidateQueries();
+      const nextId=session?.user.id ?? null;
+      if (refreshForAuthEvent(event,identityId,nextId)) {
+        client.invalidateQueries({queryKey:["private"]});
+        client.invalidateQueries({queryKey:["discovery"]});
         router.invalidate();
       }
+      identityId=nextId;
       if (event === "SIGNED_OUT") {
         client.removeQueries({ queryKey: ["private"] });
         client.removeQueries({ queryKey: ["public-profile"] });
@@ -119,7 +129,7 @@ export function MekongProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("mekong-interface-language",l);
   }
   return (
-    <Context.Provider value={{ language, setLanguage, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, t: {...words[language],...navigationWords(language)}, user, ready, localCurrency, setLocalCurrency, noteGpsCountry }}>
+    <Context.Provider value={{ language, setLanguage, preferredLanguage, setPreferredLanguage, autoTranslate, setAutoTranslate, t: {...words[language],...navigationWords(language)}, user, ready, localCurrency, profileCountry, setLocalCurrency, noteGpsCountry }}>
       {children}
     </Context.Provider>
   );
@@ -151,7 +161,7 @@ export function usePrivateData() {
       if (posts.error) throw new Error(posts.error.message);
       if (favorites.error) throw new Error(favorites.error.message);
       return {
-        profile: {...profile.data, country: profile.data.country_code ?? ""},
+        profile: {...profile.data, handle: profile.data.public_handle, country: profile.data.country_code ?? ""},
         posts: posts.data,
         favorites: favorites.data,
         isAdmin: role.data === true,

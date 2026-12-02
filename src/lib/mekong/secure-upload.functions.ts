@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { UPLOAD_BUCKETS, validUploadPath } from "./upload-budget";
 import { captureEvidenceSchema } from "./moment-distribution";
+import {coverFileError} from "./profile-cover";
 
 export const secureMediaUpload = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
   .inputValidator((input: FormData) => {
@@ -12,6 +13,10 @@ export const secureMediaUpload = createServerFn({ method: "POST" }).middleware([
     return { file, bucket: z.enum(UPLOAD_BUCKETS).parse(input.get("bucket")), path: z.string().max(300).parse(input.get("path")), locationConsent: input.get("locationConsent") === "true" };
   }).handler(async ({ data, context }) => {
     if (!validUploadPath(data.path, context.userId)) throw new Error("Use your own upload path");
+    if(data.bucket==="profile-media"&&data.path.split("/")[1]?.startsWith("cover-")){
+      const failure=coverFileError(data.file);if(failure)throw new Error(failure);
+      if(data.file.type!=="image/webp")throw new Error("Cover uploads must be WebP");
+    }
     if (data.bucket === "flow-music") {
       const founder = await context.supabase.rpc("is_founder");
       if (founder.error || !founder.data) throw new Error("Founder permission required");

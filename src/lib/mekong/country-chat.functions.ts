@@ -7,7 +7,7 @@ import { chatFilter } from "./chat-filter";
 import { unicodeEmojiSchema } from "./emoji";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-const CHAT_SELECT = "id,country,user_id,body,language,created_at,reply_to,is_test,profiles!country_chat_messages_user_id_fkey(username,handle,avatar_path,country_code),chat_message_reactions!chat_message_reactions_message_id_fkey(user_id,reaction,reaction_emoji)" as const;
+const CHAT_SELECT = "id,country,user_id,body,language,created_at,reply_to,is_test,profiles!country_chat_messages_user_id_fkey(username,handle:public_handle,avatar_path,country_code),chat_message_reactions!chat_message_reactions_message_id_fkey(user_id,reaction,reaction_emoji)" as const;
 async function readRows(db: SupabaseClient<Database>, room: string, ids: string[]) {
   if (!ids.length) return { messages: [], avatars: {} };
   const result = await db.from("country_chat_messages").select(CHAT_SELECT).in("id", ids).eq("country", room).eq("status", "published").order("created_at");
@@ -67,7 +67,7 @@ export const reactToChat = createServerFn({ method: "POST" }).middleware([requir
   if (result.error) throw new Error("Không cập nhật được cảm xúc"); return true;
 });
 export const getChatReports = createServerFn({ method: "GET" }).middleware([requireFounder]).inputValidator(i => z.number().int().min(0).max(1000).parse(i)).handler(async ({ data, context }) => {
-  const result = await context.supabase.from("chat_message_reports").select("id,reason,report_account,created_at,country_chat_messages!chat_message_reports_message_id_fkey(id,user_id,country,body,status,profiles!country_chat_messages_user_id_fkey(username,handle))", { count: "exact" }).eq("resolved", false).order("created_at", { ascending: false }).range(data * 20, data * 20 + 19);
+  const result = await context.supabase.from("chat_message_reports").select("id,reason,report_account,created_at,country_chat_messages!chat_message_reports_message_id_fkey(id,user_id,country,body,status,profiles!country_chat_messages_user_id_fkey(username,handle:public_handle))", { count: "exact" }).eq("resolved", false).order("created_at", { ascending: false }).range(data * 20, data * 20 + 19);
   if (result.error) throw new Error("Chat reports unavailable"); return { rows: result.data, total: result.count ?? 0 };
 });
 export const reviewChatReport = createServerFn({ method: "POST" }).middleware([requireFounder]).inputValidator(i => z.object({ id: z.uuid(), restore: z.boolean() }).parse(i)).handler(async ({ data, context }) => { const result = await context.supabase.rpc("review_chat_report", { _report: data.id, _restore: data.restore }); if (result.error) throw new Error("Review unavailable"); return true; });

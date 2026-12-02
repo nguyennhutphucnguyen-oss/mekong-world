@@ -2418,7 +2418,7 @@ select {
 .profile-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; align-items: center; }
 .rank-chip { padding: 3px 10px; border-radius: 999px; font-weight: 600; background: var(--secondary); color: var(--primary); border: 1px solid var(--gold); }
 .privacy-toggle { display: flex; gap: 10px; align-items: center; font-size: 13px; align-self: end; padding-bottom: 8px; }
-.crop-area { position: relative; height: 320px; background: #111; border-radius: 12px; overflow: hidden; }
+.crop-area { position: relative; height: min(320px, 42dvh); background: var(--muted); border-radius: 8px; overflow: hidden; }
 .people-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .person-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; min-width: 0; }
 .comment-avatar .avatar { width:40px; height:40px; border:2px solid var(--primary); }
@@ -3044,7 +3044,7 @@ main:has(.flow-page) { padding-inline: 0; }
 /* Profile redesign */
 .profile-page { width: 100%; max-width: 760px; margin: 0 auto; padding-bottom: calc(24px + env(safe-area-inset-bottom)); overflow-x: hidden; }
 .pf-cover { position: relative; aspect-ratio: 16 / 6; background: linear-gradient(135deg, #1f5f45, #4f8f73) center / cover no-repeat; border-radius: 0 0 1.25rem 1.25rem; }
-.pf-cover-edit { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: rgb(255 255 255 / .78); backdrop-filter: blur(8px); color: #1b1b1b; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pf-cover-edit { position: absolute; z-index: 2; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; }
 .pf-body { padding: 0 16px; }
 .pf-avatar { position: relative; display: inline-block; margin-top: -42px; cursor: pointer; }
 .pf-avatar .avatar { width: 84px !important; height: 84px !important; border: 3px solid #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .15); }
