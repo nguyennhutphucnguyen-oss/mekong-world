@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { detectArrival, draftItinerary, excerpt, localityKey, nextRotation, splitExtract, type ReferencePlace } from "@/lib/mekong/knowledge";
+import { detectArrival, draftItinerary, excerpt, localityKey, splitExtract, type ReferencePlace } from "@/lib/mekong/knowledge";
 import { journeyBudget, journeySchema, moveActivity, tripDates, type JourneyActivity } from "@/lib/mekong/journey";
 const ref = (id: string, kind: ReferencePlace["kind"]): ReferencePlace => ({ id, name: id, kind, latitude: 10, longitude: 105, distance_km: 1, image: null, source_url: `https://www.wikidata.org/entity/${id}` });
 const act = (ref_id: string, date: string, cost: number | null, currency = "VND"): JourneyActivity => ({ ref_id, name: ref_id, kind: "attraction", date, estimated_cost: cost, currency_code: currency, note: "", source_url: `https://www.wikidata.org/entity/${ref_id}`, latitude: null, longitude: null });
 describe("Global Knowledge parsing", () => {
   it("splits MediaWiki extracts into lead and headed sections", () => { const m = splitExtract("Lead text.\n== Get in ==\nVisa info.\n=== Entry requirements ===\nPassport."); expect(m.get("__lead")).toBe("Lead text."); expect(m.get("Entry requirements")).toBe("Passport."); });
   it("trims at a sentence end", () => { expect(excerpt("A".repeat(900) + ". " + "B".repeat(900), 1000)).toMatch(/\.$/); });
-});
-describe("Smart Showcase rotation", () => {
-  it("shows every candidate once per cycle and never repeats immediately", () => {
-    let q: number[] = [], last = 0; const seen: number[] = [];
-    for (let i = 0; i < 4; i++) { const n = nextRotation(q, 5, last, () => 0.3); expect(n.index).not.toBe(last); q = n.queue; last = n.index; seen.push(n.index); }
-    expect(new Set(seen).size).toBe(4);
-    const again = nextRotation([], 5, last, Math.random); expect(again.index).not.toBe(last);
-  });
 });
 describe("Smart Journey", () => {
   it("drafts only interest-matching sourced places across days without inventing costs", () => {

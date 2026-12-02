@@ -88,5 +88,5 @@ use the editor.
 - Cover title/underline/subtitle/GPS/weather.
 - Home area selector/Explore card/infinite/carousel inserts.
 - Emoji/letter flags; country-cover badge/link.
-- Bottom captions/separate reaction row.
+- Bottom captions/separate reaction row; comment AI/date duplicate.
 

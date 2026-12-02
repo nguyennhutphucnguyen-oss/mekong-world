@@ -8,7 +8,7 @@ import { POST_PRIVACY_COPY } from "./post-privacy-sheet";
 import { MomentTile } from "./moment-tile";
 import { sc } from "@/lib/mekong/share-copy";
 import { ResharedCard, PollBlock } from "./share-parts";
-import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, MemberIdentity, UserIdentityCorner } from "./identity-badge";
 import { capabilityAllows } from "@/lib/mekong/content-privacy";
@@ -19,7 +19,6 @@ import { trustedMetrics } from "@/lib/mekong/fraud";
 import { MediaControls } from "./media-controls";
 import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
-import { originalPrice } from "@/lib/mekong/place-validation";
 import { Money } from "./money";
 import { useEffect, useRef, useState } from "react";
 import { EmojiInsertButton } from "./emoji-picker";
@@ -27,17 +26,15 @@ import { EmojiReactions } from "./emoji-reactions";
 import { reactToComment } from "@/lib/mekong/comment-reactions.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal, Pencil, Ban, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck, Pin, Repeat2, Globe2, Users, Lock } from "lucide-react";
+import { MoreHorizontal, Pencil, Ban, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, Pin, Globe2, Users, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MomentMedia } from "./media";
 import {
-  toggleLike,
   addComment,
   reportMoment,
   deleteMoment,
-  toggleFollow,
   toggleSavedPost,
   setReaction,
 } from "@/lib/mekong/data.functions";
@@ -46,7 +43,7 @@ import { Avatar } from "./avatar";
 import { AuthorLink } from "./author-link";
 import { ReactionButton, ReactionCount, MediaFrame } from "./post-parts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { canManagePost, authorStatusPill, relativeTime } from "@/lib/mekong/post-menu";
+import { canManagePost, relativeTime } from "@/lib/mekong/post-menu";
 import { reactionOf, type ReactionId } from "@/lib/mekong/reactions";
 import { useProfileExtras } from "./use-profile-extras";
 import { ModerationNotice } from "./moderation-notice";
@@ -58,12 +55,10 @@ import { PostTrust } from "./trust-indicators";
 import { usePassportIdentities } from "./use-passport";
 import { ShareEvidence } from "./share-evidence";
 import { TranslatedContent } from "./translated-content";
-import { BeautyFlowSettings } from "./beauty-flow-settings";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
-import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
 import { orderComments, type CommentOrder } from "@/lib/mekong/comment-order";
 import { CornerUpLeft, ChevronDown } from "lucide-react";
-export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, pinCount=0, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; pinCount?: number; detail?: boolean }) {
+export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; detail?: boolean }) {
  const [editedPost,setEditedPost]=useState<Moment|null>(null),[editing,setEditing]=useState(false),inlineEditor=useRef<HTMLTextAreaElement>(null);
  const moment=editedPost&&editedPost.id===incomingMoment.id&&editedPost.revision>=incomingMoment.revision?editedPost:incomingMoment;
  const uiCopy = useUiCopy();
@@ -72,7 +67,6 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
   const attachments = readAttachments(moment.attachments);
   const items = readItems(moment.review_items);
   const provenance = readProvenance(moment.photo_provenance);
-  const beautyPhoto = beautyPhotoIdentity(moment);
   const [commentsOpen, setCommentsOpen] = useState(detail);
   const [commentOrder, setCommentOrder] = useState<CommentOrder>("newest");
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -92,7 +86,6 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
   const [reportedComment, setReportedComment] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const client = useQueryClient();
-  const likeFn = useServerFn(toggleLike);
   const commentFn = useServerFn(addComment);
   const commentReactionFn = useServerFn(reactToComment);
   const commentReaction = useMutation({ mutationFn: (data: { id: string; reaction: string | null }) => commentReactionFn({ data }), onSuccess: () => refresh(), onError: e => toast.error(e.message) });
@@ -134,22 +127,15 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
     },
     onError: (e) => toast.error(e.message),
   });
-  const liked = moment.likes.some((l) => l.user_id === user?.id);
   const myRow = moment.likes.find((l) => l.user_id === user?.id);
   const myReaction = myRow ? reactionOf(myRow.reaction_emoji ?? myRow.reaction) : null;
   const [captionOpen, setCaptionOpen] = useState(false);
   const publishedComments = moment.comments.filter((c) => c.status === "published");
-  const authorPill = authorStatusPill(moment);
   const reactFn = useServerFn(setReaction);
   const react = useMutation({ mutationFn: (r: ReactionId) => reactFn({ data: { post_id: moment.id, current: myReaction, reaction: r } }), onSuccess: () => refresh(), onError: (e) => toast.error(e.message) });
   function refresh() {
     refreshMomentQueries(client);
   }
-  const like = useMutation({
-    mutationFn: () => likeFn({ data: { post_id: moment.id, liked } }),
-    onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
-  });
   const submitComment = useMutation({
     mutationFn: () =>
       commentFn({ data: { post_id: moment.id, body: comment, parent_id: parentId } }),
@@ -308,8 +294,9 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
                     <svg className="comment-mekong-watermark" viewBox="0 0 200 100" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 75Q35 65 65 75T125 75T195 75M0 88Q40 78 80 88T160 88T200 88M100 69Q130 88 160 69Z M130 68L118 48M28 75Q37 48 31 20M31 20Q12 3 5 23M31 20Q52 0 64 22M31 20Q11 20 6 37M31 20Q53 19 62 35M174 70Q167 45 173 21M173 21Q151 3 143 22M173 21Q194 4 199 23M173 21Q152 20 145 37M173 21Q190 24 198 39"/></svg>
                     <AuthorLink handle={c.profiles?.handle} className="comment-avatar"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} /></AuthorLink>
                     <div className="comment-content">
-                      <div className="comment-author"><AuthorLink handle={c.profiles?.handle}><strong><MemberIdentity name={c.profiles?.username} userId={c.user_id} badgeOnly/></strong></AuthorLink><time dateTime={c.created_at}>· {new Date(c.created_at).toLocaleString(language === "en" ? "en-GB" : "vi-VN", {day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})}</time>{c.parent_id && <span className="comment-reply-label">{t.reply}</span>}</div>
-                      <TranslatedContent kind="comment" id={c.id} original={c.body} compactControls/>
+                      <div className="comment-author"><AuthorLink handle={c.profiles?.handle} className="comment-author-name"><strong><MemberIdentity name={c.profiles?.username} userId={c.user_id} badgeOnly/></strong></AuthorLink><time dateTime={c.created_at}>· {new Date(c.created_at).toLocaleTimeString(language === "en" ? "en-GB" : "vi-VN", {hour:"2-digit",minute:"2-digit",hour12:false})} {new Date(c.created_at).toLocaleDateString(language === "en" ? "en-GB" : "vi-VN", {day:"numeric",month:"numeric",year:"numeric"})}</time></div>
+                      {c.parent_id && <span className="comment-reply-label">{t.reply}</span>}
+                      <TranslatedContent kind="comment" id={c.id} original={c.body}/>
                     </div>
                     <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="comment-menu" aria-label={language === "en" ? "Comment options" : "Tuỳ chọn bình luận"}><MoreHorizontal size={18}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>requireUser(()=>{setReportedComment(c.id);setReporting(true);})}><Flag size={16}/>{t.report}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                     <div className="comment-actions"><EmojiReactions compact rows={c.comment_reactions} userId={user?.id} disabled={commentReaction.isPending} onReact={reaction => requireUser(() => commentReaction.mutate({ id: c.id, reaction }))}/>

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Current request: duplicate comment attribution removed; one non-wrapping timestamp and full-width name sizing checked at 360/390/430/820/1334px; retired showcase/Flow UI, composer state, 18 copy keys and 29 obsolete CSS class groups removed. Automatic build OK; 144 focused tests passed; full suite 778 passed, one pre-existing language-literal test failed (222 baseline violations unchanged).
 - [x] Current request: shared post/comments redesign, inline time/privacy/location, badge-only comment names, sortable comments, compact actions and input; populated preview checked at 360/390/430/820/1334px, 35 focused tests passed.
 - [ ] Comment image-attach control: blocked by the brief's unchanged-API requirement; existing comment API accepts text only, so no dead attachment button was added.
 - [ ] Current request: owner-managed username/password customer login ON HOLD by owner; blocked until standard backend rate limiting is available. Existing login/switch guards unchanged; no first-account creation steps available yet.

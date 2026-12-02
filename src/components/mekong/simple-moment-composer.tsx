@@ -1,9 +1,6 @@
 import { PostPrivacyPill } from "./post-privacy-sheet";
-import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { siteOrigin } from "@/lib/mekong/site-url";
-import { CountryFlag } from "@/components/mekong/country-flag";
-import { CountrySelect } from "@/components/mekong/country-select";
 import { audienceSchema, type ContentPrivacy } from "@/lib/mekong/content-privacy";
 import { getMemberDownload } from "@/lib/mekong/media.functions";
 import { getMyReusePreferences } from "@/lib/mekong/reuse.functions";
@@ -13,18 +10,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, ImagePlus, MapPin, Send, Check, X } from "lucide-react";
+import { Camera, ImagePlus, Send, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { EmojiTextarea as Textarea } from "./emoji-picker";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
-import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { getEditableSimpleMoment, saveSimpleMoment, detectMomentLocation } from "@/lib/mekong/simple-moment.functions";
-import { locationPromptNeeded, simpleMomentSchema, type SimpleMomentInput } from "@/lib/mekong/simple-moment";
+import { simpleMomentSchema, type SimpleMomentInput } from "@/lib/mekong/simple-moment";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
-import { findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
 import { useMekong } from "./context";
 import { CheckinPicker } from "./checkin-picker";
 import { checkinFields, COMPOSER_DEFAULTS, NO_CHECKIN, type Checkin } from "@/lib/mekong/checkin";
@@ -53,8 +45,6 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
   const secureUpload = useSecureUpload();
   const { user, language, t } = useMekong(), en = language === "en", post = initial?.post, p = readProvenance(post?.photo_provenance);
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState(""), [body, setBody] = useState(post?.body ?? "");
-  const [country, setCountry] = useState(initial?.location?.country_code ?? post?.gallery_country ?? ""), [locality, setLocality] = useState(initial?.location?.locality ?? p?.locality ?? "");
-  const [visibility, setVisibility] = useState<SimpleMomentInput["visibility"]>(post?.location_visibility === "hidden" ? "hidden" : "public");
   const [audience, setAudience] = useState<ContentPrivacy["audience"] | null>(post?.audience ? audienceSchema.parse(post.audience) : "public");
   const selectedAudience=audience ?? "public";
   const [isDraft] = useState(post?.is_draft ?? false);
@@ -64,30 +54,28 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
   const permission=useQuery({queryKey:["private","beauty-flow",post?.id],queryFn:()=>permissionFn({data:post?.id??""}),enabled:!!post?.is_gallery,retry:false});
   const [source, setSource] = useState<"original" | "external">(p?.source ?? "original"), [credit, setCredit] = useState(p?.credit ?? ""), [sourceUrl, setSourceUrl] = useState(p?.source_url ?? ""), [license, setLicense] = useState(p?.license ?? "");
   const [metadata, setMetadata] = useState<{ latitude: number; longitude: number } | null>(null), [location, setLocation] = useState<SimpleMomentInput["location"]>(null), [locating, setLocating] = useState(false);
-  const [promptOpen, setPromptOpen] = useState(false), [prompted, setPrompted] = useState(!!post), [path, setPath] = useState(post?.media_path ?? "");
-  const [placeQuery, setPlaceQuery] = useState(""), [selectedPlace, setSelectedPlace] = useState<{ id: string; name: string; owner_id: string | null } | null>(null);
+  const [path, setPath] = useState(post?.media_path ?? "");
   const [outcome, setOutcome] = useState<Awaited<ReturnType<typeof saveSimpleMoment>> | null>(null);
-  const input = useRef<HTMLInputElement>(null), detect = useServerFn(detectMomentLocation), submit = useServerFn(saveSimpleMoment), find = useServerFn(findFeedbackPlaces), client = useQueryClient();
-  const matches = useQuery({ queryKey: ["simple-place-match", placeQuery], queryFn: () => find({ data: { name: placeQuery, address: "" } }), enabled: placeQuery.trim().length >= 2, staleTime: 30000 });
+  const input = useRef<HTMLInputElement>(null), detect = useServerFn(detectMomentLocation), submit = useServerFn(saveSimpleMoment), client = useQueryClient();
   const video = file ? file.type.startsWith("video/") : post?.media_type === "video";
   const originalDownload=useServerFn(getMemberDownload);
   useEffect(()=>{if(!repost)return;let active=true;void originalDownload({data:{postId:repost,index:0}}).then(async info=>{
     if(!info.url)throw new Error(uiCopy.u_b5e87f622c);const response=await fetch(info.url);if(!response.ok)throw new Error(uiCopy.u_b5e87f622c);const blob=await response.blob();if(!active)return;
-    setFile(new File([blob],info.type==="video"?"repost.mp4":"repost.jpg",{type:blob.type}));setSource("external");setCredit(info.author);setLicense(info.license.slice(0,300));setSourceUrl(info.source||`${siteOrigin()}/community?moment=${repost}`);setPrompted(true);
+    setFile(new File([blob],info.type==="video"?"repost.mp4":"repost.jpg",{type:blob.type}));setSource("external");setCredit(info.author);setLicense(info.license.slice(0,300));setSourceUrl(info.source||`${siteOrigin()}/community?moment=${repost}`);
   }).catch(e=>toast.error(e.message));return()=>{active=false;};},[repost,originalDownload]);
 
   useEffect(() => { if (!file) { setPreview(""); return; } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url); }, [file]);
   async function choose(next: File | null) {
     if (!next) return;
     if (!["image/jpeg", "image/png", "image/webp", "video/mp4"].includes(next.type) || next.size > (next.type === "video/mp4" ? 10 : 20) * 1024 * 1024) { toast.error(en ? uiCopy.u_75f184af77 : uiCopy.u_75f184af77); return; }
-    setFile(next); setPath(""); setMetadata(null); setLocation(null); setPrompted(false); setOutcome(null);
+    setFile(next); setPath(""); setMetadata(null); setLocation(null); setOutcome(null);
     if (!next.type.startsWith("video/")) { const exifr = await import("exifr"); const tags: unknown = await exifr.gps(next).catch(() => null); if (tags && typeof tags === "object" && "latitude" in tags && "longitude" in tags && typeof tags.latitude === "number" && typeof tags.longitude === "number") setMetadata({ latitude: tags.latitude, longitude: tags.longitude }); }
   }
   async function useLocation(coords: { latitude: number; longitude: number }, origin: "photo_metadata" | "capture_gps", time: string | null = null) {
  const uiCopy = useUiCopy();
 
     setLocating(true); setLocation({ ...coords, source: origin, consent: true, captured_at: time });
-    try { const result = await detect({ data: { ...coords, consent: true, language } }); if (result) { setCountry(result.country); setLocality(result.locality || result.city); } else toast(en ? uiCopy.u_4d96ada04f : uiCopy.u_4d96ada04f); }
+    try { const result = await detect({ data: { ...coords, consent: true, language } }); if (!result) toast(en ? uiCopy.u_4d96ada04f : uiCopy.u_4d96ada04f); }
     catch { toast(en ? uiCopy.u_c4e7799963 : uiCopy.u_c4e7799963); } finally { setLocating(false); }
   }
   const save = useMutation({ mutationFn: async (choice: SimpleMomentInput["visibility"]) => {
@@ -97,7 +85,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
     if (chosenFile) { next = `${user.id}/${crypto.randomUUID()}.${video ? "mp4" : chosenFile.type === "image/png" ? "png" : "jpg"}`; const uploaded = await secureUpload("community-media", next, chosenFile, { contentType: chosenFile.type, locationConsent: choice !== "hidden" && !isDraft && location?.source === "photo_metadata" }); if (uploaded.error) throw new Error(uploaded.error.message); setPath(next); }
     const hidden = choice === "hidden", ci = checkinFields(checkin);
     return submit({ data: simpleMomentSchema.parse({ id: post?.id ?? null, repost_of: repost ?? null, revision: post?.revision ?? 0, path: next, type: video ? "video" : "image", body, language, audience:selectedAudience, country: hidden ? null : ci.country, locality: hidden ? "" : ci.locality, visibility: choice, is_draft: isDraft, sensitive: COMPOSER_DEFAULTS.sensitive, location: hidden || checkin.level !== "local" ? null : location, place_id: hidden ? null : ci.place_id, allow_flow: true, allow_cover: post ? !!permission.data?.allow_cover : preferences.data?.allow_cover===true, provenance: { source, rights_confirmed: true, credit, source_url: sourceUrl, license, province: "", locality: "" } }) });
-  }, onSuccess: result => { setOutcome(result); setPromptOpen(false); refreshMomentQueries(client, result.status === "published" ? result.id : undefined); if (!post && result.destination === "beauty" && preferences.data?.allow_flow && preferences.data.allow_music) void flowSave({ data: { post_id: result.id, enabled: true, allow_music: true, allow_cover: preferences.data.allow_cover, mood: "chill" } }).catch(() => undefined); }, onError: e => toast.error(e.message) });
+  }, onSuccess: result => { setOutcome(result); refreshMomentQueries(client, result.status === "published" ? result.id : undefined); if (!post && result.destination === "beauty" && preferences.data?.allow_flow && preferences.data.allow_music) void flowSave({ data: { post_id: result.id, enabled: true, allow_music: true, allow_cover: preferences.data.allow_cover, mood: "chill" } }).catch(() => undefined); }, onError: e => toast.error(e.message) });
   function publish() { save.mutate(isDraft ? "hidden" : checkinFields(checkin).visibility); }
   if (outcome) return <div className="page-width simple-create-page"><Check className="text-primary" size={32}/><h1>{outcome.is_draft ? (en ? uiCopy.u_781e3a273a : uiCopy.u_781e3a273a) : outcome.status === "published" ? t.published : (en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb)}</h1><p className="my-5 text-sm" role="status">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/profile">{en ? uiCopy.u_13bddace1b : uiCopy.u_13bddace1b}</Link></Button>{outcome.status === "published" && <Button asChild variant="outline">{outcome.destination === "beauty" ? <Link to="/gallery" search={{ photo: outcome.id }}>{uiCopy.u_37857fa551}</Link> : <Link to="/flow" search={{ post: outcome.id }}>{uiCopy.u_86eff8eb78}</Link>}</Button>}</div>{checkin.placeId && checkin.level === "local" && !outcome.is_draft && <QuickRating placeId={checkin.placeId} ownerId={null}/>}<CommunityLinks/></div>;
   return <div className="page-width simple-create-page"><header><p className="section-eyebrow">{uiCopy.u_ad6016449d}</p><h1>{post ? (en ? uiCopy.u_e1afe53482 : uiCopy.u_e1afe53482) : (en ? uiCopy.u_f4365b90d5 : uiCopy.u_f4365b90d5)}</h1></header>
@@ -113,6 +101,5 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
       {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
     </fieldset></form><CommunityLinks/>
 
-    <Dialog open={promptOpen} onOpenChange={setPromptOpen}><DialogContent className="simple-location-dialog"><DialogHeader><DialogTitle>{en ? uiCopy.u_1c92b9f8a2 : uiCopy.u_1c92b9f8a2}</DialogTitle><DialogDescription>{en ? uiCopy.u_6e7e9c9d2f : uiCopy.u_6e7e9c9d2f}</DialogDescription></DialogHeader><label className="field">{en ? uiCopy.u_cf5fbc4680 : uiCopy.u_cf5fbc4680}<CountrySelect value={country} onChange={setCountry} language={language} label={uiCopy.u_54d354db67} placeholder={en?uiCopy.u_7b6d11c2ee:uiCopy.u_7b6d11c2ee}/></label><label className="field">{en ? uiCopy.u_98ee76fdad : uiCopy.u_98ee76fdad}<Input aria-label={uiCopy.u_d799090723} maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label><Button disabled={!country || save.isPending} onClick={() => { setVisibility("public"); save.mutate("public"); }}>{en ? uiCopy.u_6c6860fee5 : uiCopy.u_6c6860fee5}</Button><Button variant="ghost" disabled={save.isPending} onClick={() => { setVisibility("hidden"); save.mutate("hidden"); }}>{en ? uiCopy.u_861dafdead : uiCopy.u_861dafdead}</Button></DialogContent></Dialog>
   </div>;
 }

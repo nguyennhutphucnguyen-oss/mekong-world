@@ -1,5 +1,4 @@
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";

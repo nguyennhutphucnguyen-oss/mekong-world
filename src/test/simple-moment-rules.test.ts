@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { simpleMomentSchema, captureLocationAllowed, locationPromptNeeded, publicMomentLocation, momentDestination } from "@/lib/mekong/simple-moment";
+import { simpleMomentSchema, captureLocationAllowed, publicMomentLocation, momentDestination } from "@/lib/mekong/simple-moment";
 import { CONTINENTS, continentOf, sortedCountries, topPhotoCountries } from "@/lib/mekong/continents";
 import { COUNTRY_CODES } from "@/lib/mekong/countries";
 import { stripJpegMetadata, stripPngMetadata, stripMp4LocationMetadata } from "@/lib/mekong/media-privacy";
@@ -13,7 +13,6 @@ describe("Simple moments and privacy", () => {
   it("keeps rights required even for minimal posting", () => expect(simpleMomentSchema.safeParse({ ...photo, provenance: { ...provenance, rights_confirmed: false } }).success).toBe(false));
   it("requires real attribution and HTTPS source for sourced media", () => { expect(simpleMomentSchema.safeParse({ ...photo, provenance: { ...provenance, source: "external" } }).success).toBe(false); expect(simpleMomentSchema.safeParse({ ...photo, provenance: { ...provenance, source: "external", credit: "Author", source_url: "https://commons.wikimedia.org/wiki/File:Example.jpg", license: "CC BY 4.0" } }).success).toBe(true); });
   it("routes photos to Beauty and videos to Flow without creating duplicate posts", () => { expect(momentDestination("image")).toBe("beauty"); expect(momentDestination("video")).toBe("flow"); });
-  it("asks unknown country/locality only once", () => { expect(locationPromptNeeded(false, false)).toBe(true); expect(locationPromptNeeded(false, true)).toBe(false); expect(locationPromptNeeded(true, false)).toBe(false); });
   it("no longer accepts Mystery visibility", () => expect(simpleMomentSchema.safeParse({ ...photo, visibility: "mystery" }).success).toBe(false));
   it("keeps skipped unknown-location photos without an invented country", () => expect(simpleMomentSchema.parse({ ...photo, visibility: "hidden" }).country).toBeNull());
   it("never exposes hidden location in public labels", () => expect(publicMomentLocation(simpleMomentSchema.parse({ ...photo, visibility: "hidden" }))).toEqual({ country: null, locality: "" }));

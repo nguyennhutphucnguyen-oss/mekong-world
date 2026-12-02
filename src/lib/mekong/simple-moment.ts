@@ -19,7 +19,6 @@ export const simpleMomentSchema = z.object({
   if (p.location?.source === "capture_gps" && !captureLocationAllowed(p.location.captured_at, Date.now())) ctx.addIssue({ code: "custom", message: "Current GPS only belongs to a new in-app capture" });
 });
 export function captureLocationAllowed(capturedAt: string | null, now: number) { const time = capturedAt ? Date.parse(capturedAt) : NaN; return Number.isFinite(time) && time <= now + 30000 && time >= now - 5 * 60000; }
-export function locationPromptNeeded(resolved: boolean, prompted: boolean) { return !resolved && !prompted; }
 export function publicMomentLocation(input: z.infer<typeof simpleMomentSchema>) { return input.visibility === "public" ? { country: input.country, locality: input.locality } : { country: null, locality: "" }; }
 export function momentDestination(type: "image" | "video") { return type === "image" ? "beauty" : "flow"; }
 export type SimpleMomentInput = z.infer<typeof simpleMomentSchema>;

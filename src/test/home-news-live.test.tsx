@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
 vi.mock("@/components/mekong/context", () => ({ useMekong: () => ({ language: "en", user: { id: "viewer" } }) }));
 vi.mock("@/components/mekong/moment-card", () => ({ MomentCard: () => null }));
+vi.mock("@/components/mekong/share-composer", () => ({ ShareComposer: () => null }));
 vi.mock("@/components/mekong/avatar", () => ({ Avatar: () => null }));
 vi.mock("@/components/mekong/use-profile-extras", () => ({ useProfileExtras: () => ({ data: null }) }));
 describe("non-jumping live news", () => {

@@ -129,21 +129,6 @@ export function draftItinerary(refs: ReferencePlace[], interests: Interest[], da
   return out;
 }
 
-/** Fair rotation: every candidate is shown once per cycle; a new cycle never starts with the item just shown. */
-export function nextRotation(queue: number[], size: number, last: number, random: () => number) {
-  if (size <= 1) return { index: 0, queue: [] as number[] };
-  let q = queue.filter(i => i < size && i !== last);
-  if (!q.length) {
-    q = Array.from({ length: size }, (_, i) => i).filter(i => i !== last);
-    for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [q[i], q[j]] = [q[j]!, q[i]!]; }
-  }
-  return { index: q[0]!, queue: q.slice(1) };
-}
-export const SHOWCASE_SLOTS = ["restaurants", "cafes", "hotels", "attractions"] as const;
-export type ShowcaseSlot = typeof SHOWCASE_SLOTS[number];
-export const SLOT_CATEGORIES: Record<ShowcaseSlot, string[]> = { restaurants: ["food", "specialties"], cafes: ["coffee"], hotels: ["hotels", "homestays"], attractions: ["culture", "flowers", "crafts", "experiences", "festivals"] };
-export const SLOT_REFERENCE_KINDS: Record<ShowcaseSlot, ReferencePlace["kind"][]> = { restaurants: ["restaurant"], cafes: ["cafe"], hotels: ["hotel"], attractions: ["attraction", "museum", "heritage", "nature"] };
-
 /** On-device arrival memory: only a hashed locality key and ~11 km rounded point are kept. */
 export type ArrivalMemory = { key: string; lat: number; lon: number; dismissed: Record<string, number> };
 export function localityKey(a: { country: string; city: string; locality: string }) {

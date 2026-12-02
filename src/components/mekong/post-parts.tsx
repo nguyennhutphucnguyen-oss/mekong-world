@@ -2,7 +2,7 @@ import { MemberIdentity } from "./identity-badge";
 import { Button } from "@/components/ui/button";
 import { EmojiPicker } from "./emoji-picker";
 import { EmojiGlyph } from "./emoji-text";
-import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
+import { formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { Children, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { clampPostAspect, knownPostAspect, rememberPostAspect } from "@/lib/mekong/post-media-layout";

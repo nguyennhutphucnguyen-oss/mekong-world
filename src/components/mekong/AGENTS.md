@@ -42,6 +42,8 @@
 - Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards keep the top-right menu and an inline time/privacy/location row; public photo downloads reuse existing authorization.
 
 ## Removed by owner – do not re-add
+- Comment AI/date attribution beneath the text is retired; show only the creation timestamp beside the badge, never wrapping it. Name truncation uses all available space; translation and moderation remain unchanged.
+- Retired Home showcase and per-card Flow settings have no mounted consumers; remove their exclusive UI, rotation helper and styles, preserving shared Flow permission functions and cover rotation.
 - Sign-in emblem/title/subtitle/tagline overlays and their scrims are retired; the owner poster supplies those texts. Keep real language/Pi controls, bottom security and temporary preview login links.
 - Navigate-to-edit links and external member-link controls/previews are retired. Public text rejects links; official credits/safety/weather/place actions remain. Future private 1–1 links require confirmation, no auto-open and the red warning: “⚠️ Tuyệt đối không cung cấp 24 từ khoá bí mật (passphrase) của ví cho bất kỳ ai hay bất kỳ nền tảng nào.” Do not build private chat now.
 - Photo tile avatar/official/location badges and stack icons are retired; only video-play remains. Viewer information uses a togglable bottom-left glass caption.
