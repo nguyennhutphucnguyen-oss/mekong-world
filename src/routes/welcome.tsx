@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {z} from "zod";
-import {ArrowRight,CheckCircle2} from "lucide-react";
+import {ArrowRight,CheckCircle2,Check,UserRound,Flag,Languages,ShieldCheck,CircleAlert} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {useMekong} from "@/components/mekong/context";
@@ -13,13 +13,14 @@ import {LanguagePicker} from "@/components/mekong/language-picker";
 import {LoginPoster} from "@/components/mekong/login-poster";
 import {useTempOwnerGoogleGuard} from "@/components/mekong/temp-owner-google";
 import brandEmblem from "@/assets/brand/mekong-world-emblem.webp";
+import profileDawn from "@/assets/mekong-profile-dawn.png";
 import {RankEmblem} from "@/components/mekong/rank-emblem";
 import {countryName} from "@/lib/mekong/countries";
 import {countryLandmarksQuery} from "@/lib/mekong/knowledge.queries";
 import {getOnboardingState,completeOnboarding} from "@/lib/mekong/onboarding.functions";
 import {onboardingProfileSchema,onboardingTarget,onboardingWords} from "@/lib/mekong/onboarding";
 import {explorerRanks} from "@/lib/mekong/explorer";
-import {formatUi,UI_COPY} from "@/lib/mekong/ui-copy";
+import {formatUi} from "@/lib/mekong/ui-copy";
 import {pageHead} from "@/lib/mekong/content";
 const coverQuery=countryLandmarksQuery(["VN"]);
 export const Route=createFileRoute("/welcome")({
@@ -53,14 +54,27 @@ function Welcome() {
   }});
   const valid=onboardingProfileSchema.safeParse({name,country,language,accepted:true}).success;
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
+  const profileProgress=<div className="profile-setup-progress"><ol aria-label={copy.progress}><li className="is-complete"><span><Check aria-hidden="true"/></span></li><li aria-current="step"><span>2</span></li><li><span>3</span></li></ol><p>{en?"Step 2 / 3":"Bước 2 / 3"}</p></div>;
   if(ready&&step===2&&!user)return <LoginPoster/>;
   return <div className={`onboarding-stage onboarding-step-${step}`}>
+    {step===3&&<><div className="profile-setup-scenery" aria-hidden="true"><img src={profileDawn} alt=""/></div><svg className="profile-setup-waves" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0C140 0 150 130 330 80S480 80 600 110V120H0Z"/><path d="M0 65C150 140 170 45 300 85S450 135 600 90V120H0Z"/></svg></>}
     <header className="onboarding-header">{<img src={brandEmblem} width={32} height={32} alt="" className="object-contain"/>}<div><strong>{copy.brand}</strong><small>{copy.tagline}</small></div></header>
     {(!ready||(user&&q.isPending))?<p className="py-12" role="status">{copy.loading}</p>:q.isError?<div role="alert" className="grid gap-3 p-6"><p>{copy.saveError}</p><Button variant="outline" onClick={()=>void q.refetch()}>{copy.retry}</Button></div>:<>
       
-      {step===3&&user&&<section className="onboarding-form-panel"><h1>{copy.profileTitle}</h1><form onSubmit={e=>{e.preventDefault();if(valid)mutation.mutate();}} className="grid gap-5"><label className="grid gap-2">{copy.displayName}<Input value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={40} required autoComplete="nickname"/></label><div className="grid gap-2"><label>{copy.country}</label><CountrySelect value={country} onChange={setCountry} language={language} label={copy.country} required/></div><div className="grid gap-2"><label>{copy.language}</label><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en")setLanguage(l);}} label={copy.language}/></div><p className="text-xs text-muted-foreground leading-relaxed">{copy.consent} <Link to="/terms" target="_blank" className="text-primary underline">{copy.terms}</Link> · <Link to="/privacy" target="_blank" className="text-primary underline">{copy.privacy}</Link>.</p>{mutation.isError&&<p role="alert" className="text-sm text-destructive">{copy.saveError}</p>}<Button type="submit" size="lg" className="w-full" disabled={!valid||mutation.isPending}>{mutation.isPending?copy.saving:copy.finish}<ArrowRight/></Button></form></section>}
+      {step===3&&user&&<section className="onboarding-form-panel profile-setup-panel">
+        <div className="profile-setup-heading"><h1>{copy.profileTitle}</h1><p>{en?"Complete your details to personalize your journey":"Hoàn thiện thông tin để cá nhân hóa hành trình của bạn"}</p></div>
+        <form onSubmit={e=>{e.preventDefault();if(valid)mutation.mutate();}} className="profile-setup-form">
+          <label className="profile-setup-field"><span><UserRound aria-hidden="true"/>{copy.displayName}</span><Input value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={40} required autoComplete="nickname"/></label>
+          <div className="profile-setup-field"><label><Flag aria-hidden="true"/>{copy.country}</label><CountrySelect value={country} onChange={setCountry} language={language} label={copy.country} required/></div>
+          <div className="profile-setup-field"><label><Languages aria-hidden="true"/>{en?copy.language:"Ngôn ngữ ứng dụng"}</label><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en")setLanguage(l);}} label={copy.language}/></div>
+          <div className="profile-setup-consent"><ShieldCheck aria-hidden="true"/><p>{copy.consent} <Link to="/terms" target="_blank">{copy.terms}</Link> {en?"and":"và"} <Link to="/privacy" target="_blank">{copy.privacy}</Link>.</p></div>
+          {mutation.isError&&<div role="alert" className="profile-setup-error"><CircleAlert aria-hidden="true"/><p>{copy.saveError}</p></div>}
+          <Button type="submit" size="lg" className="profile-setup-submit" disabled={!valid||mutation.isPending}>{mutation.isPending?copy.saving:copy.finish}<ArrowRight aria-hidden="true"/></Button>
+        </form>
+        {profileProgress}
+      </section>}
       {step===4&&success&&<section className="onboarding-form-panel onboarding-success"><CheckCircle2 size={54} className="text-primary"/><h1>{formatUi(copy.welcome,[success.name])}</h1><p className="flex items-center justify-center gap-2"><CountryFlag code={success.country} language={language}/>{countryName(success.country,language)}</p><RankEmblem index={0} size={76} en={en}/><p className="onboarding-rank">{en?explorerRanks[0].en:explorerRanks[0].vi}<small>{copy.startingLevel}</small></p><p>{copy.journeyStarts}</p><Button size="lg" className="w-full" onClick={()=>void navigate({to:"/",replace:true})}>{copy.enter}<ArrowRight/></Button></section>}
-      {progress}
+      {step!==3&&progress}
     </>}
   </div>;
 }
