@@ -32,13 +32,10 @@ export function SimpleMomentComposer({ edit, photoOnly = false, repost }: { edit
   const { user, ready, language, t } = useMekong(), get = useServerFn(getEditableSimpleMoment);
   const q = useQuery({ queryKey: ["private", "simple-moment", user?.id, edit], queryFn: () => get({ data: edit ?? "" }), enabled: !!user && !!edit });
   if (!ready || (edit && user && q.isPending)) return <p className="page-width py-12">{t.loading}</p>;
-  if (!user) return <div className="page-width simple-create-page"><Camera className="text-primary" size={32}/><h1>{language === "en" ? uiCopy.u_f4365b90d5 : uiCopy.u_f4365b90d5}</h1><div className="mt-6"><PiSignInButton/></div><CommunityLinks/></div>;
+  if (!user) return <div className="page-width simple-create-page"><Camera className="text-primary" size={32}/><h1>{language === "en" ? uiCopy.u_f4365b90d5 : uiCopy.u_f4365b90d5}</h1><div className="mt-6"><PiSignInButton/></div></div>;
   if (q.isError) return <p className="page-width py-12" role="alert">{q.error.message}</p>;
   return <MomentForm key={edit ?? repost ?? "new"} initial={q.data} photoOnly={photoOnly} repost={repost}/>;
 }
-function CommunityLinks() {
- const uiCopy = useUiCopy();
- return <nav className="simple-community-links" aria-label={uiCopy.u_1dbec12128}><Link to="/gallery">{uiCopy.u_37857fa551}</Link><Link to="/world">{uiCopy.u_b30da061d1}</Link></nav>; }
 function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undefined; photoOnly: boolean; repost?:string|undefined }) {
  const uiCopy = useUiCopy();
 
@@ -87,7 +84,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
     return submit({ data: simpleMomentSchema.parse({ id: post?.id ?? null, repost_of: repost ?? null, revision: post?.revision ?? 0, path: next, type: video ? "video" : "image", body, language, audience:selectedAudience, country: hidden ? null : ci.country, locality: hidden ? "" : ci.locality, visibility: choice, is_draft: isDraft, sensitive: COMPOSER_DEFAULTS.sensitive, location: hidden || checkin.level !== "local" ? null : location, place_id: hidden ? null : ci.place_id, allow_flow: true, allow_cover: post ? !!permission.data?.allow_cover : preferences.data?.allow_cover===true, provenance: { source, rights_confirmed: true, credit, source_url: sourceUrl, license, province: "", locality: "" } }) });
   }, onSuccess: result => { setOutcome(result); refreshMomentQueries(client, result.status === "published" ? result.id : undefined); if (!post && result.destination === "beauty" && preferences.data?.allow_flow && preferences.data.allow_music) void flowSave({ data: { post_id: result.id, enabled: true, allow_music: true, allow_cover: preferences.data.allow_cover, mood: "chill" } }).catch(() => undefined); }, onError: e => toast.error(e.message) });
   function publish() { save.mutate(isDraft ? "hidden" : checkinFields(checkin).visibility); }
-  if (outcome) return <div className="page-width simple-create-page"><Check className="text-primary" size={32}/><h1>{outcome.is_draft ? (en ? uiCopy.u_781e3a273a : uiCopy.u_781e3a273a) : outcome.status === "published" ? t.published : (en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb)}</h1><p className="my-5 text-sm" role="status">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/profile">{en ? uiCopy.u_13bddace1b : uiCopy.u_13bddace1b}</Link></Button>{outcome.status === "published" && <Button asChild variant="outline">{outcome.destination === "beauty" ? <Link to="/gallery" search={{ photo: outcome.id }}>{uiCopy.u_37857fa551}</Link> : <Link to="/flow" search={{ post: outcome.id }}>{uiCopy.u_86eff8eb78}</Link>}</Button>}</div>{checkin.placeId && checkin.level === "local" && !outcome.is_draft && <QuickRating placeId={checkin.placeId} ownerId={null}/>}<CommunityLinks/></div>;
+  if (outcome) return <div className="page-width simple-create-page"><Check className="text-primary" size={32}/><h1>{outcome.is_draft ? (en ? uiCopy.u_781e3a273a : uiCopy.u_781e3a273a) : outcome.status === "published" ? t.published : (en ? uiCopy.u_1dd0ed36cb : uiCopy.u_1dd0ed36cb)}</h1><p className="my-5 text-sm" role="status">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/profile">{en ? uiCopy.u_13bddace1b : uiCopy.u_13bddace1b}</Link></Button>{outcome.status === "published" && <Button asChild variant="outline">{outcome.destination === "beauty" ? <Link to="/gallery" search={{ photo: outcome.id }}>{uiCopy.u_37857fa551}</Link> : <Link to="/flow" search={{ post: outcome.id }}>{uiCopy.u_86eff8eb78}</Link>}</Button>}</div>{checkin.placeId && checkin.level === "local" && !outcome.is_draft && <QuickRating placeId={checkin.placeId} ownerId={null}/>}</div>;
   return <div className="page-width simple-create-page"><header><p className="section-eyebrow">{uiCopy.u_ad6016449d}</p><h1>{post ? (en ? uiCopy.u_e1afe53482 : uiCopy.u_e1afe53482) : (en ? uiCopy.u_f4365b90d5 : uiCopy.u_f4365b90d5)}</h1></header>
     <form onSubmit={e => { e.preventDefault(); publish(); }}><fieldset disabled={save.isPending} className="simple-create-fields">
       <input ref={input} type="file" aria-label={uiCopy.u_18b5210fa9} className="sr-only" accept={photoOnly || post?.media_type === "image" ? "image/jpeg,image/png,image/webp" : post?.media_type === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp,video/mp4"} onChange={e => void choose(e.target.files?.[0] ?? null)}/>
@@ -99,7 +96,7 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
       <p className="text-xs text-muted-foreground">{en ? uiCopy.u_156db8d33d : uiCopy.u_156db8d33d}<Link to="/guidelines" className="underline">{en ? uiCopy.u_93821ebf59 : uiCopy.u_93821ebf59}</Link></p>
       <Button type="submit" className="simple-publish" disabled={(!file&&!path)||locating||!preferences.isSuccess||(!!post?.is_gallery&&!permission.isSuccess)}><Send/>{save.isPending?(en?uiCopy.u_05a0307a9e:uiCopy.u_05a0307a9e):isDraft?(en?uiCopy.u_b2eec3a93f:uiCopy.u_b2eec3a93f):(en?uiCopy.u_dc217fd06c:uiCopy.u_dc217fd06c)}</Button>
       {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
-    </fieldset></form><CommunityLinks/>
+    </fieldset></form>
 
   </div>;
 }

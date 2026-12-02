@@ -52,7 +52,6 @@ function Community() {
       </div>
       <div className="community-layout">
         <section>
-          <Button asChild variant="outline" className="mb-6"><Link to="/gallery">{language === "en" ? uiCopy.u_7593ed6e74 : uiCopy.u_7593ed6e74} →</Link></Button>
           {moment&&single.isPending?<p role="status">{t.loading}</p>:posts.length?posts.map(p=><MomentCard key={p.id} moment={p} detail focusComment={comment} {...(single.data?{avatars:single.data.avatars}:{})}/>):<EmptyMoments/>}
         </section>
         <aside className="community-aside">
