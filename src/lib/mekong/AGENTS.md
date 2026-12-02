@@ -88,3 +88,4 @@
 - Profile username reads alias public_handle as handle; the legacy local handle is never overwritten, while the verified-link trigger and profile guard protect Pi names against direct client writes.
 - Cover edits use the authenticated cover wrapper and admitted owner paths, compare the previous cover before saving, and remove only unreferenced owner media server-side; this includes service-uploaded objects without owner_id.
 - Display currency defaults to the selected profile country unless explicitly overridden; catalog search and SVG representatives are device-only and never change exchange-rate calculations.
+- Business registration reuses the /connect wizard and business_claims review path: each account holds at most one pending claim (partial unique index), approval stays founder-only and never self-approval, and the Settings row reads claim/managed-business state to show Chưa đăng ký, Đang chờ duyệt, Đã duyệt or Bị từ chối with the review note.
