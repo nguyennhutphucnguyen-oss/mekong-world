@@ -58,6 +58,12 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const categorySlug = discovery?.categories.find(c => c.id === place?.category_id)?.slug ?? "";
   const [f, setF] = useState<Form>(() => initial(place, categorySlug)), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
   const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [savedAt, setSavedAt] = useState<string | null>(null), [consent, setConsent] = useState(false);
+  // Long-press (touch) or press-and-move (mouse) a photo, then drop on another tile to reorder.
+  const dragFrom = useRef<number | null>(null), [dragging, setDragging] = useState<number | null>(null);
+  const startDrag = (i: number) => { dragFrom.current = i; setDragging(i); };
+  const tileAt = (e: React.PointerEvent) => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-idx]"); return el ? Number(el.getAttribute("data-idx")) : null; };
+  const moveDrag = (e: React.PointerEvent) => { if (dragFrom.current === null) return; e.preventDefault(); const t = tileAt(e); if (t !== null && t !== dragFrom.current) { const from = dragFrom.current; setF(o => ({ ...o, photos: reorderBusinessPhotos(o.photos, from, t) })); dragFrom.current = t; setDragging(t); } };
+  const dropDrag = () => { dragFrom.current = null; setDragging(null); };
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }));
   const getDraft = useServerFn(getBusinessDraft), putDraft = useServerFn(saveBusinessDraft), dropDraft = useServerFn(deleteBusinessDraft), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
   const placeId = place?.id ?? null, restored = useRef(false), ready = useRef(false);
@@ -148,23 +154,27 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       {f.template === "other" && <Field label={en ? "Business type name*" : "Tên loại hình*"}><Input className="bw-input" value={typeof f.details["other_type"] === "string" ? f.details["other_type"] : ""} maxLength={80} onChange={e => set("details", { ...f.details, other_type: e.target.value })} /></Field>}</div>}
 
     {step === 2 && <div className="bw-form">
+      <section className="bw-section"><h2 className="bw-group">{en ? "Information" : "Thông tin"}</h2>
       <Field label={w.name}><Input className="bw-input" value={f.name} maxLength={120} onChange={e => set("name", e.target.value)} /></Field>
-      <Field label={w.short}><Textarea value={f.short} maxLength={160} rows={2} onChange={e => set("short", e.target.value)} /><small className="bw-help">{f.short.length}/160</small></Field>
-      <Field label={w.logo}><div className="bw-photos">{f.logo ? <PhotoTile src={previews[f.logo]} onRemove={() => set("logo", "")} /> : <UploadTile label={w.logo} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("logo", p))} />}</div></Field>
-      <Field label={w.photos}><small className="bw-help">{w.photosHint}</small><div className="bw-photos">
-        {f.photos.map((p, i) => <PhotoTile key={p} src={previews[p]} cover={i === 0} onRemove={() => set("photos", f.photos.filter(x => x !== p))} onLeft={i > 0 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i - 1)) : undefined} onRight={i < f.photos.length - 1 ? () => set("photos", reorderBusinessPhotos(f.photos, i, i + 1)) : undefined} />)}
-        {f.photos.length < 10 && <UploadTile label={w.addPhoto} multiple disabled={busy} onFiles={fl => void uploadFiles(fl, p => setF(o => ({ ...o, photos: o.photos.length < 10 ? [...o.photos, p] : o.photos })))} />}</div></Field>
+      <Field label={w.short}><div className="bw-count-wrap"><Textarea value={f.short} maxLength={160} rows={2} onChange={e => set("short", e.target.value)} /><small className="bw-count">{f.short.length}/160</small></div></Field></section>
+      <section className="bw-section"><h2 className="bw-group">{en ? "Photos" : "Hình ảnh"}</h2><small className="bw-help">{w.photos}</small>
+      <div className="bw-cards bw-media" onPointerUp={dropDrag} onPointerCancel={() => { dragFrom.current = null; setDragging(null); }} onPointerMove={moveDrag}>
+        {f.logo ? <PhotoTile src={previews[f.logo]} badge="Logo" onRemove={() => set("logo", "")} /> : <UploadTile label={w.logo} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("logo", p))} />}
+        {f.photos.map((p, i) => <PhotoTile key={p} idx={i} src={previews[p]} badge={i === 0 ? (en ? "Cover" : "Bìa") : undefined} dragging={dragging === i} onHold={() => startDrag(i)} onRemove={() => set("photos", f.photos.filter(x => x !== p))} />)}
+        {f.photos.length < 10 && <UploadTile label={w.addPhoto} plus multiple disabled={busy} onFiles={fl => void uploadFiles(fl, p => setF(o => ({ ...o, photos: o.photos.length < 10 ? [...o.photos, p] : o.photos })))} />}</div></section>
+      <section className="bw-section"><h2 className="bw-group">{en ? "Location" : "Vị trí"}</h2>
       <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
       <Field label={w.city}><Input className="bw-input" value={f.city} maxLength={100} onChange={e => set("city", e.target.value)} /></Field>
       <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} onChange={e => set("address", e.target.value)} /></Field>
       <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
         <Button type="button" variant="outline" className="h-12" disabled={!consent || busy} onClick={locate}><MapPin />{w.useLocation}</Button>
         <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} onChange={p => setF(o => ({ ...o, point: p, confirmed: false }))} /></Suspense></ClientOnly></div>
-        <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field>
+        <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field></section>
+      <section className="bw-section"><h2 className="bw-group">{en ? "Contact & hours" : "Liên hệ & giờ mở cửa"}</h2>
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>
       <Field label={w.email}><Input className="bw-input" type="email" value={f.email} maxLength={200} onChange={e => set("email", e.target.value)} /></Field>
       <Field label={w.hours}><OpeningHoursEditor en={en} value={f.schedule} onChange={v => set("schedule", v)} /></Field>
-      <Field label={w.languages}><ServedLanguagesPicker en={en} value={f.served} onChange={v => set("served", v)} /></Field>
+      <Field label={w.languages}><ServedLanguagesPicker en={en} value={f.served} onChange={v => set("served", v)} /></Field></section>
     </div>}
 
     {step === 3 && tpl && <div className="bw-form">{fields.map(spec => <SpecField key={spec.key} spec={spec} value={f.details[spec.key]} currency={f.currency} en={en} busy={busy} previews={previews}
@@ -195,12 +205,16 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="bw-field"><span className="form-label">{label}</span>{children}</div>; }
-function UploadTile({ label, onFiles, multiple = false, disabled }: { label: string; onFiles: (f: FileList | null) => void; multiple?: boolean; disabled?: boolean }) {
-  return <label className={`bw-upload${disabled ? " disabled" : ""}`}><Camera size={22} /><span>{label}</span><input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple={multiple} disabled={disabled} onChange={e => { onFiles(e.target.files); e.target.value = ""; }} /></label>;
+function UploadTile({ label, onFiles, multiple = false, disabled, plus }: { label: string; onFiles: (f: FileList | null) => void; multiple?: boolean; disabled?: boolean; plus?: boolean }) {
+  return <label className={`bw-upload${disabled ? " disabled" : ""}`}>{plus ? <Plus size={20} strokeWidth={1.5} /> : <Camera size={20} strokeWidth={1.5} />}<span>{label}</span><input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple={multiple} disabled={disabled} onChange={e => { onFiles(e.target.files); e.target.value = ""; }} /></label>;
 }
-function PhotoTile({ src, cover, onRemove, onLeft, onRight }: { src?: string | undefined; cover?: boolean; onRemove: () => void; onLeft?: (() => void) | undefined; onRight?: (() => void) | undefined }) {
-  return <figure className="bw-tile">{src ? <img src={src} alt="" /> : <ImageIcon className="m-auto text-muted-foreground" />}{cover && <span className="bw-cover">★</span>}
-    <div className="bw-tile-actions">{onLeft && <button type="button" aria-label="Move earlier" onClick={onLeft}><ArrowLeft size={14} /></button>}{onRight && <button type="button" aria-label="Move later" onClick={onRight}><ArrowRight size={14} /></button>}<button type="button" aria-label="Remove" onClick={onRemove}><X size={14} /></button></div></figure>;
+function PhotoTile({ src, badge, idx, dragging, onHold, onRemove }: { src?: string | undefined; badge?: string | undefined; idx?: number; dragging?: boolean; onHold?: () => void; onRemove: () => void }) {
+  const timer = useRef<number | null>(null), clear = () => { if (timer.current) window.clearTimeout(timer.current); timer.current = null; };
+  return <figure className={`bw-tile${dragging ? " dragging" : ""}`} data-idx={idx} style={onHold ? { touchAction: dragging ? "none" : "manipulation" } : undefined}
+    onPointerDown={onHold ? e => { if ((e.target as HTMLElement).closest("button")) return; clear(); timer.current = window.setTimeout(onHold, e.pointerType === "mouse" ? 120 : 350); } : undefined}
+    onPointerUp={clear} onPointerLeave={clear} onContextMenu={e => onHold && e.preventDefault()}>
+    {src ? <img src={src} alt="" draggable={false} /> : <ImageIcon className="m-auto text-muted-foreground" />}{badge && <span className="bw-cover">{badge}</span>}
+    <button type="button" className="bw-x" aria-label="Remove" onClick={onRemove}><X size={12} /></button></figure>;
 }
 function SpecField({ spec, value, onChange, currency, en, busy, previews, onUpload }: { spec: FieldSpec; value: unknown; onChange: (v: unknown) => void; currency: string; en: boolean; busy: boolean; previews: Record<string, string>; onUpload: (f: FileList | null, cb: (p: string) => void) => void }) {
   const w = WIZARD_COPY[en ? "en" : "vi"], label = `${en ? spec.en : spec.vi}${spec.required ? "*" : ""}`, num = (s: string) => s === "" ? undefined : Number(s);
