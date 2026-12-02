@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
@@ -62,7 +62,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const { data: discovery } = useQuery(discoveryQuery);
   const categorySlug = discovery?.categories.find(c => c.id === place?.category_id)?.slug ?? "";
   const [f, setF] = useState<Form>(() => initial(place, categorySlug)), pristineForm = useRef(f), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
-  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]);
+  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [showIssues, setShowIssues] = useState(false);
   // Long-press (touch) or press-and-move (mouse) a photo, then drop on another tile to reorder.
   const dragFrom = useRef<number | null>(null), [dragging, setDragging] = useState<number | null>(null);
   const startDrag = (i: number) => { dragFrom.current = i; setDragging(i); };
@@ -133,13 +133,14 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   // Each step is one browser-history entry, so ← / device Back return to the previous step with choices kept.
   useEffect(() => {
     const first = place ? 2 : 1;
-    const onPop = (e: PopStateEvent) => { const s = (e.state as { bwStep?: number } | null)?.bwStep; setErrors([]); setStep(typeof s === "number" ? s : first); };
+    const onPop = (e: PopStateEvent) => { const s = (e.state as { bwStep?: number } | null)?.bwStep; setShowIssues(false); setStep(typeof s === "number" ? s : first); };
     window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop);
   }, [place]);
-  const next = () => { const issues = stepIssues(step); setErrors(issues); if (!issues.length && step < 4) { window.history.pushState({ ...(window.history.state ?? {}), bwStep: step + 1 }, ""); setStep(step + 1); } };
+  const focusFirstIssue = () => requestAnimationFrame(() => { const el = document.querySelector<HTMLElement>(".bw [data-invalid]"); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "start" }); const c = (el.matches("input,textarea,button") ? el : el.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select,button")) ?? el.parentElement?.querySelector<HTMLElement>("input,button"); c?.focus({ preventScroll: true }); });
+  const next = () => { const issues = stepIssues(step); setShowIssues(issues.length > 0); if (issues.length) focusFirstIssue(); if (!issues.length && step < 4) { window.history.pushState({ ...(window.history.state ?? {}), bwStep: step + 1 }, ""); setStep(step + 1); } };
   const submit = useMutation({
     mutationFn: async () => {
-      const all = [1, 2, 3, 4].flatMap(stepIssues); if (all.length) { setErrors(all); throw new Error(formatUi(w.required, [all.join(", ")])); }
+      const all = [1, 2, 3, 4].flatMap(stepIssues); if (all.length) { setShowIssues(true); focusFirstIssue(); throw new Error(formatUi(w.required, [all.join(", ")])); }
       if(!tpl||!f.point)throw new Error(w.pickType);
       const category = discovery?.categories.find(c => c.slug === tpl.category)?.id ?? place?.category_id;
       if (!category) throw new Error(w.pickType);
@@ -160,15 +161,15 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   });
   const titles = [w.s1, w.s2, w.s3, w.s4];
   const previewPlace = useMemo(() => ({ name: f.name, short: f.short, city: f.city, cover: f.photos[0] ? previews[f.photos[0]] : undefined }), [f.name, f.short, f.city, f.photos, previews]);
-  return <div className="bw" onKeyDown={e => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
+  const issueSet = useMemo(() => new Set(showIssues ? stepIssues(step).map(issueKey) : []), [showIssues, step, f, terms, rights]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <IssueCtx.Provider value={{ set: issueSet, en }}><div className="bw" onKeyDown={e => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
     <AlertDialog open={blocker.status === "blocked"}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{en ? "Leave registration?" : "Thoát đăng ký?"}</AlertDialogTitle><AlertDialogDescription>{en ? "The information you entered will be deleted." : "Thông tin đã nhập sẽ bị xóa."}</AlertDialogDescription></AlertDialogHeader>
       <AlertDialogFooter><AlertDialogCancel onClick={() => blocker.reset?.()}>{en ? "Stay" : "Ở lại"}</AlertDialogCancel><AlertDialogAction onClick={leave}>{en ? "Leave" : "Thoát"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <header className="bw-head"><h1>{place ? w.edit : w.register}</h1>
       <div className="bw-progress"><span>{formatUi(w.step, [step])} · {titles[step - 1]}</span></div>
       <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
-    {errors.length > 0 && <p role="alert" className="form-errors">{formatUi(w.required, [errors.join(", ")])}</p>}
 
-    {step === 1 && <div className="grid gap-5"><small className="bw-help" aria-live="polite">{en ? `${picked.length} selected (max 5)` : `Đã chọn ${picked.length} loại hình (tối đa 5)`}</small>{PICKER_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
+    {step === 1 && <div className="grid gap-5"><Issue k={w.pickType} text={w.pickType} /><Issue k={en ? "Business type" : "Loại hình doanh nghiệp"} text={w.pickType} /><small className="bw-help" aria-live="polite">{en ? `${picked.length} selected (max 5)` : `Đã chọn ${picked.length} loại hình (tối đa 5)`}</small>{PICKER_GROUPS.map(g => <section key={g.id}><h2 className="bw-group">{en ? g.en : g.vi}</h2>
       <div className="bw-cards">{g.items.map(([id, vi, enLabel]) => { const I = ICONS[id] ?? Sparkles, sel = picked.indexOf(id), on = sel >= 0; return <button key={id} type="button" aria-pressed={on} disabled={!on && picked.length >= 5} className={`bw-card${on ? " active" : ""}`} onClick={() => togglePick(id)}><I size={22} strokeWidth={1.5} /><span>{en ? enLabel : vi}</span>{on && <Check size={14} className="bw-check" />}{sel === 0 && <small className="bw-main">{en ? "Main" : "Chính"}</small>}</button>; })}</div></section>)}
       {picked.includes("other") && <Field label={en ? "Business type name*" : "Tên loại hình*"}><Input className="bw-input" value={typeof f.details["other_type"] === "string" ? f.details["other_type"] : ""} maxLength={80} onChange={e => set("details", { ...f.details, other_type: e.target.value })} /></Field>}</div>}
 
@@ -176,7 +177,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <section className="bw-section"><h2 className="bw-group">{en ? "Information" : "Thông tin"}</h2>
       <Field label={w.name}><Input className="bw-input" value={f.name} maxLength={120} onChange={e => set("name", e.target.value)} /></Field>
       <Field label={w.short}><div className="bw-count-wrap"><Textarea value={f.short} maxLength={160} rows={2} onChange={e => set("short", e.target.value)} /><small className="bw-count">{f.short.length}/160</small></div></Field></section>
-      <section className="bw-section"><h2 className="bw-group">{en ? "Photos" : "Hình ảnh"}</h2><small className="bw-help">{w.photos}</small>
+      <section className="bw-section"><h2 className="bw-group">{en ? "Photos" : "Hình ảnh"}</h2><small className="bw-help">{w.photos}</small><Issue k={w.photos} text={en ? "Please add at least 4 photos" : "Vui lòng thêm ít nhất 4 ảnh"} />
       <div className="bw-cards bw-media" onPointerUp={dropDrag} onPointerCancel={() => { dragFrom.current = null; setDragging(null); }} onPointerMove={moveDrag}>
         {f.logo ? <PhotoTile src={previews[f.logo]} badge="Logo" onRemove={() => set("logo", "")} /> : <UploadTile label={w.logo} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("logo", p))} />}
         {f.photos.map((p, i) => <PhotoTile key={p} idx={i} src={previews[p]} badge={i === 0 ? (en ? "Cover" : "Bìa") : undefined} dragging={dragging === i} onHold={() => startDrag(i)} onRemove={() => set("photos", f.photos.filter(x => x !== p))} />)}
@@ -186,7 +187,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <Field label={w.city}><ProvinceSelect label={w.city.replace(/\*$/, "")} country={f.country} language={language} en={en} value={f.province} onPick={a => { setFlyZoom(10); setF(o => a.code === o.provinceCode ? o : ({ ...o, province: a.name, provinceCode: a.code, city: a.name, ward: "", wardCode: "", address: "", point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
       <Field label={en ? "Ward / commune*" : "Phường / Xã*"}><WardSelect label={en ? "Ward / commune" : "Phường / Xã"} country={f.country} provinceCode={f.provinceCode} language={language} en={en} value={f.ward} onPick={a => { setFlyZoom(15); setF(o => ({ ...o, ward: a.name, wardCode: a.code, point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
       <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} placeholder={en ? "House number, street" : "Số nhà, tên đường"} onChange={e => { const v = e.target.value; setFound(null); setPrecision(null); setF(o => ({ ...o, address: v, confirmed: false })); }} /></Field>
-      <Button type="button" variant="outline" className="h-11 w-full" disabled={!canCheck} onClick={() => void runCheck()}><MapPin /><Search className="-ml-1 size-3.5" />{checking ? (en ? "Searching…" : "Đang tìm…") : (en ? "Check address" : "Kiểm tra địa chỉ")}</Button>
+      <Issue k={w.pin} text={en ? "Please check and confirm the location" : "Vui lòng kiểm tra và xác nhận vị trí"} /><Button type="button" variant="outline" className="h-11 w-full" disabled={!canCheck} onClick={() => void runCheck()}><MapPin /><Search className="-ml-1 size-3.5" />{checking ? (en ? "Searching…" : "Đang tìm…") : (en ? "Check address" : "Kiểm tra địa chỉ")}</Button>
       {checks >= 10 && <p className="text-xs text-muted-foreground">{en ? "Check limit reached for this session; drag the pin to adjust." : "Đã hết 10 lượt kiểm tra trong phiên; hãy kéo ghim để chỉnh."}</p>}
       {checkMsg && <p className="text-xs text-destructive" role="alert">{checkMsg}</p>}
       {found && <div className="grid gap-2">
@@ -216,8 +217,8 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <Field label={w.licence}><Input className="bw-input" value={f.licence} maxLength={80} onChange={e => set("licence", e.target.value)} /><small className="bw-help">{w.licenceHint}</small></Field>
       <Field label={w.licencePhoto}><div className="bw-photos">{f.licencePath ? <PhotoTile src={previews[f.licencePath]} onRemove={() => set("licencePath", null)} /> : <UploadTile label={w.licencePhoto} disabled={busy} onFiles={fl => void uploadFiles(fl, p => set("licencePath", p))} />}</div></Field>
       <Field label={w.rep}><Input className="bw-input" value={f.rep} maxLength={120} onChange={e => set("rep", e.target.value)} /></Field>
-      <label className="evidence-row"><input type="checkbox" checked={rights} onChange={e => setRights(e.target.checked)} />{w.rights}</label>
-      <label className="evidence-row"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><Link to="/policies" search={{ group: "business" }} target="_blank" className="text-primary underline">{w.terms}</Link></label>
+      <label className="evidence-row"><input type="checkbox" checked={rights} onChange={e => setRights(e.target.checked)} />{w.rights}</label><Issue k={w.rights} text={en ? "Please confirm" : "Vui lòng xác nhận mục này"} />
+      <label className="evidence-row"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} /><Link to="/policies" search={{ group: "business" }} target="_blank" className="text-primary underline">{w.terms}</Link></label><Issue k={w.terms} text={en ? "Please accept the terms" : "Vui lòng đồng ý điều khoản"} />
       <section className="bw-preview" aria-label={w.preview}><h2 className="bw-group">{w.preview} · {w.customerView}</h2>
         <div className="biz-card">{previewPlace.cover ? <img src={previewPlace.cover} alt="" className="bw-preview-cover" /> : <div className="bw-preview-cover grid place-items-center bg-muted"><ImageIcon /></div>}
           <h3 className="mt-3 text-lg font-semibold">{previewPlace.name || "—"}</h3><p className="text-sm text-muted-foreground">{[previewPlace.city, tpl ? (en ? tpl.en : tpl.vi) : ""].filter(Boolean).join(" · ")}</p><p className="mt-2 text-sm">{previewPlace.short}</p>
@@ -229,10 +230,15 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       {step < 4 ? <Button type="button" className="h-12 flex-1" disabled={step === 1 && !tpl} onClick={next}>{w.next}<ArrowRight /></Button>
         : <Button type="button" className="h-12 flex-1" disabled={submit.isPending || busy} onClick={() => submit.mutate()}>{place ? w.saveChanges : w.submit}</Button>}
     </footer>
-  </div>;
+  </div></IssueCtx.Provider>;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="bw-field"><span className="form-label">{label}</span>{children}</div>; }
+// Inline required-field errors: issues are matched to fields by label and disappear as soon as the field becomes valid.
+const IssueCtx = createContext<{ set: Set<string>; en: boolean }>({ set: new Set(), en: false });
+const issueKey = (s: string) => s.replace(/\*$/, "").replace(/\s+/g, "").toLowerCase();
+const issueText = (label: string, en: boolean) => { const l = label.replace(/\*$/, "").trim(), pick = /quốc gia|tỉnh|phường|ngôn ngữ|giờ|loại hình|vị trí|ảnh|country|province|ward|language|hours|type|location|photo/i.test(l); return en ? `Please ${pick ? "select" : "enter"} ${l.toLowerCase()}` : `Vui lòng ${pick ? "chọn" : "nhập"} ${l.charAt(0).toLowerCase()}${l.slice(1)}`; };
+function Issue({ k, text }: { k: string; text?: string }) { const c = useContext(IssueCtx); return c.set.has(issueKey(k)) ? <p className="bw-err" data-invalid="true">{text ?? issueText(k, c.en)}</p> : null; }
+function Field({ label, children }: { label: string; children: React.ReactNode }) { const c = useContext(IssueCtx), bad = c.set.has(issueKey(label)); return <div className="bw-field" data-invalid={bad || undefined}><span className="form-label">{label}</span>{children}{bad && <p className="bw-err">{issueText(label, c.en)}</p>}</div>; }
 function UploadTile({ label, onFiles, multiple = false, disabled, plus }: { label: string; onFiles: (f: FileList | null) => void; multiple?: boolean; disabled?: boolean; plus?: boolean }) {
   return <label className={`bw-upload${disabled ? " disabled" : ""}`}>{plus ? <Plus size={20} strokeWidth={1.5} /> : <Camera size={20} strokeWidth={1.5} />}<span>{label}</span><input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple={multiple} disabled={disabled} onChange={e => { onFiles(e.target.files); e.target.value = ""; }} /></label>;
 }

@@ -4136,3 +4136,6 @@ html, body { max-width:100%; }
 .photo-lightbox-edit-content { width:min(760px,100%); height:100%; overflow:auto; overscroll-behavior:contain; background:var(--card); color:var(--foreground); padding:16px; }
 .photo-lightbox-edit-content button { color:var(--foreground); }
 .photo-lightbox-edit-content button[data-variant="default"] { color:var(--primary-foreground); }
+.bw [data-invalid] { scroll-margin-top: 96px; }
+.bw-field[data-invalid] input:not([type="checkbox"]), .bw-field[data-invalid] textarea, .bw-field[data-invalid] select, .bw-field[data-invalid] button[role="combobox"], .bw-field[data-invalid] .field-select { border-color: var(--destructive); box-shadow: 0 0 0 1px var(--destructive); }
+.bw-err { margin: 2px 0 0; font-size: 12px; line-height: 1.3; color: var(--destructive); }
