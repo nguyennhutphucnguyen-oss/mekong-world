@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { loadRegions, regionName, searchRegions, type Region } from "@/lib/mekong/admin-areas";
-import { searchLocalities } from "@/lib/mekong/global-places.functions";
+import { foldArea, loadRegions, regionName, searchRegions, type Region } from "@/lib/mekong/admin-areas";
+import { listLocalities } from "@/lib/mekong/global-places.functions";
 
 export type AreaPick = { code: string; name: string; latitude: number; longitude: number };
 type Props = { label: string; value: string; disabled?: boolean; en: boolean; onPick: (a: AreaPick) => void };
@@ -22,7 +22,7 @@ function AreaSheet({ label, value, disabled, en, onPick, rows, search, setSearch
         {rows.map(r => <Button key={r.code} type="button" variant="ghost" aria-pressed={r.name === value} className="w-full justify-start min-h-12 h-auto" onClick={() => { onPick(r); setOpen(false); setSearch(""); }}><span className="min-w-0 whitespace-normal text-left">{r.name}</span></Button>)}
         {!rows.length && <p className="text-muted-foreground p-3">{loading ? (en ? "Searching…" : "Đang tìm…") : empty}</p>}
       </div>
-      <p className="text-xs text-muted-foreground pt-2">© OpenStreetMap · countries-states-cities-database (ODbL)</p>
+      <p className="text-xs text-muted-foreground pt-2">© OpenStreetMap (ODbL) · countries-states-cities-database (ODbL) · Việt Nam: HuyChuong/vietnam-administrative-units, open-admin-data (CC BY 4.0)</p>
     </SheetContent></Sheet>
   </>;
 }
@@ -35,12 +35,15 @@ export function ProvinceSelect({ country, language, ...p }: Omit<Props, "disable
   return <AreaSheet {...p} disabled={!country} rows={rows} search={search} setSearch={setSearch} loading={q.isLoading} empty={p.en ? "No match" : "Không tìm thấy"} />;
 }
 
-/** Ward/commune picker: OpenStreetMap search limited to the chosen province. */
-export function WardSelect({ country, province, language, ...p }: Omit<Props, "disabled"> & { country: string; province: string; language: string }) {
-  const [search, setSearch] = useState(""), [term, setTerm] = useState(""), find = useServerFn(searchLocalities);
-  useEffect(() => { const t = window.setTimeout(() => setTerm(search.trim()), 600); return () => window.clearTimeout(t); }, [search]);
-  const q = useQuery({ queryKey: ["geo-wards", country, province, term, language], enabled: !!province && term.length >= 2, staleTime: 3600000, retry: false,
-    queryFn: () => find({ data: { country, province, query: term, language: language === "en" ? "en" : "vi" } }) });
-  const empty = term.length < 2 ? (p.en ? "Type at least 2 letters of the ward/commune" : "Gõ ít nhất 2 chữ tên phường/xã") : q.data === null ? (p.en ? "Search is busy, try again" : "Tìm kiếm đang bận, thử lại") : (p.en ? "No match in this province" : "Không có kết quả trong tỉnh/thành này");
-  return <AreaSheet {...p} disabled={!province} rows={q.data ?? []} search={search} setSearch={setSearch} loading={q.isFetching} empty={empty} />;
+/** Ward/commune picker: full list for the chosen province (Vietnam: bundled 2025 catalog; elsewhere OpenStreetMap boundaries), search only filters. */
+export function WardSelect({ country, provinceCode, language, ...p }: Omit<Props, "disabled"> & { country: string; provinceCode: string; language: string }) {
+  const [search, setSearch] = useState(""), list = useServerFn(listLocalities);
+  const q = useQuery({ queryKey: ["geo-wards", provinceCode, language], enabled: !!provinceCode, staleTime: Infinity, retry: false,
+    queryFn: async (): Promise<AreaPick[] | null> => {
+      if (country === "VN") { const r = await fetch(`/geo/wards/VN/${provinceCode}.json`); if (r.ok) return ((await r.json()) as Region[]).map(w => ({ code: w.c, name: w.n, latitude: w.la, longitude: w.lo })); }
+      return list({ data: { province_code: provinceCode, language: language === "en" ? "en" : "vi" } });
+    } });
+  const f = foldArea(search), rows = (q.data ?? []).filter(r => !f || foldArea(r.name).includes(f)).sort((a, b) => a.name.localeCompare(b.name, language));
+  const empty = q.data === null ? (p.en ? "List unavailable right now, try again later" : "Chưa tải được danh sách, thử lại sau") : (p.en ? "No match" : "Không tìm thấy");
+  return <AreaSheet {...p} disabled={!provinceCode} rows={rows} search={search} setSearch={setSearch} loading={q.isLoading} empty={empty} />;
 }

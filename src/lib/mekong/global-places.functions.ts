@@ -77,8 +77,11 @@ export const reviewQuickRating=createServerFn({method:"POST"}).middleware([requi
 export const lookupGlobalLocation=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),consent:z.literal(true),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
  const {lookupLocation}=await import("./global-location.server");return lookupLocation(data);
 });
-export const searchLocalities=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({country:z.string().regex(/^[A-Z]{2}$/),province:z.string().trim().min(1).max(100),query:z.string().trim().min(2).max(80),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
- const m=await import("./global-location.server");return m.searchLocalities(data);
+export const listLocalities=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({province_code:z.string().regex(/^[A-Z]{2}-[A-Z0-9]{1,4}$/),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
+ const m=await import("./global-location.server");return m.listLocalities(data);
+});
+export const geocodeBusinessAddress=createServerFn({method:"GET"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({country:z.string().regex(/^[A-Z]{2}$/),province:z.string().trim().min(1).max(100),ward:z.string().trim().min(1).max(100),address:z.string().trim().min(3).max(300),language:z.enum(["en","vi"])}).parse(i)).handler(async({data})=>{
+ const m=await import("./global-location.server");return m.geocodeAddress(data);
 });
 export const inspectPhotoLocation=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>z.object({path:z.string().max(300),consent:z.literal(true)}).parse(i)).handler(async({data,context})=>{
  if(!ownsProfilePath(data.path,context.userId))throw new Error("Your uploaded image required");

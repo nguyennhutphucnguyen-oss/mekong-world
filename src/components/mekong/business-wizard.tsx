@@ -18,7 +18,7 @@ import { useMekong } from "./context";
 import { Money } from "./money";
 import { BusinessDetailsView } from "./business-details-view";
 import { discoveryQuery } from "@/lib/mekong/queries";
-import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation } from "@/lib/mekong/global-places.functions";
+import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation, geocodeBusinessAddress } from "@/lib/mekong/global-places.functions";
 import { saveBusinessDetails, getBusinessPrivate, discardBusinessUploads } from "@/lib/mekong/business-wizard.functions";
 import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { customerCurrency } from "@/lib/mekong/pricing";
@@ -85,14 +85,27 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const dirty = JSON.stringify(f) !== JSON.stringify(pristineForm.current) || uploaded.current.length > 0;
   const blocker = useBlocker({ shouldBlockFn: ({ current, next }) => !finished.current && dirty && (next.pathname !== current.pathname || JSON.stringify(next.search) !== JSON.stringify(current.search)), enableBeforeUnload: () => !finished.current && dirty, withResolver: true });
   const leave = () => { const paths = uploaded.current; uploaded.current = []; finished.current = true; if (paths.length) void discard({ data: { paths } }).catch(() => undefined); blocker.proceed?.(); };
+  // Reverse fills only empty fields, so moving the pin never overwrites what the member typed.
   const applyArea = async (country: string, region: string, ward: string, address: string) => {
-    const match = region ? matchRegion(await loadRegions(country), region) : null;
-    setF(o => ({ ...o, country: country || o.country, ...(match ? { province: regionName(match, language), provinceCode: match.c, city: regionName(match, language) } : country !== o.country ? { province: "", provinceCode: "", city: "" } : {}), ...(ward ? { ward, wardCode: "" } : match ? { ward: "", wardCode: "" } : {}), address: address || o.address }));
+    const match = region && (!f.country || f.country === country) ? matchRegion(await loadRegions(country), region) : null;
+    skipGeocode.current = true;
+    setF(o => { if (o.country && o.country !== country) return o; return { ...o, country: o.country || country, ...(!o.provinceCode && match ? { province: regionName(match, language), provinceCode: match.c, city: regionName(match, language) } : {}), ...(!o.ward && ward ? { ward, wardCode: "" } : {}), address: o.address || address }; });
   };
   const pickOnMap = (p: Point) => {
     setFlyZoom(undefined); setF(o => ({ ...o, point: p, confirmed: false }));
     void lookup({ data: { ...p, consent: true, language: en ? "en" : "vi" } }).then(r => { if (r) void applyArea(r.country, r.region, r.locality || r.city, r.address); }, () => undefined);
   };
+  // Full address → precise pin (house number, else street in the ward, else ward centre) after typing pauses.
+  const geocode = useServerFn(geocodeBusinessAddress), skipGeocode = useRef(false), [matched, setMatched] = useState<string | null>(null);
+  useEffect(() => {
+    if (skipGeocode.current) { skipGeocode.current = false; return; }
+    if (!f.country || !f.province || !f.ward || f.address.trim().length < 3) return;
+    const t = window.setTimeout(() => { void geocode({ data: { country: f.country, province: f.province, ward: f.ward, address: f.address.trim(), language: en ? "en" : "vi" } }).then(r => {
+      if (!r) return; setFlyZoom(r.precision === "house" ? 18 : r.precision === "street" ? 17 : 15); setMatched(r.label); setF(o => ({ ...o, point: { latitude: r.latitude, longitude: r.longitude }, confirmed: false }));
+    }, () => undefined); }, 800);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.country, f.province, f.ward, f.address]);
   useEffect(() => { if (!place && f.country) setF(o => o.currency === "VND" && o.country !== "VN" ? { ...o, currency: customerCurrency(o.country, []) ?? o.currency } : o); }, [f.country, place]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const tpl = templateById(f.template), fields = tpl ? FAMILY_FIELDS[tpl.family].filter(x => !(x.key === "stars" && !tpl.stars)) : [];
@@ -176,11 +189,13 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <section className="bw-section"><h2 className="bw-group">{en ? "Location" : "Vị trí"}</h2>
       <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, ...(v !== o.country ? { province: "", provinceCode: "", city: "", ward: "", wardCode: "", address: "", point: null, confirmed: false } : {}), served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
       <Field label={w.city}><ProvinceSelect label={w.city.replace(/\*$/, "")} country={f.country} language={language} en={en} value={f.province} onPick={a => { setFlyZoom(10); setF(o => a.code === o.provinceCode ? o : ({ ...o, province: a.name, provinceCode: a.code, city: a.name, ward: "", wardCode: "", address: "", point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
-      <Field label={en ? "Ward / commune*" : "Phường / Xã*"}><WardSelect label={en ? "Ward / commune" : "Phường / Xã"} country={f.country} province={f.province} language={language} en={en} value={f.ward} onPick={a => { setFlyZoom(15); setF(o => ({ ...o, ward: a.name, wardCode: a.code, point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
+      <Field label={en ? "Ward / commune*" : "Phường / Xã*"}><WardSelect label={en ? "Ward / commune" : "Phường / Xã"} country={f.country} provinceCode={f.provinceCode} language={language} en={en} value={f.ward} onPick={a => { setFlyZoom(15); setF(o => ({ ...o, ward: a.name, wardCode: a.code, point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
       <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} placeholder={en ? "House number, street" : "Số nhà, tên đường"} onChange={e => set("address", e.target.value)} /></Field>
       <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
         <Button type="button" variant="outline" className="h-12" disabled={!consent || busy} onClick={locate}><MapPin />{w.useLocation}</Button>
         <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} zoom={flyZoom} onChange={pickOnMap} /></Suspense></ClientOnly></div>
+        {f.point && <p className="text-xs text-muted-foreground mt-1">{en ? "Drag the pin to adjust the exact position" : "Kéo ghim để chỉnh vị trí chính xác"}</p>}
+        {matched && <p className="text-xs mt-1"><MapPin className="inline size-3 text-primary" /> {matched}</p>}
         <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field></section>
       <section className="bw-section"><h2 className="bw-group">{en ? "Contact & hours" : "Liên hệ & giờ mở cửa"}</h2>
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>

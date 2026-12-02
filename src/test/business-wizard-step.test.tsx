@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-router", () => ({ ClientOnly: ({ children }: { children
 vi.mock("@/lib/mekong/business-wizard.functions", () => ({
   saveBusinessDraft: m.saveDraft, saveBusinessDetails: vi.fn(), getBusinessPrivate: vi.fn(), discardBusinessUploads: vi.fn(),
 }));
-vi.mock("@/lib/mekong/global-places.functions", () => ({ searchLocalities: vi.fn(), saveConnectPlace: vi.fn(), getMyConnectPlaces: vi.fn(), lookupGlobalLocation: vi.fn() }));
+vi.mock("@/lib/mekong/global-places.functions", () => ({ listLocalities: vi.fn(), geocodeBusinessAddress: vi.fn(), saveConnectPlace: vi.fn(), getMyConnectPlaces: vi.fn(), lookupGlobalLocation: vi.fn() }));
 vi.mock("@/lib/mekong/queries", () => ({ discoveryQuery: { queryKey: ["d"], queryFn: async () => ({ categories: [] }) } }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/components/mekong/use-secure-upload", () => ({ useSecureUpload: () => vi.fn() }));
