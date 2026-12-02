@@ -61,6 +61,8 @@ import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings } from "./beauty-flow-settings";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
+import { orderComments, type CommentOrder } from "@/lib/mekong/comment-order";
+import { CornerUpLeft, ChevronDown } from "lucide-react";
 export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, pinCount=0, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; pinCount?: number; detail?: boolean }) {
  const [editedPost,setEditedPost]=useState<Moment|null>(null),[editing,setEditing]=useState(false),inlineEditor=useRef<HTMLTextAreaElement>(null);
  const moment=editedPost&&editedPost.id===incomingMoment.id&&editedPost.revision>=incomingMoment.revision?editedPost:incomingMoment;
@@ -72,6 +74,7 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
   const provenance = readProvenance(moment.photo_provenance);
   const beautyPhoto = beautyPhotoIdentity(moment);
   const [commentsOpen, setCommentsOpen] = useState(detail);
+  const [commentOrder, setCommentOrder] = useState<CommentOrder>("newest");
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [photoOpen,setPhotoOpen]=useState<number|null>(null);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
@@ -216,19 +219,22 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
       {photoOpen!==null&&<MemberPhotoLightbox posts={[moment]} selected={moment.id} initialIndex={photoOpen} avatars={avatars??discovery?.avatars??{}} onSelect={()=>{}} onClose={()=>setPhotoOpen(null)}/>}
       {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
       <header className="moment-header">
-        <AuthorLink handle={moment.profiles?.handle} className="moment-author">
+        <div className="moment-author">
+          <AuthorLink handle={moment.profiles?.handle}>
           <Avatar
             name={moment.profiles?.username}
             url={avatarOf(moment.user_id, moment.profiles?.avatar_path)}
             frame={frameOf(moment.user_id)}
             badge={<IdentityCorner identity={authorIdentity}/>}
           />
+          </AuthorLink>
           <div className="min-w-0">
-            <strong><MemberIdentity name={moment.profiles?.username ?? uiCopy.u_c16ea6613a} identity={authorIdentity}/></strong>
-            <span className="moment-author-meta">{pinned && <Pin size={11}/>}{moment.is_test&&<span className="test-content-tag">TEST</span>}<time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time>{moment.edited_at&&<span className="post-edited-label">{language==="en"?"Edited":"Đã chỉnh sửa"}</span>}<span aria-hidden="true">·</span><PrivacyIcon size={14} aria-label={moment.audience}/></span>
+            <AuthorLink handle={moment.profiles?.handle}><strong><MemberIdentity name={moment.profiles?.username ?? uiCopy.u_c16ea6613a} identity={authorIdentity}/></strong></AuthorLink>
+            <span className="moment-author-meta">{pinned && <Pin size={11}/>}{moment.is_test&&<span className="test-content-tag">TEST</span>}<time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time><span aria-hidden="true">·</span><PrivacyIcon size={14} aria-label={moment.audience}/><PostLocationChip moment={moment} locality={provenance?.locality} province={provenance?.province}/></span>
+            {moment.edited_at&&<span className="post-edited-label">{language==="en"?"Edited":"Đã chỉnh sửa"}</span>}
           </div>
-        </AuthorLink>
-        <div className="post-header-controls">{postMenu}<PostLocationChip moment={moment} locality={provenance?.locality} province={provenance?.province}/></div>
+        </div>
+        {postMenu}
       </header>
       {user?.id === moment.user_id && <MediaControls key={`${moment.id}:${privacyOpen}`} moment={moment} open={privacyOpen} onOpenChange={setPrivacyOpen}/>}
       <div className="moment-content">
@@ -290,39 +296,42 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
               </Button>
             )}
           </div>
-          {!commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold"><MemberIdentity name={c.profiles?.username} userId={c.user_id}/></AuthorLink> <EmojiText text={c.body}/></p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length]) : formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length])}</button>}</div>}
+          {!commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold"><MemberIdentity name={c.profiles?.username} userId={c.user_id} badgeOnly/></AuthorLink> <EmojiText text={c.body}/></p>)}{publishedComments.length > 2 && <Button type="button" variant="ghost" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length]) : formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length])}</Button>}</div>}
           {(commentsOpen || detail) && (
-            <>
+            <section className="post-comments">
+              <header className="post-comments-heading"><h3>{language === "en" ? "Comments" : "Bình luận"} ({publishedComments.length})</h3>
+                <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" className="comment-sort" aria-label={language === "en" ? "Sort comments" : "Sắp xếp bình luận"}><span>{language === "en" ? "Sort:" : "Sắp xếp:"} {commentOrder === "newest" ? language === "en" ? "Newest" : "Mới nhất" : commentOrder === "oldest" ? language === "en" ? "Oldest" : "Cũ nhất" : language === "en" ? "Most liked" : "Nhiều thích nhất"}</span><ChevronDown size={14}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{(["newest", "oldest", "likes"] as const).map(value=><DropdownMenuItem key={value} onSelect={()=>setCommentOrder(value)}>{value === "newest" ? language === "en" ? "Newest" : "Mới nhất" : value === "oldest" ? language === "en" ? "Oldest" : "Cũ nhất" : language === "en" ? "Most liked" : "Nhiều thích nhất"}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+              </header>
               <div className="comment-list">
-                {moment.comments.filter((c) => c.status === "published").map((c) => (
-                  <div id={`comment-${c.id}`} key={c.id} className={`comment-item ${c.parent_id ? "ml-5" : ""} ${focusComment===c.id?"is-focused":""}`}>
-                    <strong className="comment-author">
-                      <AuthorLink handle={c.profiles?.handle} className="inline-flex items-center gap-2"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} />
-                      <MemberIdentity name={c.profiles?.username} userId={c.user_id}/></AuthorLink>
-                      {c.parent_id && ` · ${t.reply}`}
-                    </strong>
-                    <TranslatedContent kind="comment" id={c.id} original={c.body}/>
-                    <EmojiReactions rows={c.comment_reactions} userId={user?.id} disabled={commentReaction.isPending} onReact={reaction => requireUser(() => commentReaction.mutate({ id: c.id, reaction }))}/>
+                {orderComments(publishedComments, commentOrder).map((c) => (
+                  <div id={`comment-${c.id}`} key={c.id} className={`comment-item ${c.parent_id ? "is-reply" : ""} ${focusComment===c.id?"is-focused":""}`}>
+                    <svg className="comment-mekong-watermark" viewBox="0 0 200 100" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 75Q35 65 65 75T125 75T195 75M0 88Q40 78 80 88T160 88T200 88M100 69Q130 88 160 69Z M130 68L118 48M28 75Q37 48 31 20M31 20Q12 3 5 23M31 20Q52 0 64 22M31 20Q11 20 6 37M31 20Q53 19 62 35M174 70Q167 45 173 21M173 21Q151 3 143 22M173 21Q194 4 199 23M173 21Q152 20 145 37M173 21Q190 24 198 39"/></svg>
+                    <AuthorLink handle={c.profiles?.handle} className="comment-avatar"><Avatar name={c.profiles?.username} url={avatarOf(c.user_id, c.profiles?.avatar_path)} frame={frameOf(c.user_id)} badge={<UserIdentityCorner userId={c.user_id}/>} /></AuthorLink>
+                    <div className="comment-content">
+                      <div className="comment-author"><AuthorLink handle={c.profiles?.handle}><strong><MemberIdentity name={c.profiles?.username} userId={c.user_id} badgeOnly/></strong></AuthorLink><time dateTime={c.created_at}>· {new Date(c.created_at).toLocaleString(language === "en" ? "en-GB" : "vi-VN", {day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})}</time>{c.parent_id && <span className="comment-reply-label">{t.reply}</span>}</div>
+                      <TranslatedContent kind="comment" id={c.id} original={c.body} compactControls/>
+                    </div>
+                    <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="comment-menu" aria-label={language === "en" ? "Comment options" : "Tuỳ chọn bình luận"}><MoreHorizontal size={18}/></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>requireUser(()=>{setReportedComment(c.id);setReporting(true);})}><Flag size={16}/>{t.report}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                    <div className="comment-actions"><EmojiReactions compact rows={c.comment_reactions} userId={user?.id} disabled={commentReaction.isPending} onReact={reaction => requireUser(() => commentReaction.mutate({ id: c.id, reaction }))}/>
                     <Button
-                      variant="link"
-                      size="sm"
+                      type="button" variant="ghost" size="icon" aria-label={t.reply} title={t.reply}
                       disabled={!canComment}
-                      onClick={() => requireUser(() => setParentId(c.id))}
+                      onClick={() => requireUser(() => {setParentId(c.id);commentEditor.current?.focus();})}
                     >
-                      {t.reply}
+                      <CornerUpLeft size={18}/>
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => requireUser(() => { setReportedComment(c.id); setReporting(true); })}><Flag size={14} />{t.report}</Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t.report} title={t.report} onClick={() => requireUser(() => { setReportedComment(c.id); setReporting(true); })}><Flag size={18}/></Button></div>
                   </div>
                 ))}
               </div>
               {canComment && <form
-                className="comment-form"
+                className="comment-input-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   requireUser(() => submitComment.mutate());
                 }}
               >
-                <EmojiInsertButton editor={commentEditor} onChange={setComment}/>
+                <div className="comment-input-pill"><Avatar name={user?.user_metadata?.['username'] ?? ""} url={extras.data?.avatarUrl}/>
                 <Input ref={commentEditor}
                   aria-label={t.comment}
                   maxLength={1000}
@@ -331,11 +340,12 @@ export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, 
                   onChange={(e) => setComment(e.target.value)}
                   required
                 />
-                <Button size="icon" aria-label={t.comment} disabled={submitComment.isPending}>
+                <EmojiInsertButton editor={commentEditor} onChange={setComment}/></div>
+                <Button type="submit" size="icon" className="comment-send" aria-label={t.comment} disabled={submitComment.isPending || !comment.trim()}>
                   <Send className={submitComment.isPending ? "animate-pulse" : ""} />
                 </Button>
               </form>}
-            </>
+            </section>
           )}
           {reporting && (
             <form

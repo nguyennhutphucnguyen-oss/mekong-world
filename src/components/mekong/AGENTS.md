@@ -1,5 +1,5 @@
 # Adaptive discovery
-- Covers share a lazy local manifest; Home has a bilingual badge/link, country covers have only a credit popover. External lookups run only on local failure.
+- Covers and listed official place photos use lazy local manifests; Home shuffles both without image repeats, country covers retain only their credit popover. Never enumerate unlisted photo files or alter source images.
 - All country markers use CountryFlag with bundled SVGs and a globe fallback; emoji helpers are test-only, never UI output.
 - Home starts transient GPS only through a once-asked, permission-aware lifecycle controller; foreground refresh is silent and unavailable GPS falls back to the owner-readable profile country, never writing that preference.
 - HomeFeed is a six-post preview of the shared NewsFeedView/data functions; only /community uses infinite 10-item pages. Nearby/RecentMoments follow the preview, World Square is last (one sticky sidebar instance on wide desktop), and new-post polling never resets the publication cursor automatically.
@@ -39,14 +39,15 @@
 - TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.
 - Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
 - CountryChat serves ISO rooms and reserved ZZ World Square through one private broadcast/presence channel per room; text/emoji writes use free server filters and atomic rate/mute guards. Chat translation uses only visible-message browser Translator/LanguageDetector calls, never remote AI.
-- Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use a two-column author/menu-location header, caption, media and actions (no footer); public photo downloads reuse existing authorization.
+- Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards keep the top-right menu and an inline time/privacy/location row; public photo downloads reuse existing authorization.
 
 ## Removed by owner – do not re-add
 - Sign-in emblem/title/subtitle/tagline overlays and their scrims are retired; the owner poster supplies those texts. Keep real language/Pi controls, bottom security and temporary preview login links.
 - Navigate-to-edit links and external member-link controls/previews are retired. Public text rejects links; official credits/safety/weather/place actions remain. Future private 1–1 links require confirmation, no auto-open and the red warning: “⚠️ Tuyệt đối không cung cấp 24 từ khoá bí mật (passphrase) của ví cho bất kỳ ai hay bất kỳ nền tảng nào.” Do not build private chat now.
 - Photo tile avatar/official/location badges and stack icons are retired; only video-play remains. Viewer information uses a togglable bottom-left glass caption.
 - White-card country/gallery/place viewers and profile photo sheets are retired; PhotoLightbox owns portal/full-screen photo viewing, while comment details keep their separate sheet.
-- Card Directions and the former location-left/menu-right footer are retired; final cards have stacked header controls and a white bordered location chip; place Directions remain.
+- Card Directions, location/menu footer and stacked header-location column are retired. Location follows time/privacy in a pale-green chip; place Directions remain.
+- Comment rank text and old blank footer/input spacing are retired. Comments reuse MemberIdentity in badge-only mode, existing translation/reaction/report paths and one shared card composer. Image attachments remain unavailable because the existing comment API is text-only.
 - World Square's loose header, relative-time line, original-text labels, composer translation-status line and permanent oversized message menu are retired; country-room shared presentation remains intact.
 - World Square uses a compact header/message/action/composer presentation inside CountryChat; retain real data and unchanged translation, realtime and moderation paths to avoid a second chat implementation.
 - Separate-line member ranks, duplicate-heart/spread-out post actions, Home-bar Create navigation and the Home badge author line are retired. MemberIdentity owns name/badge/rank rows; ShareComposer expands inline; legal photo attribution stays in the credit popover and Photo credits page.

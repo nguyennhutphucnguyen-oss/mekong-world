@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from "react";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { coverLabel, loadGlobalCovers, shuffledCovers, isCoverSwipe, GLOBAL_COVER_INTERVAL, REDUCED_COVER_INTERVAL, GLOBAL_COVER_FADE, type GlobalCover } from "@/lib/mekong/global-covers";
+import { coverLabel, loadGlobalCovers, loadRotationPhotos, shuffledCovers, isCoverSwipe, GLOBAL_COVER_INTERVAL, REDUCED_COVER_INTERVAL, GLOBAL_COVER_FADE, type GlobalCover } from "@/lib/mekong/global-covers";
 import { CountryFlag } from "./country-flag";
 import { ChevronRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 export function useGlobalCover(country: string | null, rotate = false) {
   const hydrated = useHydrated();
-  const manifest = useQuery({ queryKey: ["global-cover-manifest"], queryFn: loadGlobalCovers, enabled: hydrated, staleTime: Infinity });
+  const manifest = useQuery({ queryKey: [rotate ? "global-rotation-manifest" : "global-cover-manifest"], queryFn: rotate ? loadRotationPhotos : loadGlobalCovers, enabled: hydrated, staleTime: Infinity });
   const [order, setOrder] = useState<GlobalCover[]>([]), [index, setIndex] = useState(0);
   const [reduced, setReduced] = useState(false), [visible, setVisible] = useState(true), [touching, setTouching] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -53,8 +53,8 @@ export function useGlobalCover(country: string | null, rotate = false) {
     }
     release();
   }
-  return { cover, loading: !manifest.data && !manifest.isError, failed: !!manifest.isError || (!!cover && failed === cover.code), reduced,
-    onError: () => { if (cover) setFailed(cover.code); },
+  return { cover, loading: !manifest.data && !manifest.isError, failed: !!manifest.isError || (!!cover && failed === cover.file), reduced,
+    onError: () => { if (cover) setFailed(cover.file); },
     gestures: { onPointerDown: (event: PointerEvent<HTMLElement>) => { if (resume.current) clearTimeout(resume.current); paused.current = true; pointerType.current = event.pointerType; start.current = event.clientX; startY.current = event.clientY; swiped.current = false; setTouching(true); setTapCover(cover); }, onPointerUp: finish,
       onPointerMove: (event: PointerEvent<HTMLElement>) => { if (start.current !== null && isCoverSwipe(pointerType.current, event.clientX - start.current, event.clientY - startY.current)) swiped.current = true; },
       onClickCapture: (event: MouseEvent<HTMLElement>) => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); swiped.current = false; } },
@@ -76,8 +76,8 @@ export function GlobalCoverImage({ cover, language, reduced = false, className, 
   }, [previous, reduced]);
   return <>
     {previous && !reduced && <img className={className} src={previous.file} alt="" aria-hidden="true" />}
-    <img key={cover.code} className={`${className} global-cover-incoming${reduced ? " global-cover-still" : ""}`} src={cover.file} alt={coverLabel(cover, language)} width={1200} height={500} fetchPriority="high"
-      onLoad={() => { if (shown?.code !== cover.code) { setPrevious(shown); setShown(cover); } }} onError={onError}/>
+    <img key={cover.file} className={`${className} global-cover-incoming${reduced ? " global-cover-still" : ""}`} src={cover.file} alt={coverLabel(cover, language)} width={1200} height={500} fetchPriority="high"
+      onLoad={() => { if (shown?.file !== cover.file) { setPrevious(shown); setShown(cover); } }} onError={onError}/>
   </>;
 }
 

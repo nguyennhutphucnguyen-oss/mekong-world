@@ -1,13 +1,16 @@
 # Roadmap
+- [x] Current request: shared post/comments redesign, inline time/privacy/location, badge-only comment names, sortable comments, compact actions and input; populated preview checked at 360/390/430/820/1334px, 35 focused tests passed.
+- [ ] Comment image-attach control: blocked by the brief's unchanged-API requirement; existing comment API accepts text only, so no dead attachment button was added.
+- [ ] Current request: owner-managed username/password customer login ON HOLD by owner; blocked until standard backend rate limiting is available. Existing login/switch guards unchanged; no first-account creation steps available yet.
 - [x] Sign-in poster: supplied aa.jpg saved as public/brand/login-bg.webp, real Pi hit area aligned, duplicate overlays deleted; poster and visible customer link checked at 390/820/1334px.
 - [ ] Customer test sign-in verification: link/slots and disabled guard checked; successful session requires owner enabling DEV_LOGIN_ENABLED (currently disabled). Existing protected session/role rules unchanged.
 - [x] Inline edit every post type: shared in-card edit state, preserve id/interactions, revision-safe moderation, media reorder/replace, existing poll-vote guard, edited label; owner draft save/reload verified; all legacy populated variants not individually checked
 - [x] No external links: reject URL/domain text on new post/comment/public-chat writes, remove member link controls/previews, persistent Pi passphrase chat warning; private messages remain unbuilt
 
 - [x] Clean photo grids: remove tile avatar/official/location overlays, video play only; viewer bottom-left glass identity/location/caption/credits and photo-tap hide/show
-- [x] Final owner post card: stacked menu/location in header, white #fff location chip with #e3e8e5 border (latest override), 48px avatar, 17px caption/actions, public authorized photo download overlay, remove footer and verify phone/tablet/desktop
+- [x] Prior owner post card (superseded by latest comments mockup): preserve avatar/caption/media/actions/download; location now follows time/privacy, menu stays top-right.
 - [x] Shared photo lightbox: replace old country viewer, portal/full-screen dark layout, safe-area captions, keyboard/swipe/zoom controls, integrate post/profile/moments/place photos and test four widths
-- [ ] Repository place photos: wait for public/places/places.json, then merge its unchanged photos into country galleries, full-cycle cover rotation and credits
+- [x] Repository place photos: all 933 listed unchanged photos merged into country galleries and full-cycle Home rotation; 1,182 credits displayed; official Home cover tap and gallery viewer verified. Unlisted files ignored.
 - [ ] Official photo importer: BLOCKED by public_buckets_blocked; no bucket workaround or uploads. Country cover/public community gallery and shared viewer are implemented.
 - [x] Cover tap fix: unit guards passed; 5 desktop covers and 2 phone covers navigated correctly, remaining phone checks hit intermittent Home loading; /world links retained.
 - [ ] Temporary test customers: unavailable while DEV_LOGIN_ENABLED is disabled; signed-in lease/business-approval and cleanup flows still require audit/verification before enabling.

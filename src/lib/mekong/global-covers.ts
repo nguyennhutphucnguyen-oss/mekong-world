@@ -3,6 +3,30 @@ export type GlobalCover = {
   landmark_en: string | null; landmark_vi: string | null; place_en: string;
   author: string; license: string; license_url: string; source: string;
 };
+export type OfficialPlacePhoto = GlobalCover & { place_vi: string; width: number; height: number; lat: number; lon: number; wikidata: string };
+
+/** Only explicitly listed, local WebP files enter discovery; no directory enumeration. */
+export function parseOfficialPlaces(input: unknown): OfficialPlacePhoto[] {
+  if (!Array.isArray(input)) throw new Error("Official photo manifest unavailable");
+  return input.flatMap((row: unknown) => {
+    if (!row || typeof row !== "object") return [];
+    const r = row as Record<string, unknown>;
+    const fields = ["code", "file", "country_en", "country_vi", "place_en", "place_vi", "author", "license", "license_url", "source", "wikidata"];
+    if (!fields.every(key => typeof r[key] === "string") || !/^[A-Z]{2}$/.test(String(r['code'])) || !/^\/places\/[a-z]{2}-\d+\.webp$/.test(String(r['file']))) return [];
+    if (!["width", "height", "lat", "lon"].every(key => typeof r[key] === "number" && Number.isFinite(r[key]))) return [];
+    return [{ ...r, landmark_en: r['place_en'], landmark_vi: r['place_vi'] } as OfficialPlacePhoto];
+  });
+}
+
+export async function loadOfficialPlaces(): Promise<OfficialPlacePhoto[]> {
+  const response = await fetch("/places/places.json");
+  if (!response.ok) throw new Error("Official photo manifest unavailable");
+  return parseOfficialPlaces(await response.json());
+}
+export async function loadRotationPhotos(): Promise<GlobalCover[]> {
+  const [covers, places] = await Promise.all([loadGlobalCovers(), loadOfficialPlaces().catch(() => [])]);
+  return [...new Map([...covers, ...places].map(photo => [photo.file, photo])).values()];
+}
 
 export const GLOBAL_COVER_INTERVAL = 5000;
 export const REDUCED_COVER_INTERVAL = 8000;

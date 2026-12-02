@@ -47,7 +47,7 @@ export function rankLabel(identity: Identity, en: boolean) {
   return identity.kind === "founder" ? (en ? UI_COPY.en.u_d771825cf4 : UI_COPY.vi.u_d771825cf4) : identity.kind === "business" ? (en ? UI_COPY.en.u_fc8e01b13b : UI_COPY.vi.u_fc8e01b13b) : en ? identity.rank.rank.en : identity.rank.rank.vi;
 }
 /** One name/badge/rank row; identity always comes from the existing batched public projection. */
-export function MemberIdentity({ name, userId, identity: supplied, onRankOpen }: { name: string | null | undefined; userId?: string | null | undefined; identity?: Identity | null; onRankOpen?: () => void }) {
+export function MemberIdentity({ name, userId, identity: supplied, onRankOpen, badgeOnly = false }: { name: string | null | undefined; userId?: string | null | undefined; identity?: Identity | null; onRankOpen?: () => void; badgeOnly?: boolean }) {
   const fetched = useIdentity(supplied === undefined ? userId : null), identity = supplied === undefined ? fetched : supplied;
   const { language } = useMekong(), en = language === "en";
   const ranked = identity && identity.kind !== "business" ? identity : null;
@@ -55,7 +55,7 @@ export function MemberIdentity({ name, userId, identity: supplied, onRankOpen }:
   const badge = identity && <span className="member-identity-badge">{ranked ? <RankEmblem index={ranked.level} size={16} en={en}/> : <Building2 size={16}/>}</span>;
   return <span className="member-identity" style={ranked ? rankTheme(ranked.level) : undefined}>
     <span className="member-identity-name" title={name ?? undefined}>{name}</span>
-    {identity && <>{onRankOpen ? <Button type="button" variant="ghost" size="icon" className="member-identity-rank-button" aria-label={label} onClick={onRankOpen}>{badge}</Button> : badge}<span className="member-identity-rank" title={label}>{label}</span></>}
+    {identity && <>{onRankOpen ? <Button type="button" variant="ghost" size="icon" className="member-identity-rank-button" aria-label={label} onClick={onRankOpen}>{badge}</Button> : badge}{!badgeOnly && <span className="member-identity-rank" title={label}>{label}</span>}</>}
   </span>;
 }
 export function ProfileAvatarIdentity({identity,children}:{identity:Identity|null;children:React.ReactNode}) {
