@@ -71,13 +71,15 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(o => ({ ...o, [k]: v }));
   const getDraft = useServerFn(getBusinessDraft), putDraft = useServerFn(saveBusinessDraft), dropDraft = useServerFn(deleteBusinessDraft), saveListing = useServerFn(saveConnectPlace), saveDetails = useServerFn(saveBusinessDetails), getPrivate = useServerFn(getBusinessPrivate), lookup = useServerFn(lookupGlobalLocation);
   const placeId = place?.id ?? null, restored = useRef(false), ready = useRef(false);
+  // Draft restore only applies to an untouched, freshly opened wizard; it must never move the step after the user starts.
+  const fRef = useRef(f), stepRef = useRef(step), pristine = useRef({ f, step }); fRef.current = f; stepRef.current = step;
   useEffect(() => {
     void (async () => {
       try {
         const [draft, priv] = await Promise.all([getDraft({ data: { place_id: placeId } }), placeId ? getPrivate({ data: { place_id: placeId } }) : Promise.resolve(null)]);
         if (priv) setF(o => ({ ...o, licence: priv.licence_number, licencePath: priv.licence_path, rep: priv.representative_name }));
         const saved = draft && isRec(draft.data) ? draft.data["form"] : null;
-        if (draft && isRec(saved)) { setF(o => ({ ...o, ...(saved as Partial<Form>) })); setStep(draft.step); restored.current = true; toast(w.draftRestored); }
+        if (draft && isRec(saved) && fRef.current === pristine.current.f && stepRef.current === pristine.current.step) { setF(o => ({ ...o, ...(saved as Partial<Form>) })); setStep(draft.step); restored.current = true; toast(w.draftRestored); }
       } catch { /* drafts are optional */ } finally { ready.current = true; }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -147,7 +149,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   });
   const titles = [w.s1, w.s2, w.s3, w.s4];
   const previewPlace = useMemo(() => ({ name: f.name, short: f.short, city: f.city, cover: f.photos[0] ? previews[f.photos[0]] : undefined }), [f.name, f.short, f.city, f.photos, previews]);
-  return <div className="bw">
+  return <div className="bw" onKeyDown={e => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault(); }}>
     <header className="bw-head"><h1>{place ? w.edit : w.register}</h1>
       <div className="bw-progress"><span>{formatUi(w.step, [step])} · {titles[step - 1]}</span><small aria-live="polite">{savedAt ? w.saved : ""}</small></div>
       <div className="mc-bar" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={4}><span style={{ width: `${step * 25}%` }} /></div></header>
