@@ -11,7 +11,7 @@ import { Camera, MapPin, Send, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EmojiTextarea as Textarea } from "./emoji-picker";
 import { supabase } from "@/integrations/supabase/client";
 import { getEditableGalleryPhoto, saveGalleryPhoto, detectGalleryLocality } from "@/lib/mekong/gallery.functions";
 import { gallerySchema, PHOTO_FILE_TYPES, readProvenance } from "@/lib/mekong/gallery-validation";

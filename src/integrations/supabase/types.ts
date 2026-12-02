@@ -51,6 +51,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "account_controls_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       account_verification_challenges: {
@@ -94,6 +101,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_verification_challenges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -235,6 +249,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "app_lock_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       app_lock_settings: {
@@ -295,6 +316,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "app_lock_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       app_lock_unlocks: {
@@ -326,6 +354,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "app_lock_unlocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -377,10 +412,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "beauty_flow_permissions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "beauty_flow_permissions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beauty_flow_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -420,10 +469,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "beauty_mystery_attempts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "beauty_mystery_attempts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beauty_mystery_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -484,6 +547,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "business_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       business_drafts: {
@@ -525,6 +595,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -608,17 +685,20 @@ export type Database = {
         Row: {
           message_id: string
           reaction: string
+          reaction_emoji: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           message_id: string
           reaction: string
+          reaction_emoji?: string | null
           user_id: string
         }
         Update: {
           message_id?: string
           reaction?: string
+          reaction_emoji?: string | null
           user_id?: string
         }
         Relationships: [
@@ -634,6 +714,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -721,6 +808,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "checkin_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       checkin_attempts: {
@@ -769,6 +863,47 @@ export type Database = {
           src?: string | null
         }
         Relationships: []
+      }
+      comment_reactions: {
+        Row: {
+          comment_id: string
+          reaction: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          reaction: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comments: {
         Row: {
@@ -824,10 +959,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "comments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -870,6 +1019,7 @@ export type Database = {
           created_at: string
           id: string
           image_path: string | null
+          is_test: boolean
           language: string
           reply_to: string | null
           status: string
@@ -882,6 +1032,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_path?: string | null
+          is_test?: boolean
           language?: string
           reply_to?: string | null
           status?: string
@@ -893,6 +1044,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_path?: string | null
+          is_test?: boolean
           language?: string
           reply_to?: string | null
           status?: string
@@ -911,6 +1063,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "country_chat_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -987,6 +1146,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_verification_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1093,6 +1259,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "explorer_checkin_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       explorer_checkins: {
@@ -1170,6 +1343,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "explorer_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       favorites: {
@@ -1199,6 +1379,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1378,6 +1565,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "flow_music_tracks_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       follows: {
@@ -1406,10 +1600,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "follows_following_id_fkey"
             columns: ["following_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1450,6 +1658,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fraud_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1507,10 +1722,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "fraud_cases_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "fraud_cases_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fraud_cases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1624,6 +1853,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "journey_guide_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       journeys: {
@@ -1693,6 +1929,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "journeys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       likes: {
@@ -1701,6 +1944,7 @@ export type Database = {
           metric_eligible: boolean
           post_id: string
           reaction: string
+          reaction_emoji: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1709,6 +1953,7 @@ export type Database = {
           metric_eligible?: boolean
           post_id: string
           reaction?: string
+          reaction_emoji?: string | null
           user_id: string
         }
         Update: {
@@ -1716,6 +1961,7 @@ export type Database = {
           metric_eligible?: boolean
           post_id?: string
           reaction?: string
+          reaction_emoji?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1727,10 +1973,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "likes_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1979,10 +2239,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "member_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "member_blocks_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2013,6 +2287,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_language_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2108,10 +2389,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "moderation_appeals_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "moderation_appeals_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderation_appeals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2161,6 +2456,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2227,6 +2529,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "notifications_comment_id_fkey"
             columns: ["comment_id"]
             isOneToOne: false
@@ -2248,6 +2557,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "notifications_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "notifications_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -2261,7 +2577,63 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      official_place_photos: {
+        Row: {
+          author: string
+          country: string
+          created_at: string
+          id: string
+          image_path: string
+          lat: number | null
+          license: string
+          license_url: string
+          lon: number | null
+          place_en: string
+          place_vi: string
+          source: string
+          wikidata: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          country: string
+          created_at?: string
+          id?: string
+          image_path: string
+          lat?: number | null
+          license: string
+          license_url?: string
+          lon?: number | null
+          place_en: string
+          place_vi?: string
+          source: string
+          wikidata?: string | null
+        }
+        Update: {
+          author?: string
+          country?: string
+          created_at?: string
+          id?: string
+          image_path?: string
+          lat?: number | null
+          license?: string
+          license_url?: string
+          lon?: number | null
+          place_en?: string
+          place_vi?: string
+          source?: string
+          wikidata?: string | null
+        }
+        Relationships: []
       }
       passport_badge_awards: {
         Row: {
@@ -2305,6 +2677,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "passport_badge_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2386,6 +2765,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "passport_points_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       passport_ranks: {
@@ -2460,6 +2846,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "payment_corrections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pi_development_settings: {
@@ -2525,6 +2918,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pi_identity_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2604,6 +3004,13 @@ export type Database = {
             columns: ["payer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pi_orders_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2791,6 +3198,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "place_checkins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       place_items: {
@@ -2904,6 +3318,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "place_ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3106,10 +3527,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "places_contributor_id_fkey"
+            columns: ["contributor_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "places_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "places_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -3224,10 +3659,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "post_location_evidence_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "post_location_evidence_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_location_evidence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3255,6 +3704,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: true
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_pins_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "real_statistics_posts"
             referencedColumns: ["id"]
           },
         ]
@@ -3287,6 +3743,13 @@ export type Database = {
             referencedRelation: "posts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "post_poll_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       posts: {
@@ -3300,6 +3763,7 @@ export type Database = {
           comments_policy: string
           created_at: string
           discoverable: boolean
+          edited_at: string | null
           feed_published_at: string | null
           feeling: string
           firsthand_confirmed: boolean
@@ -3317,6 +3781,7 @@ export type Database = {
           is_gallery: boolean
           is_share: boolean
           is_simple_moment: boolean
+          is_test: boolean
           language: string
           latitude: number | null
           link_url: string | null
@@ -3365,6 +3830,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          edited_at?: string | null
           feed_published_at?: string | null
           feeling?: string
           firsthand_confirmed?: boolean
@@ -3382,6 +3848,7 @@ export type Database = {
           is_gallery?: boolean
           is_share?: boolean
           is_simple_moment?: boolean
+          is_test?: boolean
           language?: string
           latitude?: number | null
           link_url?: string | null
@@ -3423,6 +3890,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          edited_at?: string | null
           feed_published_at?: string | null
           feeling?: string
           firsthand_confirmed?: boolean
@@ -3440,6 +3908,7 @@ export type Database = {
           is_gallery?: boolean
           is_share?: boolean
           is_simple_moment?: boolean
+          is_test?: boolean
           language?: string
           latitude?: number | null
           link_url?: string | null
@@ -3487,11 +3956,95 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "posts_reshare_of_fkey"
+            columns: ["reshare_of"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "posts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      preview_test_accounts: {
+        Row: {
+          is_test: boolean
+          lease_token: string | null
+          lease_until: string | null
+          slot: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          is_test?: boolean
+          lease_token?: string | null
+          lease_until?: string | null
+          slot: number
+          user_id?: string | null
+        }
+        Update: {
+          is_test?: boolean
+          lease_token?: string | null
+          lease_until?: string | null
+          slot?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preview_test_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preview_test_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      preview_test_sessions: {
+        Row: {
+          expires_at: string
+          origin: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          origin: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          origin?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preview_test_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "preview_test_accounts"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -3506,6 +4059,7 @@ export type Database = {
           handle: string
           id: string
           is_private: boolean
+          is_test: boolean
           language: string
           onboarding_completed_at: string | null
           onboarding_required: boolean
@@ -3522,6 +4076,7 @@ export type Database = {
           handle?: string
           id: string
           is_private?: boolean
+          is_test?: boolean
           language?: string
           onboarding_completed_at?: string | null
           onboarding_required?: boolean
@@ -3537,6 +4092,7 @@ export type Database = {
           handle?: string
           id?: string
           is_private?: boolean
+          is_test?: boolean
           language?: string
           onboarding_completed_at?: string | null
           onboarding_required?: boolean
@@ -3588,6 +4144,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redemption_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3753,10 +4316,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reports_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3875,6 +4452,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "reward_share_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       saved_posts: {
@@ -3903,10 +4487,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "saved_posts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "saved_posts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3943,6 +4541,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "travel_notification_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4025,6 +4630,13 @@ export type Database = {
             columns: ["verified_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "travel_references_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4145,6 +4757,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "travel_safety_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "real_analytics_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4274,7 +4893,275 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      real_analytics_profiles: {
+        Row: {
+          account_type: string | null
+          avatar_path: string | null
+          bio: string | null
+          country: string | null
+          country_code: string | null
+          cover_path: string | null
+          handle: string | null
+          id: string | null
+          is_private: boolean | null
+          is_test: boolean | null
+          language: string | null
+          onboarding_completed_at: string | null
+          onboarding_required: boolean | null
+          username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_type?: string | null
+          avatar_path?: string | null
+          bio?: string | null
+          country?: string | null
+          country_code?: string | null
+          cover_path?: string | null
+          handle?: string | null
+          id?: string | null
+          is_private?: boolean | null
+          is_test?: boolean | null
+          language?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_required?: boolean | null
+          username?: string | null
+        }
+        Update: {
+          account_type?: string | null
+          avatar_path?: string | null
+          bio?: string | null
+          country?: string | null
+          country_code?: string | null
+          cover_path?: string | null
+          handle?: string | null
+          id?: string | null
+          is_private?: boolean | null
+          is_test?: boolean | null
+          language?: string | null
+          onboarding_completed_at?: string | null
+          onboarding_required?: boolean | null
+          username?: string | null
+        }
+        Relationships: []
+      }
+      real_statistics_posts: {
+        Row: {
+          address: string | null
+          allow_download: boolean | null
+          attachments: Json | null
+          audience: string | null
+          body: string | null
+          business_name: string | null
+          comments_policy: string | null
+          created_at: string | null
+          discoverable: boolean | null
+          feed_published_at: string | null
+          feeling: string | null
+          firsthand_confirmed: boolean | null
+          flow_payload: Json | null
+          food_name: string | null
+          forum_country: string | null
+          forum_media_checked: boolean | null
+          gallery_country: string | null
+          google_maps_url: string | null
+          gps_consent: boolean | null
+          id: string | null
+          is_draft: boolean | null
+          is_feedback: boolean | null
+          is_flow: boolean | null
+          is_gallery: boolean | null
+          is_share: boolean | null
+          is_simple_moment: boolean | null
+          is_test: boolean | null
+          language: string | null
+          latitude: number | null
+          link_url: string | null
+          location_visibility: string | null
+          longitude: number | null
+          media_path: string | null
+          media_review_state: string | null
+          media_type: string | null
+          media_visibility: string | null
+          metric_eligible: boolean | null
+          moderation_decision: string | null
+          moderation_reason: string | null
+          original_media_verified: boolean | null
+          photo_provenance: Json | null
+          place_id: string | null
+          poll: Json | null
+          price_vnd: number | null
+          privacy_version: number | null
+          rating: number | null
+          reshare_of: string | null
+          review_items: Json | null
+          revision: number | null
+          reward_eligible: boolean | null
+          sharing_policy: string | null
+          status: string | null
+          suggested_place: string | null
+          tagging_policy: string | null
+          user_id: string | null
+          verified_visit: boolean | null
+          visit_date: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          allow_download?: boolean | null
+          attachments?: Json | null
+          audience?: string | null
+          body?: string | null
+          business_name?: string | null
+          comments_policy?: string | null
+          created_at?: string | null
+          discoverable?: boolean | null
+          feed_published_at?: string | null
+          feeling?: string | null
+          firsthand_confirmed?: boolean | null
+          flow_payload?: Json | null
+          food_name?: string | null
+          forum_country?: string | null
+          forum_media_checked?: boolean | null
+          gallery_country?: string | null
+          google_maps_url?: string | null
+          gps_consent?: boolean | null
+          id?: string | null
+          is_draft?: boolean | null
+          is_feedback?: boolean | null
+          is_flow?: boolean | null
+          is_gallery?: boolean | null
+          is_share?: boolean | null
+          is_simple_moment?: boolean | null
+          is_test?: boolean | null
+          language?: string | null
+          latitude?: number | null
+          link_url?: string | null
+          location_visibility?: string | null
+          longitude?: number | null
+          media_path?: string | null
+          media_review_state?: string | null
+          media_type?: string | null
+          media_visibility?: string | null
+          metric_eligible?: boolean | null
+          moderation_decision?: string | null
+          moderation_reason?: string | null
+          original_media_verified?: boolean | null
+          photo_provenance?: Json | null
+          place_id?: string | null
+          poll?: Json | null
+          price_vnd?: number | null
+          privacy_version?: number | null
+          rating?: number | null
+          reshare_of?: string | null
+          review_items?: Json | null
+          revision?: number | null
+          reward_eligible?: boolean | null
+          sharing_policy?: string | null
+          status?: string | null
+          suggested_place?: string | null
+          tagging_policy?: string | null
+          user_id?: string | null
+          verified_visit?: boolean | null
+          visit_date?: string | null
+        }
+        Update: {
+          address?: string | null
+          allow_download?: boolean | null
+          attachments?: Json | null
+          audience?: string | null
+          body?: string | null
+          business_name?: string | null
+          comments_policy?: string | null
+          created_at?: string | null
+          discoverable?: boolean | null
+          feed_published_at?: string | null
+          feeling?: string | null
+          firsthand_confirmed?: boolean | null
+          flow_payload?: Json | null
+          food_name?: string | null
+          forum_country?: string | null
+          forum_media_checked?: boolean | null
+          gallery_country?: string | null
+          google_maps_url?: string | null
+          gps_consent?: boolean | null
+          id?: string | null
+          is_draft?: boolean | null
+          is_feedback?: boolean | null
+          is_flow?: boolean | null
+          is_gallery?: boolean | null
+          is_share?: boolean | null
+          is_simple_moment?: boolean | null
+          is_test?: boolean | null
+          language?: string | null
+          latitude?: number | null
+          link_url?: string | null
+          location_visibility?: string | null
+          longitude?: number | null
+          media_path?: string | null
+          media_review_state?: string | null
+          media_type?: string | null
+          media_visibility?: string | null
+          metric_eligible?: boolean | null
+          moderation_decision?: string | null
+          moderation_reason?: string | null
+          original_media_verified?: boolean | null
+          photo_provenance?: Json | null
+          place_id?: string | null
+          poll?: Json | null
+          price_vnd?: number | null
+          privacy_version?: number | null
+          rating?: number | null
+          reshare_of?: string | null
+          review_items?: Json | null
+          revision?: number | null
+          reward_eligible?: boolean | null
+          sharing_policy?: string | null
+          status?: string | null
+          suggested_place?: string | null
+          tagging_policy?: string | null
+          user_id?: string | null
+          verified_visit?: boolean | null
+          visit_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_reshare_of_fkey"
+            columns: ["reshare_of"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_reshare_of_fkey"
+            columns: ["reshare_of"]
+            isOneToOne: false
+            referencedRelation: "real_statistics_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "real_analytics_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       account_active_touch: {
@@ -4282,6 +5169,7 @@ export type Database = {
         Returns: boolean
       }
       account_is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
+      account_is_test: { Args: { _user: string }; Returns: boolean }
       account_reward_excluded: { Args: { _user: string }; Returns: boolean }
       acknowledge_policy: { Args: { _version: string }; Returns: boolean }
       active_travel_source: { Args: { _id: string }; Returns: boolean }
@@ -4444,6 +5332,13 @@ export type Database = {
           challenge: string
         }[]
       }
+      contains_external_link: { Args: { _text: string }; Returns: boolean }
+      country_gallery_post_ids: {
+        Args: { _country: string; _page?: number }
+        Returns: {
+          post_id: string
+        }[]
+      }
       current_mekong_session_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4451,6 +5346,25 @@ export type Database = {
       delete_journey: {
         Args: { _id: string; _revision: number }
         Returns: boolean
+      }
+      edit_post_inline: {
+        Args: {
+          _audience: string
+          _body: string
+          _country: string
+          _feeling: string
+          _locality: string
+          _media: Json
+          _place: string
+          _poll: Json
+          _post: string
+          _revision: number
+          _visibility: string
+        }
+        Returns: {
+          id: string
+          revision: number
+        }[]
       }
       explore_global_places: {
         Args: { _filters: Json }
@@ -4821,6 +5735,12 @@ export type Database = {
       }
       place_review_summary: { Args: { _place: string }; Returns: Json }
       poll_results: { Args: { _post: string }; Returns: Json }
+      preview_test_author_visible: { Args: { _user: string }; Returns: boolean }
+      preview_test_profile_ids: { Args: { _ids: string[] }; Returns: string[] }
+      preview_test_session_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       privacy_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
       privacy_flow_readable: {
         Args: {
@@ -5008,6 +5928,7 @@ export type Database = {
           created_at: string
           id: string
           image_path: string | null
+          is_test: boolean
           language: string
           reply_to: string | null
           status: string
@@ -5118,6 +6039,10 @@ export type Database = {
       reserve_travel_notification: {
         Args: { _alerts: string[]; _user: string }
         Returns: string
+      }
+      reset_preview_test_content: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       resolve_chat_report: { Args: { _report: string }; Returns: boolean }
       respond_flight_quote: {

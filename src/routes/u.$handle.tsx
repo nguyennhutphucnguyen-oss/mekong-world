@@ -16,7 +16,7 @@ import { CountryFlag } from "@/components/mekong/country-flag";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { useMekong } from "@/components/mekong/context";
 import { useProfileExtras } from "@/components/mekong/use-profile-extras";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { MemberPhotoLightbox } from "@/components/mekong/member-photo-lightbox";
 import { getPublicProfile, getMemberProfilePosts } from "@/lib/mekong/public-profile.functions";
 import { toggleFollow } from "@/lib/mekong/data.functions";
 import { rankTheme } from "@/components/mekong/rank-emblem";
@@ -95,10 +95,6 @@ function PublicProfile() {
         : tab === "posts" ? <div className="pf-grid">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} photoTile onOpen={() => setViewing(m.id)} />)}</div>
         : <div className="pf-list">{list.map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} />)}</div>}
     </section>
-    <Sheet open={viewing !== null} onOpenChange={o => !o && setViewing(null)}>
-      <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto"><SheetHeader><SheetTitle>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</SheetTitle></SheetHeader>
-        {moments.filter(m => m.id === viewing).map(m => <MomentCard key={m.id} moment={m} avatars={memberPosts.data?.avatars ?? {}} />)}
-      </SheetContent>
-    </Sheet>
+    <MemberPhotoLightbox posts={moments} avatars={memberPosts.data?.avatars??{}} selected={viewing} onSelect={setViewing} onClose={()=>setViewing(null)}/>
   </div>;
 }

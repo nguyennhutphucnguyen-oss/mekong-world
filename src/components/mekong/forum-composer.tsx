@@ -13,7 +13,7 @@ import { Camera, Send, X, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EmojiTextarea as Textarea } from "./emoji-picker";
 import { supabase } from "@/integrations/supabase/client";
 import { getEditableForumPost, saveForumPost } from "@/lib/mekong/forum.functions";
 import { forumSchema, FORUM_FILE_TYPES } from "@/lib/mekong/forum-validation";

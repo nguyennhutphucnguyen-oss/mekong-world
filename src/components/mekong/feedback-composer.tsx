@@ -10,7 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Camera, Star, Trash2, Send, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EmojiTextarea as Textarea } from "./emoji-picker";
 import { toast } from "sonner";
 import { saveFeedback, getEditableFeedback, findFeedbackPlaces } from "@/lib/mekong/feedback.functions";
 import { feedbackSchema, type FeedbackInput } from "@/lib/mekong/feedback-validation";

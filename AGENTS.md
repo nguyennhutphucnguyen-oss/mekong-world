@@ -30,6 +30,11 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application architecture
+- InlinePostEditor edits all post types through the owner/revision-checked RPC and existing moderation, preserving IDs/interactions.
+- All photo viewing uses PhotoLightbox at the document root with contained media, safe-area controls and shared zoom; member media keeps existing signed-read authorization.
+- Preview test customers use protected slot identities and 30-minute session leases, never fake Pi links or stored owner sessions; server origin/code guards and restrictive RLS enforce isolation, reward exclusion, normal business approval and founder cleanup.
+- Country photo galleries merge local covers with viewer-authorized public post photos and founder-owned official records; paginated reads reuse post/media authorization, and official uploads stay unavailable while public storage is blocked.
+- EmojiPicker is one lazy device-only picker using bundled emoji-mart data, CLDR VI keywords and split local Noto fonts; Unicode overrides preserve legacy post/chat reactions, comment reactions award no Points, and existing RLS/reward paths remain authoritative.
 - Native intros cache separately; full travel data stays intact. Shared badge assets use static WebP imports.
 - Pi sign-in verifies /v2/me, resolves unique Pi links or server-provenance synthetic accounts, and redeems one-use admin links through an isolated client; never merge by name/email or expose link hashes. Existing-account linking and devices retain fresh-session guards to prevent takeover.
 - Refresh original-post projections through the shared moment synchronization helper after writes and interactions; this keeps profile, Beauty, Flow, country counts and place feedback consistent without duplicating posts or rewards.
@@ -74,6 +79,11 @@ use the editor.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder and non-Pi-linked accounts never earn (account_reward_excluded); Pi-linked businesses earn.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
 ## Removed by owner – do not re-add
+- Navigate-to-edit post links and member link previews/buttons are retired; keep official credit/safety/weather/place source actions.
+- White-box photo viewers and profile photo sheets are retired; use PhotoLightbox. Photo grids show photos/video-play only; identity/location/credits belong in its glass caption.
+- Before submission remove temporary developer/Google owner logins and test-customer login/switch controls; revoke test leases and disable developer access, preserving real accounts and audit history.
+- Post-card Directions and the former location/menu footer are retired; the final card uses stacked header menu/location controls and authorized public-photo downloads.
+- Post-menu save/unsave and legacy extra actions; bookmark saving stays exclusively in the action row, owner menus are privacy/edit/delete and other-member menus report/block.
 - Cover title/underline/subtitle/GPS/weather.
 - Home area selector/Explore card/infinite/carousel inserts.
 - Emoji/letter flags; country-cover badge/link.

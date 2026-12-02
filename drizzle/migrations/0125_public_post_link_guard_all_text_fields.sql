@@ -1,0 +1,4 @@
+CREATE FUNCTION public.guard_post_extra_external_links() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ DECLARE option jsonb;BEGIN
+IF TG_OP='INSERT' OR NEW.feeling IS DISTINCT FROM OLD.feeling THEN IF public.contains_external_link(NEW.feeling) THEN RAISE EXCEPTION 'Mekong World không cho phép gắn link bên ngoài để bảo vệ cộng đồng.'; END IF;END IF;
+IF (TG_OP='INSERT' OR NEW.poll IS DISTINCT FROM OLD.poll) AND NEW.poll IS NOT NULL AND jsonb_typeof(NEW.poll->'options')='array' THEN FOR option IN SELECT * FROM jsonb_array_elements(NEW.poll->'options') LOOP IF public.contains_external_link(option#>>'{}') THEN RAISE EXCEPTION 'Mekong World không cho phép gắn link bên ngoài để bảo vệ cộng đồng.';END IF;END LOOP;END IF;RETURN NEW;END $$;
+CREATE TRIGGER aac_no_extra_external_links BEFORE INSERT OR UPDATE ON public.posts FOR EACH ROW EXECUTE FUNCTION public.guard_post_extra_external_links();

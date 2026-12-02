@@ -17,7 +17,7 @@ import { Camera, ImagePlus, MapPin, Send, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EmojiTextarea as Textarea } from "./emoji-picker";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";

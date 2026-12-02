@@ -1,3 +1,4 @@
+import { MemberPhotoLightbox } from "@/components/mekong/member-photo-lightbox";
 import { MemberShares } from "@/components/mekong/community-feed";
 import { sc } from "@/lib/mekong/share-copy";
 import { z } from "zod";
@@ -363,12 +364,13 @@ function Profile() {
         </div>}
         {tab === "feedback" && <div role="tabpanel" className="pf-list">{reviews.length ? reviews.map((p) => <MomentCard key={p.id} moment={p} />) : <PfEmpty icon={<Star />} text={en ? uiCopy.u_57d898976c : uiCopy.u_57d898976c} action={<Button asChild variant="outline"><Link to="/" search={{ mode: "nearby" }}>{en ? uiCopy.u_c436d6a4f1 : uiCopy.u_c436d6a4f1}</Link></Button>} />}</div>}
       </section>
-      <Sheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
+      {focused.comment ? <Sheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
         <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
           <SheetHeader><SheetTitle>{en ? uiCopy.u_edf80de3d7 : uiCopy.u_edf80de3d7}</SheetTitle></SheetHeader>
           {focused.moment===viewing&&ownMoment.isPending?<p role="status">{t.loading}</p>:(ownMoment.data?.post.id===viewing?[ownMoment.data.post]:posts.filter(p=>p.id===viewing)).map(p=><MomentCard key={p.id} moment={p} focusComment={focused.comment} {...(ownMoment.data?{avatars:ownMoment.data.avatars}:{})}/>)}{focused.moment===viewing&&ownMoment.data===null&&<p role="alert">{notificationWords[language].unavailable}</p>}
         </SheetContent>
-      </Sheet>
+      </Sheet> : <MemberPhotoLightbox posts={ownMoment.data?.post.id===viewing?[...posts.filter(p=>p.id!==viewing),ownMoment.data.post]:posts} selected={viewing} onSelect={setViewing} onClose={()=>setViewing(null)}/>}
+
     </div>
   );
 }

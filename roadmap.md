@@ -1,5 +1,20 @@
 # Roadmap
-- [ ] Next composer request: three-way save-draft/discard/continue dialog, private server drafts with own-profile count and resume/delete, granted-only automatic named-location tags, and composer/link removal with plain-text URLs
+- [x] Inline edit every post type: shared in-card edit state, preserve id/interactions, revision-safe moderation, media reorder/replace, existing poll-vote guard, edited label; owner draft save/reload verified; all legacy populated variants not individually checked
+- [x] No external links: reject URL/domain text on new post/comment/public-chat writes, remove member link controls/previews, persistent Pi passphrase chat warning; private messages remain unbuilt
+
+- [x] Clean photo grids: remove tile avatar/official/location overlays, video play only; viewer bottom-left glass identity/location/caption/credits and photo-tap hide/show
+- [x] Final owner post card: stacked menu/location in header, white #fff location chip with #e3e8e5 border (latest override), 48px avatar, 17px caption/actions, public authorized photo download overlay, remove footer and verify phone/tablet/desktop
+- [x] Shared photo lightbox: replace old country viewer, portal/full-screen dark layout, safe-area captions, keyboard/swipe/zoom controls, integrate post/profile/moments/place photos and test four widths
+- [ ] Repository place photos: wait for public/places/places.json, then merge its unchanged photos into country galleries, full-cycle cover rotation and credits
+- [ ] Official photo importer: BLOCKED by public_buckets_blocked; no bucket workaround or uploads. Country cover/public community gallery and shared viewer are implemented.
+- [x] Cover tap fix: unit guards passed; 5 desktop covers and 2 phone covers navigated correctly, remaining phone checks hit intermittent Home loading; /world links retained.
+- [ ] Temporary test customers: unavailable while DEV_LOGIN_ENABLED is disabled; signed-in lease/business-approval and cleanup flows still require audit/verification before enabling.
+- [x] Post footer/photo loading (footer superseded by final header): remove card directions, move location/menu beneath actions, preserve compact header, and show stable media skeleton/retry states
+- [x] Post menu cleanup: remove menu save/unsave and obsolete actions, owner privacy/edit/delete, other-member report/block, 15px icon rows, and permanent removal guidance
+- [x] Emoji flags: 259 region flags, bilingual search/sort, colour font/SVG fallback; Chromium/Linux checked, actual Windows and sent chat message not verified.
+- [x] Emoji picker refinement: contained momentum scrolling, phone/tablet category swipes, keep-open insertion, resizable 45% phone sheet with drag-to-close, and toolbar clearance
+- [x] Full emoji support: shared lazy local picker, VI/EN search and recents/tones, split colour font, caret insertion, grouped post/comment/chat reactions, tests and size report
+- [ ] Next composer request: three-way save-draft/discard/continue dialog, private server drafts with own-profile count and resume/delete, granted-only automatic named-location tags, (link removal superseded by absolute public URL rejection)
 - [x] Composer privacy sync: one shared public/private sheet and VI/EN copy for Home/Create/moments/gallery/Flow/forum; remove followers choice/extra toggles, preserve existing follower posts on edit
 - [x] Post privacy mockup: move owner entry into menu under Save, compact public/private sheet with followers read-only state, delete withdrawal/download toggles; new public posts allow credited reuse, private posts deny, existing records unchanged
 - [x] Final Home credit override: remove badge author line, reuse tiny bottom-right credit popover, add Photo credits route linked in Settings/About listing every covers.json credit

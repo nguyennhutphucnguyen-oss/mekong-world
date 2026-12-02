@@ -1,17 +1,15 @@
-import { PostLocationChip } from "./post-location-chip";
 import { MemberIdentity } from "./identity-badge";
 import { Button } from "@/components/ui/button";
-import { postLocation } from "@/lib/mekong/post-location";
+import { EmojiPicker } from "./emoji-picker";
+import { EmojiGlyph } from "./emoji-text";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { Children, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
-import { clampPostAspect } from "@/lib/mekong/post-media-layout";
+import { clampPostAspect, knownPostAspect, rememberPostAspect } from "@/lib/mekong/post-media-layout";
 import { Link } from "@tanstack/react-router";
-import { Heart, MapPin, Navigation } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { REACTIONS, emojiOf, reactionSummary, type ReactionId } from "@/lib/mekong/reactions";
-import { countryName } from "@/lib/mekong/countries";
-import { CountryFlag } from "./country-flag";
+import { REACTIONS, emojiOf, reactionOf, reactionSummary, type ReactionId } from "@/lib/mekong/reactions";
 import { useMekong } from "./context";
 import type { Moment } from "@/lib/mekong/queries";
 
@@ -23,16 +21,17 @@ export function ReactionButton({ current, pending, onReact }: { current: Reactio
   const [open, setOpen] = useState(false), timer = useRef<ReturnType<typeof setTimeout> | null>(null), long = useRef(false), hover = useRef<ReturnType<typeof setTimeout> | null>(null);
   const choose = (r: ReactionId) => { setOpen(false); if (navigator.vibrate) navigator.vibrate(10); onReact(r); };
   return <div className="reaction-wrap" onMouseEnter={() => { hover.current = setTimeout(() => setOpen(true), 400); }} onMouseLeave={() => { if (hover.current) clearTimeout(hover.current); setOpen(false); }}>
-    {open && <div className="reaction-bar" role="menu" aria-label={en ? uiCopy.u_5d160d225d : uiCopy.u_5d160d225d}>
-      {REACTIONS.map(r => <button key={r.id} type="button" role="menuitem" aria-label={en ? r.en : r.vi} title={en ? r.en : r.vi} className={current === r.id ? "is-current" : undefined} onClick={() => choose(r.id)}>{r.emoji}</button>)}
-    </div>}
-    <button type="button" className={`reaction-main ${current ? "is-on" : ""}`} disabled={pending} aria-label={current ? (en ? uiCopy.u_b85ed5500c : uiCopy.u_b85ed5500c) : (en ? uiCopy.u_433df64124 : uiCopy.u_433df64124)} aria-pressed={!!current}
+    <div hidden={!open} className="reaction-bar" role="menu" aria-label={en ? uiCopy.u_5d160d225d : uiCopy.u_5d160d225d}>
+      {REACTIONS.map(r => <Button key={r.id} type="button" variant="ghost" size="icon" role="menuitem" aria-label={en ? r.en : r.vi} title={en ? r.en : r.vi} className={current === r.id ? "is-current" : undefined} onClick={() => choose(r.id)}><span className="emoji-glyph">{r.emoji}</span></Button>)}
+      <EmojiPicker more onSelect={choose}/>
+    </div>
+    <Button type="button" variant="ghost" size="icon" className={`reaction-main ${current ? "is-on" : ""}`} disabled={pending} aria-label={current ? (en ? uiCopy.u_b85ed5500c : uiCopy.u_b85ed5500c) : (en ? uiCopy.u_433df64124 : uiCopy.u_433df64124)} aria-pressed={!!current}
       onPointerDown={() => { long.current = false; timer.current = setTimeout(() => { long.current = true; setOpen(true); }, 500); }}
       onPointerUp={() => { if (timer.current) clearTimeout(timer.current); }} onPointerLeave={() => { if (timer.current) clearTimeout(timer.current); }}
       onContextMenu={e => e.preventDefault()}
       onClick={() => { if (long.current) return; choose(current ?? "love"); }}>
       <Heart fill={current ? "currentColor" : "none"}/>
-    </button>
+    </Button>
   </div>;
 }
 
@@ -42,16 +41,16 @@ export function ReactionCount({ likes }: { likes: Moment["likes"] }) {
 
   const { language } = useMekong(), en = language === "en";
   const s = reactionSummary(likes), [open, setOpen] = useState(false), [filter, setFilter] = useState<ReactionId | "all">("all");
-  const rows = likes.filter(l => filter === "all" || (l.reaction ?? "love") === filter);
+  const rows = likes.filter(l => filter === "all" || reactionOf(l.reaction_emoji ?? l.reaction) === filter);
   return <>
-    <Button type="button" variant="ghost" className="reaction-count" onClick={() => setOpen(true)} aria-label={en ? formatUi(uiCopy.u_fce083dac6, [s.total]) : formatUi(uiCopy.u_fce083dac6, [s.total])}>{s.total.toLocaleString(uiCopy.locale)}</Button>
+    <Button type="button" variant="ghost" className="reaction-count" onClick={() => setOpen(true)} aria-label={en ? formatUi(uiCopy.u_fce083dac6, [s.total]) : formatUi(uiCopy.u_fce083dac6, [s.total])}>{s.total === 0 ? "0" : [...s.counts].map(([id, n]) => <span key={id}>{id !== "love" && <EmojiGlyph emoji={emojiOf(id)}/>} {n.toLocaleString(uiCopy.locale)}</span>)}</Button>
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
       <SheetHeader><SheetTitle>{en ? uiCopy.u_5d160d225d : uiCopy.u_5d160d225d}</SheetTitle></SheetHeader>
       <div className="reaction-filters">
         <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{en ? uiCopy.u_f7a578dcbd : uiCopy.u_f7a578dcbd} {s.total}</button>
-        {[...s.counts.entries()].map(([id, n]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{emojiOf(id)} {n}</button>)}
+        {[...s.counts.entries()].map(([id, n]) => <Button key={id} type="button" variant="ghost" aria-pressed={filter === id} onClick={() => setFilter(id)}><EmojiGlyph emoji={emojiOf(id)}/> {n}</Button>)}
       </div>
-      <ReactorList ids={rows.map(r => r.user_id)} reactions={Object.fromEntries(likes.map(l => [l.user_id, l.reaction ?? "love"]))} />
+      <ReactorList ids={rows.map(r => r.user_id)} reactions={Object.fromEntries(likes.map(l => [l.user_id, l.reaction_emoji ?? l.reaction ?? "love"]))} />
     </SheetContent></Sheet>
   </>;
 }
@@ -63,17 +62,18 @@ function ReactorList({ ids, reactions }: { ids: string[]; reactions: Record<stri
   useEffect(() => { let on = true; if (!ids.length) return;
     void import("@/integrations/supabase/client").then(async ({ supabase }) => { const r = await supabase.from("profiles").select("id, username, handle").in("id", ids.slice(0, 200)); if (on && r.data) setPeople(Object.fromEntries(r.data.map(p => [p.id, p]))); });
     return () => { on = false; }; }, [ids.join(",")]);
-  return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji">{emojiOf(reactions[id])}</span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><MemberIdentity name={p.username} userId={id}/> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
+  return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji"><EmojiGlyph emoji={emojiOf(reactions[id])}/></span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><MemberIdentity name={p.username} userId={id}/> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
 }
 
 /** Clamped original media: stable carousel ratio, double-tap heart and existing video behavior. */
-export function MediaFrame({ children, count, onDoubleTap }: { children: ReactNode; count: number; onDoubleTap?: () => void }) {
+export function MediaFrame({ children, count, mediaKey = "", attachments, onDoubleTap }: { children: ReactNode; count: number; mediaKey?: string; attachments?: unknown; onDoubleTap?: () => void }) {
   const ref = useRef<HTMLDivElement>(null), [index, setIndex] = useState(0), [burst, setBurst] = useState(0), last = useRef(0);
-  const [aspect, setAspect] = useState(1);
+  const [aspect, setAspect] = useState(() => knownPostAspect(mediaKey, attachments));
   function measure(target: EventTarget) {
     if (!(target instanceof HTMLImageElement || target instanceof HTMLVideoElement)) return;
     const slide = target.closest(".post-media-slide"); if (slide !== ref.current?.querySelector(".post-media-slide")) return;
-    setAspect(clampPostAspect(target instanceof HTMLImageElement ? target.naturalWidth : target.videoWidth, target instanceof HTMLImageElement ? target.naturalHeight : target.videoHeight));
+    const ratio = clampPostAspect(target instanceof HTMLImageElement ? target.naturalWidth : target.videoWidth, target instanceof HTMLImageElement ? target.naturalHeight : target.videoHeight);
+    setAspect(ratio); if (mediaKey) rememberPostAspect(mediaKey, ratio);
   }
   useEffect(() => {
     const el = ref.current; if (!el || typeof IntersectionObserver === "undefined") return;
@@ -88,12 +88,4 @@ export function MediaFrame({ children, count, onDoubleTap }: { children: ReactNo
     {count > 1 && <div className="post-media-dots" aria-hidden="true">{Array.from({ length: count }, (_, i) => <span key={i} className={i === index ? "on" : undefined} />)}</div>}
     {burst > 0 && <span key={burst} className="post-heart-burst" aria-hidden="true">❤️</span>}
   </div>;
-}
-
-/** Check-in chip: opens the app place or the country page; directions open the device maps app by name. */
-export function CheckinChip({moment,locality,province}:{moment:Moment;locality?:string|undefined;province?:string|undefined}) {
- const uiCopy=useUiCopy();const {language}=useMekong(),location=postLocation(moment,language,locality,province);
- if(!location)return null;
- const query=encodeURIComponent([location.place,countryName(location.country,"en")].filter(Boolean).join(", "));
- return <div className="post-checkin"><PostLocationChip moment={moment} locality={locality} province={province}/>{location.place&&<a className="post-directions" href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener noreferrer"><Navigation size={14}/>{uiCopy.u_982c95c3d7}</a>}</div>;
 }

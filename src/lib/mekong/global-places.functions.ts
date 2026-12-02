@@ -1,3 +1,5 @@
+import { businessServiceLinksSchema } from "./business-registration";
+import { EXTERNAL_LINK_MESSAGE, containsExternalLink } from "./external-links";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount,requireFounder } from "./account-middleware";
@@ -24,6 +26,8 @@ export const getSavedGlobalExplore=createServerFn({method:"GET"}).middleware([re
  return {places:r.data.map(p=>({...p,cover_url:p.cover_path?photos[p.cover_path]??null:null})),total:r.count??0};
 });
 export const saveConnectPlace=createServerFn({method:"POST"}).middleware([requireActiveAccount]).inputValidator(i=>connectPlaceSchema.parse(i)).handler(async({data,context})=>{
+ if([data.name,data.name_vi,data.description,data.description_vi].some(containsExternalLink))throw new Error(EXTERNAL_LINK_MESSAGE);
+ const previousLinks=data.id?await context.supabase.from("places").select("delivery_links,room_booking_url,service_links").eq("id",data.id).single():null;if(previousLinks?.error)throw new Error("Place unavailable");const old=previousLinks?.data;if(JSON.stringify(data.delivery_links)!==JSON.stringify(old?.delivery_links??[])||data.room_booking_url!==(old?.room_booking_url??"")||JSON.stringify(data.service_links)!==JSON.stringify(businessServiceLinksSchema.parse(old?.service_links??{})))throw new Error(EXTERNAL_LINK_MESSAGE);
  const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "business");
  if(!data.id&&(!data.cover_path||data.gallery_paths.length>9))throw new Error("Register with 1–10 real photos");
  if(!data.id&&data.is_business&&(!data.pin_confirmed||data.latitude===null||data.longitude===null))throw new Error("Confirm the actual business entrance on the map");

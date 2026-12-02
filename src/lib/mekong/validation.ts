@@ -1,8 +1,9 @@
+import { noExternalLinks, EXTERNAL_LINK_MESSAGE } from "./external-links";
 import { countryFromProfile } from "./countries";
 import { z } from "zod";
 import { postingRewardAllowed } from "./gallery-validation";
 export const momentSchema = z.object({
-  body: z.string().trim().min(10).max(3000),
+  body: z.string().trim().min(10).max(3000).refine(noExternalLinks,EXTERNAL_LINK_MESSAGE),
   business_name: z.string().trim().max(120),
   food_name: z.string().trim().max(120),
   address: z.string().trim().max(300),
@@ -34,7 +35,7 @@ export const profileSchema = z.object({
 });
 export const commentSchema = z.object({
   post_id: z.uuid(),
-  body: z.string().trim().min(1).max(1000),
+  body: z.string().trim().min(1).max(1000).refine(noExternalLinks,EXTERNAL_LINK_MESSAGE),
   parent_id: z.uuid().nullable(),
 });
 export const CONTRIBUTION_POINTS = 10;

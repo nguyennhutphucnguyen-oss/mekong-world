@@ -1,3 +1,4 @@
+import { noExternalLinks, EXTERNAL_LINK_MESSAGE } from "./external-links";
 import { audienceSchema } from "./content-privacy";
 import { z } from "zod";
 import { FIAT_CODES, validMapsUrl } from "./place-validation";
@@ -21,7 +22,7 @@ export const feedbackFields = z.object({
 export const feedbackSchema = z.object({
   id: z.uuid().nullable(), revision: z.number().int().min(0), is_draft: z.boolean(),
   place_id: z.uuid().nullable(), rating: z.number().int().min(1).max(5).nullable(),
-  body: z.string().trim().max(3000), attachments: z.array(attachmentSchema).max(8),
+  body: z.string().trim().max(3000).refine(noExternalLinks,EXTERNAL_LINK_MESSAGE), attachments: z.array(attachmentSchema).max(8).refine(rows=>rows.every(row=>noExternalLinks(row.caption)),EXTERNAL_LINK_MESSAGE),
   language: z.enum(["en", "vi"]), audience: audienceSchema.optional(),
 }).refine(p => p.is_draft || (p.place_id !== null && p.rating !== null), "Select a place and 1–5 stars").refine(p => !!p.id || p.audience !== "followers", "Choose public or private for a new post");
 // Legacy fields are deliberately absent: editing the compact form must not erase them.

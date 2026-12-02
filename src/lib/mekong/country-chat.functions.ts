@@ -4,9 +4,10 @@ import { z } from "zod";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 import { CHAT_REACTIONS, chatPageSchema, chatSendSchema } from "./world-chat";
 import { chatFilter } from "./chat-filter";
+import { unicodeEmojiSchema } from "./emoji";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-const CHAT_SELECT = "id,country,user_id,body,language,created_at,reply_to,profiles!country_chat_messages_user_id_fkey(username,handle,avatar_path,country_code),chat_message_reactions!chat_message_reactions_message_id_fkey(user_id,reaction)" as const;
+const CHAT_SELECT = "id,country,user_id,body,language,created_at,reply_to,is_test,profiles!country_chat_messages_user_id_fkey(username,handle,avatar_path,country_code),chat_message_reactions!chat_message_reactions_message_id_fkey(user_id,reaction,reaction_emoji)" as const;
 async function readRows(db: SupabaseClient<Database>, room: string, ids: string[]) {
   if (!ids.length) return { messages: [], avatars: {} };
   const result = await db.from("country_chat_messages").select(CHAT_SELECT).in("id", ids).eq("country", room).eq("status", "published").order("created_at");
@@ -39,7 +40,8 @@ export const getChatUpdates = createServerFn({ method: "GET" }).inputValidator(i
 });
 export const getChatAccess = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).handler(async ({ context }) => {
   const [allowed, owner, profile] = await Promise.all([context.supabase.rpc("chat_member_allowed", { _user: context.userId }), context.supabase.rpc("has_role", { _user_id: context.userId, _role: "owner" }), context.supabase.from("profiles").select("country_code,is_private").eq("id", context.userId).single()]);
-  return { canSend: allowed.data === true, owner: owner.data === true, country: profile.data?.is_private ? null : profile.data?.country_code ?? null };
+  const test=await context.supabase.rpc("account_is_test",{_user:context.userId});
+  return { canSend: allowed.data === true, owner: owner.data === true, isTest:test.data===true, country: profile.data?.is_private ? null : profile.data?.country_code ?? null };
 });
 /** Zero-AI-cost chat: verified account, free filter, then atomic database flood/mute checks. */
 export const sendCountryChat = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => chatSendSchema.parse(i)).handler(async ({ data, context }) => {
@@ -60,8 +62,8 @@ export const reportCountryChat = createServerFn({ method: "POST" }).middleware([
   const visible = await context.supabase.rpc("chat_message_visible", { _message: data.id }); if (!visible.data) throw new Error("Tin nhắn không còn khả dụng");
   const r = await context.supabase.from("chat_message_reports").upsert({ message_id: data.id, user_id: context.userId, reason: data.reason, report_account: data.account }, { onConflict: "message_id,user_id", ignoreDuplicates: true }); if (r.error) throw new Error("Không gửi được báo cáo"); return true;
 });
-export const reactToChat = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => z.object({ id: z.uuid(), reaction: z.enum(CHAT_REACTIONS).nullable() }).parse(i)).handler(async ({ data, context }) => {
-  const result = data.reaction ? await context.supabase.from("chat_message_reactions").upsert({ message_id: data.id, user_id: context.userId, reaction: data.reaction }) : await context.supabase.from("chat_message_reactions").delete().eq("message_id", data.id).eq("user_id", context.userId);
+export const reactToChat = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => z.object({ id: z.uuid(), reaction: unicodeEmojiSchema.nullable() }).parse(i)).handler(async ({ data, context }) => {
+  const result = data.reaction ? await context.supabase.from("chat_message_reactions").upsert({ message_id: data.id, user_id: context.userId, reaction: CHAT_REACTIONS.find(r => r === data.reaction) ?? "❤️", reaction_emoji: data.reaction }) : await context.supabase.from("chat_message_reactions").delete().eq("message_id", data.id).eq("user_id", context.userId);
   if (result.error) throw new Error("Không cập nhật được cảm xúc"); return true;
 });
 export const getChatReports = createServerFn({ method: "GET" }).middleware([requireFounder]).inputValidator(i => z.number().int().min(0).max(1000).parse(i)).handler(async ({ data, context }) => {

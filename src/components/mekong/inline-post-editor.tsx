@@ -1,0 +1,46 @@
+import {useEffect,useRef,useState,type RefObject} from "react";
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {useServerFn} from "@tanstack/react-start";
+import {ImagePlus,X,ArrowLeft,ArrowRight,Replace,Smile,MapPin,BarChart3,Save} from "lucide-react";
+import {toast} from "sonner";
+import {Button} from "@/components/ui/button";
+import {Textarea} from "@/components/ui/textarea";
+import {Input} from "@/components/ui/input";
+import type {Moment} from "@/lib/mekong/queries";
+import {readAttachments} from "@/lib/mekong/feedback-validation";
+import {readPoll,FEELINGS} from "@/lib/mekong/share";
+import {postLocation} from "@/lib/mekong/post-location";
+import {readProvenance} from "@/lib/mekong/gallery-validation";
+import {inlineEditSchema,editCaptionLimit,reorderEditMedia} from "@/lib/mekong/inline-edit";
+import {saveInlinePostEdit} from "@/lib/mekong/inline-edit.functions";
+import {getPollResults} from "@/lib/mekong/share.functions";
+import {FORUM_FILE_TYPES} from "@/lib/mekong/forum-validation";
+import {checkinFields,NO_CHECKIN,type Checkin} from "@/lib/mekong/checkin";
+import {refreshMomentQueries} from "@/lib/mekong/moment-sync";
+import {useSecureUpload} from "./use-secure-upload";
+import {PostPrivacyPill} from "./post-privacy-sheet";
+import {EmojiInsertButton} from "./emoji-picker";
+import {CheckinPicker} from "./checkin-picker";
+import {MomentMedia} from "./media";
+import {useMekong} from "./context";
+type Entry={path:string;type:"image"|"video";caption:string;file?:File;originalIndex?:number};
+export function InlinePostEditor({post,editor,onCancel,onSaved}:{post:Moment;editor:RefObject<HTMLTextAreaElement|null>;onCancel:()=>void;onSaved:(post:Moment)=>void}){
+ const {user,language}=useMekong(),en=language==="en",provenance=readProvenance(post.photo_provenance),location=postLocation(post,language,provenance?.locality,provenance?.province),oldPoll=readPoll(post.poll),client=useQueryClient(),upload=useSecureUpload(),submit=useServerFn(saveInlinePostEdit),pollFn=useServerFn(getPollResults);
+ const [body,setBody]=useState(post.body),[feeling,setFeeling]=useState(post.feeling),[audience,setAudience]=useState<"public"|"followers"|"only_me">(post.audience as "public"|"followers"|"only_me"),[checkin,setCheckin]=useState<Checkin>(location?{level:"local",name:location.place,city:"",country:location.country,placeId:location.placeId}:NO_CHECKIN),[locationOpen,setLocationOpen]=useState(false),[feelingsOpen,setFeelingsOpen]=useState(false),[pollOn,setPollOn]=useState(!!oldPoll),[options,setOptions]=useState(oldPoll?.options??["",""]);
+ const [entries,setEntries]=useState<Entry[]>(()=>{const media=readAttachments(post.attachments);return media.length?media.map((item,index)=>({...item,originalIndex:index})):post.media_path?[{path:post.media_path,type:post.media_type==="video"?"video":"image",caption:"",originalIndex:0}]:[];}),[previews,setPreviews]=useState<Record<string,string>>({});
+ const fileInput=useRef<HTMLInputElement>(null),replace=useRef<number|null>(null),drag=useRef<number|null>(null);
+ const poll=useQuery({queryKey:["member-shares","poll",post.id,user?.id],queryFn:()=>pollFn({data:post.id}),enabled:!!oldPoll});const locked=!!oldPoll&&(!poll.isSuccess||(poll.data?.total??0)>0||poll.data?.voted===true);
+ useEffect(()=>{const urls:Record<string,string>={};for(const entry of entries)if(entry.file)urls[entry.path]=URL.createObjectURL(entry.file);setPreviews(urls);return()=>Object.values(urls).forEach(url=>URL.revokeObjectURL(url));},[entries]);
+ const save=useMutation({mutationFn:async()=>{if(!user)throw new Error("Sign in");const fields=checkinFields(checkin);const data=inlineEditSchema.parse({id:post.id,revision:post.revision,body,feeling,audience,...fields,poll:locked?oldPoll:pollOn?{options,ends_at:oldPoll?.ends_at??null}:null,media:entries.map(entry=>({path:entry.path,type:entry.type,caption:entry.caption}))});const media=[];
+ for(const entry of entries){let path=entry.path;if(entry.file){const spec=FORUM_FILE_TYPES[entry.file.type];if(!spec||entry.file.size>20*1024*1024)throw new Error("Unsupported media");path=`${user.id}/${crypto.randomUUID()}.${spec.extension}`;const uploaded=await upload("community-media",path,entry.file,{contentType:entry.file.type});if(uploaded.error)throw new Error(uploaded.error.message);}media.push({path,type:entry.type,caption:entry.caption});}
+ return submit({data:{...data,media}});},onSuccess:result=>{onSaved(result.post);refreshMomentQueries(client);toast.success(en?"Edits saved":"Đã lưu chỉnh sửa");},onError:error=>toast.error(error.message)});
+ function addFiles(files:File[]){const newEntries=files.map(file=>({path:crypto.randomUUID(),type:file.type.startsWith("video")?"video" as const:"image" as const,caption:"",file}));if(replace.current!==null){const index=replace.current;replace.current=null;setEntries(items=>items.map((item,n)=>n===index?newEntries[0]??item:item));return;}if(entries.length+newEntries.length>8){toast.error(en?"Up to 8 photos/videos":"Tối đa 8 ảnh/video");return;}setEntries(items=>[...items,...newEntries]);}
+ return <form className="inline-post-editor share-composer" onSubmit={event=>{event.preventDefault();save.mutate();}}><fieldset disabled={save.isPending} className="grid gap-3"><PostPrivacyPill audience={audience} onChange={setAudience}/><Textarea ref={editor} autoFocus rows={4} maxLength={editCaptionLimit(post)} value={body} onChange={event=>setBody(event.target.value)} aria-label={en?"Edit caption":"Chỉnh sửa nội dung"}/>
+ <div className="inline-edit-media">{entries.map((entry,index)=><figure key={entry.path} draggable onDragStart={()=>{drag.current=index;}} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(drag.current!==null)setEntries(items=>reorderEditMedia(items,drag.current??0,index));drag.current=null;}}>{entry.file?(entry.type==="video"?<video src={previews[entry.path]} muted playsInline/>:<img src={previews[entry.path]} alt=""/>):<MomentMedia postId={post.id} path={entry.path} type={entry.type} index={entry.originalIndex??index} alt={entry.caption||post.body} preview/>}<div className="inline-edit-media-tools"><Button variant="ghost" size="icon" type="button" aria-label={en?"Remove media":"Xoá tệp"} onClick={()=>setEntries(items=>items.filter((_,n)=>n!==index))}><X/></Button><Button variant="ghost" size="icon" type="button" aria-label={en?"Replace media":"Thay tệp"} onClick={()=>{replace.current=index;fileInput.current?.click();}}><Replace/></Button><Button variant="ghost" size="icon" type="button" aria-label={en?"Move earlier":"Đưa lên trước"} disabled={index===0} onClick={()=>setEntries(items=>reorderEditMedia(items,index,index-1))}><ArrowLeft/></Button><Button variant="ghost" size="icon" type="button" aria-label={en?"Move later":"Đưa xuống sau"} disabled={index===entries.length-1} onClick={()=>setEntries(items=>reorderEditMedia(items,index,index+1))}><ArrowRight/></Button></div></figure>)}</div>
+ <input ref={fileInput} type="file" hidden multiple accept={post.is_gallery?"image/jpeg,image/png,image/webp":"image/jpeg,image/png,image/webp,video/mp4,video/webm"} onChange={event=>{addFiles(Array.from(event.target.files??[]));event.target.value="";}}/>
+ {feeling&&<p>{feeling}</p>}{feelingsOpen&&<div className="inline-edit-feelings">{FEELINGS.map(value=><Button key={value} variant="ghost" type="button" onClick={()=>{setFeeling(value);setFeelingsOpen(false);}}>{value}</Button>)}</div>}
+ {checkin.level!=="none"&&<Button variant="outline" type="button" onClick={()=>setLocationOpen(value=>!value)}><MapPin/>{checkin.name}<X onClick={event=>{event.stopPropagation();setCheckin(NO_CHECKIN);}}/></Button>}{locationOpen&&<CheckinPicker value={checkin} onChange={setCheckin} auto={false}/>}
+ {pollOn&&<div className="grid gap-2">{options.map((option,index)=><Input key={index} aria-label={`${en?"Poll option":"Lựa chọn"} ${index+1}`} disabled={locked} value={option} maxLength={80} onChange={event=>setOptions(items=>items.map((item,n)=>n===index?event.target.value:item))}/>)}</div>}
+ <div className="inline-edit-toolbar"><Button variant="ghost" size="icon" type="button" title={en?"Add media":"Thêm tệp"} aria-label={en?"Add media":"Thêm tệp"} onClick={()=>{replace.current=null;fileInput.current?.click();}}><ImagePlus/></Button><EmojiInsertButton editor={editor} onChange={setBody}/><Button variant="ghost" size="icon" type="button" title={en?"Feeling":"Cảm xúc"} aria-label={en?"Feeling":"Cảm xúc"} onClick={()=>setFeelingsOpen(value=>!value)}><Smile/></Button><Button variant="ghost" size="icon" type="button" title="Check-in" aria-label="Check-in" onClick={()=>setLocationOpen(value=>!value)}><MapPin/></Button>{post.is_share&&<Button variant="ghost" size="icon" type="button" disabled={locked} title={en?"Poll":"Bình chọn"} aria-label={en?"Poll":"Bình chọn"} onClick={()=>setPollOn(value=>!value)}><BarChart3/></Button>}</div>
+ <div className="inline-edit-buttons"><Button variant="outline" type="button" onClick={onCancel}>{en?"Cancel":"Hủy"}</Button><Button type="submit" disabled={save.isPending}><Save/>{en?"Save":"Lưu"}</Button></div>{save.isError&&<p role="alert" className="text-destructive">{save.error.message}</p>}</fieldset></form>;
+}

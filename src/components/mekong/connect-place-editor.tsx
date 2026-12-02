@@ -20,8 +20,8 @@ import { COUNTRY_CODES, countryName } from "@/lib/mekong/countries";
 import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { PAYMENT_METHODS } from "@/lib/mekong/feedback-validation";
 import { discoveryQuery } from "@/lib/mekong/queries";
-import { offersDelivery, offersRooms, storedDeliveryLinks, type Point } from "@/lib/mekong/place-links";
-import { CRYPTO_CHOICES, registrationPhotoLimit, reorderBusinessPhotos, businessServiceLinksSchema } from "@/lib/mekong/business-registration";
+import { type Point } from "@/lib/mekong/place-links";
+import { CRYPTO_CHOICES, registrationPhotoLimit, reorderBusinessPhotos } from "@/lib/mekong/business-registration";
 import { AdminPlaceCatalog } from "./admin-place-catalog";
 import { BusinessPayments } from "./business-payments";
 import { useMekong } from "./context";
@@ -39,11 +39,10 @@ export function ConnectPlaceEditor({ place, onDone, initialCategory, initialView
  const [confirmed, setConfirmed] = useState(!!point), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false);
  const [paths, setPaths] = useState<string[]>([...(place?.cover_path ? [place.cover_path] : []), ...(place?.gallery_paths ?? [])].filter((p, i, a) => a.indexOf(p) === i));
  const [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
- const [categoryId, setCategoryId] = useState(place?.category_id ?? (initialCategory ? discovery?.categories.find(c => c.slug === initialCategory)?.id ?? "" : "")), [delivery, setDelivery] = useState(storedDeliveryLinks(place?.delivery_links).map(l => l.url));
+ const [categoryId, setCategoryId] = useState(place?.category_id ?? (initialCategory ? discovery?.categories.find(c => c.slug === initialCategory)?.id ?? "" : ""));
  const [cryptos, setCryptos] = useState<string[]>(place?.accepted_cryptocurrencies ?? []);
  const [cryptoLawful, setCryptoLawful] = useState(false), [currency, setCurrency] = useState(place?.currency_code ?? customerCurrency(country, []) ?? "USD");
  const [hoursMode, setHoursMode] = useState(place?.opening_hours ? "existing" : "times");
- const services = businessServiceLinksSchema.safeParse(place?.service_links);
  const save = useServerFn(saveConnectPlace), lookup = useServerFn(lookupGlobalLocation);
  const categorySlug = discovery?.categories.find(c => c.id === categoryId)?.slug ?? "";
  const m = useMutation({ mutationFn: (f: FormData) => {
@@ -60,8 +59,8 @@ export function ConnectPlaceEditor({ place, onDone, initialCategory, initialView
      payment_methods: approved ? place.payment_methods : f.getAll("payment_methods"),
      accepted_cryptocurrencies: cryptos, crypto_lawful: !cryptos.length || cryptoLawful,
      vegetarian: approved ? f.get("vegetarian") === "on" : place?.vegetarian ?? false, serves_beer: approved ? f.get("serves_beer") === "on" : place?.serves_beer ?? false, business_status: str("business_status") || place?.business_status || "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
-     delivery_links: offersDelivery(categorySlug) ? delivery.filter(Boolean) : place?.delivery_links ?? [], room_booking_url: offersRooms(categorySlug) ? str("room_booking_url") : place?.room_booking_url ?? "",
-     service_links: { ordering: str("ordering"), transport: str("transport") },
+     delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "",
+     service_links: place?.service_links ?? {ordering:"",transport:""},
    }) });
  }, onSuccess: () => { void client.invalidateQueries(); }, onError: e => toast.error(e.message) });
  async function locate() {
@@ -106,7 +105,6 @@ export function ConnectPlaceEditor({ place, onDone, initialCategory, initialView
  <section className="connect-section"><h2>{en?uiCopy.u_111e7622f8:uiCopy.u_111e7622f8}</h2>{hoursMode==='existing'?<><p>{place?.opening_hours}</p><Button type="button" variant="ghost" onClick={() => setHoursMode('times')}>{en?uiCopy.u_2dca5080be:uiCopy.u_2dca5080be}</Button></>:<div className="field-row"><label className="field">{en?uiCopy.u_c606dc9a72:uiCopy.u_c606dc9a72}<Input type="time" name="open"/></label><label className="field">{en?uiCopy.u_8e506751bf:uiCopy.u_8e506751bf}<Input type="time" name="close"/></label></div>}</section>
  {!approved && <section className="connect-section"><h2>{en?uiCopy.u_5f7a077223:uiCopy.u_5f7a077223}</h2><div className="payment-options">{PAYMENT_METHODS.map(method=><label key={method}><input type="checkbox" name="payment_methods" value={method} defaultChecked={place?.payment_methods.includes(method) ?? false}/>{method.replaceAll('_',' ')}</label>)}</div></section>}
  <section className="connect-section"><h2>{en?uiCopy.u_7802f57b15:uiCopy.u_7802f57b15}</h2><div className="payment-options">{CRYPTO_CHOICES.map(code=><label key={code}><input type="checkbox" checked={cryptos.includes(code)} onChange={e=>setCryptos(a=>e.target.checked?[...a,code]:a.filter(c=>c!==code))}/>{code==='PI'?uiCopy.u_a13438854a:code}</label>)}</div>{cryptos.length>0 && <label className="evidence-row"><input type="checkbox" checked={cryptoLawful} onChange={e=>setCryptoLawful(e.target.checked)} required/>{en?uiCopy.u_a20f812f5c:uiCopy.u_a20f812f5c}</label>}</section>
- <section className="connect-section"><h2>{en?uiCopy.u_0dc7aa8026:uiCopy.u_0dc7aa8026}</h2><label className="field">{en?uiCopy.u_0feb4d112a:uiCopy.u_0feb4d112a}<Input name="ordering" type="url" pattern="https://.+" defaultValue={services.success?services.data.ordering:''} maxLength={500}/></label>{offersDelivery(categorySlug) && <div className="grid gap-2">{delivery.map((url,i)=><div className="flex gap-2" key={i}><Input aria-label={`Delivery link ${i+1}`} type="url" value={url} maxLength={500} onChange={e=>setDelivery(a=>a.map((v,n)=>n===i?e.target.value:v))}/><Button type="button" variant="ghost" size="icon" aria-label={uiCopy.u_865b512c31} onClick={()=>setDelivery(a=>a.filter((_,n)=>n!==i))}><X/></Button></div>)}{delivery.length<6 && <Button type="button" variant="outline" size="sm" onClick={()=>setDelivery(a=>[...a,''])}><Plus/>{en?uiCopy.u_f4f96db615:uiCopy.u_f4f96db615}</Button>}</div>}{offersRooms(categorySlug) && <label className="field">{en?uiCopy.u_15e6a1907c:uiCopy.u_15e6a1907c}<Input name="room_booking_url" type="url" pattern="https://.+" defaultValue={place?.room_booking_url ?? ''} maxLength={500}/></label>}<label className="field">{en?uiCopy.u_df434ae067:uiCopy.u_df434ae067}<Input name="transport" type="url" pattern="https://.+" defaultValue={services.success?services.data.transport:''} maxLength={500}/></label></section>
  {approved && <section className="connect-section"><h2>{en?uiCopy.u_edf49a4b62:uiCopy.u_edf49a4b62}</h2><select name="business_status" className="field-select" defaultValue={place.business_status}>{['unknown','operating','temporarily_closed','permanently_closed','seasonal'].map(value=><option key={value} value={value}>{value.replaceAll('_',' ')}</option>)}</select><label className="evidence-row"><input type="checkbox" name="vegetarian" defaultChecked={place.vegetarian}/>{en?uiCopy.u_d384e6ffd1:uiCopy.u_d384e6ffd1}</label><label className="evidence-row"><input type="checkbox" name="serves_beer" defaultChecked={place.serves_beer}/>{en?uiCopy.u_3c030af779:uiCopy.u_3c030af779}</label></section>}
  <label className="evidence-row"><input name="rights" type="checkbox" required/>{en?uiCopy.u_e88a177673:uiCopy.u_e88a177673}</label>
  {!place && <label className="evidence-row"><input type="checkbox" required/><Link to="/policies" search={{group:'business'}} target="_blank" className="text-primary underline">{en?uiCopy.u_1769a2f898:uiCopy.u_1769a2f898}</Link></label>}

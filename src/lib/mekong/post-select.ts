@@ -1,3 +1,3 @@
 /** Pin author and comment-author relations; additional profile FKs must never change attribution. */
 export const postSelect =
-  "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;
+  "*, places!posts_place_id_fkey(id,name,name_vi,country_code,is_published,deleted_at), profiles!posts_user_id_fkey(username, handle, avatar_path), likes(user_id, metric_eligible, reaction, reaction_emoji), comments(metric_eligible, id, body, user_id, parent_id, created_at, status, comment_reactions(user_id,reaction), profiles!comments_user_id_fkey(username, handle, avatar_path))" as const;

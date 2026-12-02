@@ -12,7 +12,7 @@ import { Camera,Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EmojiTextarea as Textarea } from "./emoji-picker";
 import { useMekong } from "./context";
 import { PiSignInButton } from "./pi-signin";
 import { MomentMedia } from "./media";

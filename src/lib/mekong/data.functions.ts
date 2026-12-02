@@ -10,7 +10,7 @@ import {
   profilePhotoSchema,
   ownsProfilePath,
 } from "./validation";
-import { REACTION_IDS, nextReaction } from "./reactions";
+import { reactionSchema, nextReaction, storedReaction } from "./reactions";
 import {profileCountryPatch} from "./profile-country";
 import { postSelect } from "./post-select";
 export { postSelect } from "./post-select";
@@ -157,19 +157,19 @@ export const toggleLike = createServerFn({ method: "POST" })
   });
 export const setReaction = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
-  .inputValidator((input) => z.object({ post_id: z.uuid(), current: z.enum(REACTION_IDS).nullable(), reaction: z.enum(REACTION_IDS) }).parse(input))
+  .inputValidator((input) => z.object({ post_id: z.uuid(), current: reactionSchema.nullable(), reaction: reactionSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const step = nextReaction(data.current, data.reaction);
     if (step.action === "change") {
-      const r = await context.supabase.from("likes").update({ reaction: data.reaction }).eq("user_id", context.userId).eq("post_id", data.post_id);
+      const r = await context.supabase.from("likes").update(storedReaction(data.reaction)).eq("user_id", context.userId).eq("post_id", data.post_id);
       if (r.error) throw new Error(r.error.message);
       return step;
     }
     // Add/remove go through the existing reward-aware like RPC, so counts and rewards are unchanged.
     const result = await context.supabase.rpc("set_reward_like", { _post: data.post_id, _liked: step.action === "add" });
     if (result.error) throw new Error(result.error.message);
-    if (step.action === "add" && data.reaction !== "love") {
-      const r = await context.supabase.from("likes").update({ reaction: data.reaction }).eq("user_id", context.userId).eq("post_id", data.post_id);
+    if (step.action === "add") {
+      const r = await context.supabase.from("likes").update(storedReaction(data.reaction)).eq("user_id", context.userId).eq("post_id", data.post_id);
       if (r.error) throw new Error(r.error.message);
     }
     return step;

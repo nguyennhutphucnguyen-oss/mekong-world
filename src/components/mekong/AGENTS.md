@@ -8,7 +8,7 @@
 - Keep the shared shell's five navigation destinations sourced from HOME_TABS so desktop and mobile do not diverge.
 
 ## Simple posting
-- Use the shared media-first composer for new moments and dispatch legacy edits to their existing forms; optional privacy/source/place details stay collapsed without removing rights or moderation checks.
+- Use the shared media-first composer for new moments; InlinePostEditor owns in-place edits across cards/viewers/Flow with original IDs, revision guards and moderation.
 - Only the in-app camera may offer capture-time GPS; file uploads use explicitly consented metadata or manual labels, never the current discovery GPS.
 ## Speech and prices
 - Translate speech uses on-device voices via `voice-match.ts`; a missing voice shows a toast (never a dead or hidden button) and never substitutes a language. Re-read voices at speak time and queue after cancel() with a short delay, because Chrome drops same-tick utterances.
@@ -39,11 +39,16 @@
 - TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.
 - Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
 - CountryChat serves ISO rooms and reserved ZZ World Square through one private broadcast/presence channel per room; text/emoji writes use free server filters and atomic rate/mute guards. Chat translation uses only visible-message browser Translator/LanguageDetector calls, never remote AI.
-- Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use physical author/caption/location/media/actions/comment order, with clamped media and detail-only always-open comment composition.
+- Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use a two-column author/menu-location header, caption, media and actions (no footer); public photo downloads reuse existing authorization.
 
 ## Removed by owner – do not re-add
+- Navigate-to-edit links and external member-link controls/previews are retired. Public text rejects links; official credits/safety/weather/place actions remain. Future private 1–1 links require confirmation, no auto-open and the red warning: “⚠️ Tuyệt đối không cung cấp 24 từ khoá bí mật (passphrase) của ví cho bất kỳ ai hay bất kỳ nền tảng nào.” Do not build private chat now.
+- Photo tile avatar/official/location badges and stack icons are retired; only video-play remains. Viewer information uses a togglable bottom-left glass caption.
+- White-card country/gallery/place viewers and profile photo sheets are retired; PhotoLightbox owns portal/full-screen photo viewing, while comment details keep their separate sheet.
+- Card Directions and the former location-left/menu-right footer are retired; final cards have stacked header controls and a white bordered location chip; place Directions remain.
 - World Square's loose header, relative-time line, original-text labels, composer translation-status line and permanent oversized message menu are retired; country-room shared presentation remains intact.
 - World Square uses a compact header/message/action/composer presentation inside CountryChat; retain real data and unchanged translation, realtime and moderation paths to avoid a second chat implementation.
 - Separate-line member ranks, duplicate-heart/spread-out post actions, Home-bar Create navigation and the Home badge author line are retired. MemberIdentity owns name/badge/rank rows; ShareComposer expands inline; legal photo attribution stays in the credit popover and Photo credits page.
-- Post-header shield controls, public-feed withdrawal selection and per-post download/repost toggle/footnote are retired. Owner privacy opens under Save in the post menu; public/private saves derive reuse permissions, while existing followers audiences remain preserve-only.
+- Post-header shield controls, public-feed withdrawal selection and per-post download/repost toggle/footnote are retired. Owner privacy leads the post menu; public/private saves derive reuse permissions, while existing followers audiences remain preserve-only.
+- Post-menu save/unsave, pin/follow/repost/copy/download entries are retired. The bookmark action remains; own menus contain privacy/edit/delete, other-member menus report/block, with shared icon rows.
 - Composer followers selectors and duplicate audience sheets are retired; all composers and post controls use PostPrivacySheet/PostPrivacyPill and POST_PRIVACY_COPY. Preserve separate media rights and GPS consent, never infer them from public audience.

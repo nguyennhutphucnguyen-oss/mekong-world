@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { getGallery } from "@/lib/mekong/gallery.functions";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { MomentMedia } from "./media";
-import { CountryFlag } from "./country-flag";
 import { useMekong } from "./context";
 import { shortPlaceName } from "@/lib/mekong/place-label";
 
@@ -62,10 +61,9 @@ export function RecentMoments({ country }: { country?: string | null }) {
     <div className="home-section-heading"><div><p className="section-eyebrow">{en ? uiCopy.u_0d9b7c0e50 : uiCopy.u_0d9b7c0e50}</p><h2>{en ? uiCopy.u_1729bfb6a8 : uiCopy.u_1729bfb6a8}</h2></div>
       <Button variant="ghost" size="icon" onClick={() => setPlaying(p => !p)} aria-label={playing ? (en ? uiCopy.u_b8d3bf3110 : uiCopy.u_b8d3bf3110) : (en ? uiCopy.u_32ef7e5bb4 : uiCopy.u_32ef7e5bb4)}>{playing ? <Pause/> : <Play/>}</Button></div>
     <div ref={track} className="recent-moments-track" onPointerDown={hold} onPointerUp={release} onPointerCancel={release} onMouseEnter={hold} onMouseLeave={release} onTouchStart={hold} onTouchEnd={release} onFocus={hold} onBlur={release}>
-      {(loop ? [...posts, ...posts] : posts).map((p, i) => { const copy = i >= posts.length; const prov = readProvenance(p.photo_provenance), c = p.gallery_country ?? p.forum_country, label = shortPlaceName(prov?.locality, prov?.province);
+      {(loop ? [...posts, ...posts] : posts).map((p, i) => { const copy = i >= posts.length; const prov = readProvenance(p.photo_provenance), label = shortPlaceName(prov?.locality, prov?.province);
         return <Link key={`${p.id}-${copy ? 1 : 0}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="recent-moment" to="/gallery" search={{ photo: p.id }} aria-label={p.body || label || (en ? uiCopy.u_c52b833437 : uiCopy.u_c52b833437)}>
           <MomentMedia postId={p.id} path={p.media_path} type="image" alt={p.body || label || uiCopy.u_c52b833437}/>
-          {(c || label) && <span className="recent-moment-place">{c && <CountryFlag code={c} language={language} size="sm"/>}{label && <span>{label}</span>}</span>}
         </Link>; })}
     </div>
   </section>;

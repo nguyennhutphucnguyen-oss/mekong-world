@@ -1,9 +1,10 @@
+import { noExternalLinks, EXTERNAL_LINK_MESSAGE } from "./external-links";
 import { audienceSchema } from "./content-privacy";
 import { z } from "zod";
 import { countrySchema } from "./global-places";
 import { provenanceSchema } from "./gallery-validation";
 export const simpleMomentSchema = z.object({
-  id: z.uuid().nullable(), revision: z.number().int().min(0), path: z.string().min(1).max(300), type: z.enum(["image", "video"]), body: z.string().trim().max(300).default(""), language: z.enum(["en", "vi"]),
+  id: z.uuid().nullable(), revision: z.number().int().min(0), path: z.string().min(1).max(300), type: z.enum(["image", "video"]), body: z.string().trim().max(300).refine(noExternalLinks,EXTERNAL_LINK_MESSAGE).default(""), language: z.enum(["en", "vi"]),
   country: countrySchema.nullable().default(null), locality: z.string().trim().max(120).default(""),
   audience: audienceSchema.optional(),
   visibility: z.enum(["public", "hidden"]).default("public"), is_draft: z.boolean().default(false),

@@ -1,0 +1,15 @@
+ALTER TABLE public.likes ADD COLUMN reaction_emoji text CHECK (reaction_emoji IS NULL OR (char_length(reaction_emoji) BETWEEN 1 AND 32));
+GRANT UPDATE (reaction_emoji) ON public.likes TO authenticated;
+ALTER TABLE public.chat_message_reactions ADD COLUMN reaction_emoji text CHECK (reaction_emoji IS NULL OR (char_length(reaction_emoji) BETWEEN 1 AND 32));
+COMMENT ON COLUMN public.likes.reaction_emoji IS 'Unicode emoji override; NULL preserves original legacy reaction. No new reward transaction.';
+COMMENT ON COLUMN public.chat_message_reactions.reaction_emoji IS 'Unicode emoji override; NULL preserves original quick reaction.';
+CREATE TABLE public.comment_reactions (comment_id uuid NOT NULL REFERENCES public.comments(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id), reaction text NOT NULL CHECK (char_length(reaction) BETWEEN 1 AND 32), PRIMARY KEY (comment_id,user_id));
+GRANT SELECT ON public.comment_reactions TO anon,authenticated;
+GRANT INSERT,UPDATE,DELETE ON public.comment_reactions TO authenticated;
+GRANT ALL ON public.comment_reactions TO service_role;
+ALTER TABLE public.comment_reactions ENABLE ROW LEVEL SECURITY;
+CREATE INDEX comment_reactions_user_idx ON public.comment_reactions(user_id);
+CREATE POLICY comment_reactions_read ON public.comment_reactions FOR SELECT TO anon,authenticated USING (NOT public.privacy_blocked((select auth.uid()), user_id) AND EXISTS (SELECT 1 FROM public.comments c JOIN public.posts p ON p.id=c.post_id WHERE c.id=comment_id AND c.status='published' AND p.status='published' AND NOT p.is_draft));
+CREATE POLICY comment_reactions_insert ON public.comment_reactions FOR INSERT TO authenticated WITH CHECK (user_id=(select auth.uid()) AND (select public.account_is_active()) AND EXISTS (SELECT 1 FROM public.comments c JOIN public.posts p ON p.id=c.post_id WHERE c.id=comment_id AND c.status='published' AND p.status='published' AND NOT p.is_draft AND NOT public.privacy_blocked((select auth.uid()),c.user_id) AND public.privacy_post_action(p.id,'like')));
+CREATE POLICY comment_reactions_update ON public.comment_reactions FOR UPDATE TO authenticated USING (user_id=(select auth.uid()) AND (select public.account_is_active())) WITH CHECK (user_id=(select auth.uid()) AND (select public.account_is_active()) AND EXISTS (SELECT 1 FROM public.comments c JOIN public.posts p ON p.id=c.post_id WHERE c.id=comment_id AND c.status='published' AND p.status='published' AND NOT p.is_draft AND NOT public.privacy_blocked((select auth.uid()),c.user_id) AND public.privacy_post_action(p.id,'like')));
+CREATE POLICY comment_reactions_delete ON public.comment_reactions FOR DELETE TO authenticated USING (user_id=(select auth.uid()) AND (select public.account_is_active()));

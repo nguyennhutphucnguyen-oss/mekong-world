@@ -820,6 +820,69 @@
       "when": 1796188038606,
       "tag": "0116_post_privacy_public_reuse_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796189847010,
+      "tag": "0117_unicode_reactions_additive",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796192242340,
+      "tag": "0118_country_gallery_photo_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796193164291,
+      "tag": "0119_preview_customer_test_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796193261356,
+      "tag": "0120_preview_customer_cleanup_and_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796193367803,
+      "tag": "0121_preview_test_chat_and_reward_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796195001700,
+      "tag": "0122_inline_post_edits_and_external_link_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796195064983,
+      "tag": "0123_inline_edit_country_validation_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796195479823,
+      "tag": "0124_inline_edit_guards_and_rollback_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796195762449,
+      "tag": "0125_public_post_link_guard_all_text_fields",
+      "breakpoints": true
     }
   ]
 }

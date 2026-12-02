@@ -1,35 +1,16 @@
-import { useState } from "react";
 import { MemberIdentity } from "./identity-badge";
 import { sc } from "@/lib/mekong/share-copy";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, Repeat2, BarChart3 } from "lucide-react";
+import { Repeat2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { getPollResults, getSharedOriginal, votePoll } from "@/lib/mekong/share.functions";
-import { linkHost, readPoll } from "@/lib/mekong/share";
+import { readPoll } from "@/lib/mekong/share";
 import { relativeTime } from "@/lib/mekong/post-menu";
 import { MomentMedia } from "./media";
 import { useMekong } from "./context";
-
-/** External links always confirm before leaving the app (Pi listing rule). */
-export function LinkCard({ url }: { url: string }) {
-  const { language } = useMekong(), en = language === "en";
-  const [open, setOpen] = useState(false);
-  return <>
-    <button type="button" className="share-link-card" onClick={() => setOpen(true)}>
-      <ExternalLink size={18} aria-hidden="true" />
-      <span className="min-w-0"><strong>{linkHost(url)}</strong><small className="truncate block">{url}</small></span>
-    </button>
-    <AlertDialog open={open} onOpenChange={setOpen}><AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>{sc(en, "s_dd817fec")}</AlertDialogTitle>
-        <AlertDialogDescription className="break-all">{sc(en, "s_1315f0fd")} {url}</AlertDialogDescription></AlertDialogHeader>
-      <AlertDialogFooter><AlertDialogCancel>{sc(en, "s_89302eb6")}</AlertDialogCancel><AlertDialogAction onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>{sc(en, "s_a0bfb8e5")}</AlertDialogAction></AlertDialogFooter>
-    </AlertDialogContent></AlertDialog>
-  </>;
-}
 
 /** The original is read with the viewer's own session, so its privacy always applies. */
 export function ResharedCard({ id }: { id: string }) {

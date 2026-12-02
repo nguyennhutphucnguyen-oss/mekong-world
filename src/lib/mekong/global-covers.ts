@@ -7,6 +7,9 @@ export type GlobalCover = {
 export const GLOBAL_COVER_INTERVAL = 5000;
 export const REDUCED_COVER_INTERVAL = 8000;
 export const GLOBAL_COVER_FADE = 600;
+export function isCoverSwipe(pointerType: string, deltaX: number, deltaY: number) {
+  return (pointerType === "touch" || pointerType === "pen") && Math.abs(deltaX) >= 40 && Math.abs(deltaX) > Math.abs(deltaY);
+}
 
 // Cached Vietnamese translations of fallback place captions; the source manifest stays untouched.
 const PLACE_VI: Record<string, string> = {

@@ -110,13 +110,14 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const submit = useMutation({
     mutationFn: async () => {
       const all = [1, 2, 3, 4].flatMap(stepIssues); if (all.length) { setErrors(all); throw new Error(formatUi(w.required, [all.join(", ")])); }
-      const category = discovery?.categories.find(c => c.slug === tpl!.category)?.id ?? place?.category_id;
+      if(!tpl||!f.point)throw new Error(w.pickType);
+      const category = discovery?.categories.find(c => c.slug === tpl.category)?.id ?? place?.category_id;
       if (!category) throw new Error(w.pickType);
       const listing = await saveListing({ data: connectPlaceSchema.parse({
         id: place?.id ?? null, revision: place?.listing_revision ?? 0, name: f.name.trim(), name_vi: place?.name_vi ?? "", description: f.short.trim(), description_vi: place?.description_vi ?? "", translations: place?.translations ?? {},
         country_code: f.country, province: place?.province ?? "", city: f.city.trim(), locality: place?.locality ?? "", address: f.address.trim(), category_id: category, currency_code: f.currency,
         contact: f.phone.trim(), opening_hours: hoursSummary(toLegacy(f.schedule), !en) || place?.opening_hours || "", is_business: true,
-        latitude: f.point!.latitude, longitude: f.point!.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
+        latitude: f.point.latitude, longitude: f.point.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
         payment_methods: place?.verified && place.owner_id === user?.id ? place.payment_methods : f.methods, accepted_cryptocurrencies: place?.accepted_cryptocurrencies ?? [], crypto_lawful: true,
         vegetarian: place?.vegetarian ?? false, serves_beer: place?.serves_beer ?? false, business_status: place?.business_status ?? "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
         delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
@@ -155,7 +156,6 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
         <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field>
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>
       <Field label={w.email}><Input className="bw-input" type="email" value={f.email} maxLength={200} onChange={e => set("email", e.target.value)} /></Field>
-      <Field label={w.website}><Input className="bw-input" type="url" placeholder="https://" value={f.website} maxLength={500} onChange={e => set("website", e.target.value)} /></Field>
       <Field label={w.hours}><OpeningHoursEditor en={en} value={f.schedule} onChange={v => set("schedule", v)} /></Field>
       <Field label={w.languages}><ServedLanguagesPicker en={en} value={f.served} onChange={v => set("served", v)} /></Field>
     </div>}

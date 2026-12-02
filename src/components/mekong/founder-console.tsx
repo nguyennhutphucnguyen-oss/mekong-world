@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { TestCustomerTools } from "./test-customer-tools";
 import { MemberIdentity } from "./identity-badge";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { sc } from "@/lib/mekong/share-copy";
@@ -52,6 +53,7 @@ export function FounderConsole({ section, go }: { section: ConsoleSection; go: G
   const { language } = useMekong(), en = language === "en", [days, setDays] = useState<1 | 7 | 30>(7);
   if (section === "revenue") return <Revenue en={en} />;
   return <div className="fc">
+    {section === "system" && <TestCustomerTools/>}
     {(section === "overview" || section === "users" || section === "content") && <Periods days={days} set={setDays} en={en} />}
     {section === "overview" && <Overview days={days} en={en} go={go} />}
     {section === "users" && <UsersPanel days={days} en={en} go={go} />}

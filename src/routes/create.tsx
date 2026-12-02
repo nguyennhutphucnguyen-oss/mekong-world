@@ -12,7 +12,7 @@ import { getEditableFeedback } from "@/lib/mekong/feedback.functions";
 import { useMekong } from "@/components/mekong/context";
 import { pageHead } from "@/lib/mekong/content";
 export const Route = createFileRoute("/create")({
-  validateSearch: z.object({ place: z.string().optional(), name: z.string().optional(), edit: z.string().optional(), repost: z.uuid().optional(), kind: z.enum(["share", "moment"]).optional(), reshare: z.uuid().optional(), focus: z.enum(["image", "feeling", "link"]).optional() }),
+  validateSearch: z.object({ place: z.string().optional(), name: z.string().optional(), edit: z.string().optional(), repost: z.uuid().optional(), kind: z.enum(["share", "moment"]).optional(), reshare: z.uuid().optional(), focus: z.enum(["image", "feeling"]).optional() }),
   head: () => pageHead(UI_COPY.en.u_f4365b90d5, "Share a photo or short video with optional captions, private capture-location suggestions and real safety moderation."),
   component: Create,
 });

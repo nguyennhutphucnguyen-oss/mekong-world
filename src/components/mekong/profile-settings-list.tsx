@@ -1,11 +1,12 @@
 import { TipPi } from "./pi-payments";
+import { TestCustomerLogin } from "./test-customer-login";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift, CircleHelp, Info } from "lucide-react";
+import { ChevronRight, Check, UserRound, ShieldCheck, ImagePlus, Stamp, Plane, Bookmark, Heart, Ticket, Building2, Bell, Languages, Coins, FileText, Lock, ScrollText, Users, Network, Settings2, FlaskConical, BarChart3, LogOut, History, Gift, CircleHelp, Info, Globe2 } from "lucide-react";
 import { INTERFACE_LANGUAGES } from "@/lib/mekong/interface-language";
 import { supabase } from "@/integrations/supabase/client";
 import { getManagedBusinesses } from "@/lib/mekong/business-hub.functions";
@@ -26,7 +27,7 @@ function RowBody({ icon: I, label, sub, value, danger }: RowProps) {
 }
 const rowCls = "settings-row";
 function Row(p: RowProps & { onClick: () => void }) { return <li><Button type="button" variant="ghost" className={rowCls} onClick={p.onClick}><RowBody {...p} /></Button></li>; }
-function LinkRow(p: RowProps & { to: "/journey" | "/policies" | "/privacy" | "/terms" | "/guidelines" | "/integration" | "/admin" | "/connect" | "/business" | "/photo-credits" }) { return <li><Link to={p.to} className={rowCls}><RowBody {...p} /></Link></li>; }
+function LinkRow(p: RowProps & { to: "/world" | "/journey" | "/policies" | "/privacy" | "/terms" | "/guidelines" | "/integration" | "/admin" | "/connect" | "/business" | "/photo-credits" }) { return <li><Link to={p.to} className={rowCls}><RowBody {...p} /></Link></li>; }
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section className="settings-group"><h3>{title}</h3><ul>{children}</ul></section>;
 }
@@ -44,6 +45,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
   const attention = owned.some(r => r.status !== "verified" || r.checklist.some(c => !c.done));
   const langName = INTERFACE_LANGUAGES.find(l => l.code === language)?.name ?? language;
   return <nav aria-label={en ? uiCopy.u_01f3f39ff2 : uiCopy.u_01f3f39ff2} className="settings-list">
+    {profile && <TestCustomerLogin inProfile/>}
     {profile && onOpen && <>
       <Group title={en ? uiCopy.u_4a60abe525 : uiCopy.u_4a60abe525}>
         <Row icon={UserRound} label={en ? uiCopy.u_b70d1e2772 : uiCopy.u_b70d1e2772} sub={`@${profile.handle} · ${profile.is_private ? (en ? uiCopy.u_01493cb16c : uiCopy.u_01493cb16c) : (en ? uiCopy.u_cde252312d : uiCopy.u_cde252312d)}`} onClick={() => onOpen("edit")} />
@@ -51,6 +53,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
         <Row icon={Bell} label={en ? uiCopy.u_5d6af377c2 : uiCopy.u_5d6af377c2} onClick={() => onOpen("notifications")} />
       </Group>
       <Group title={en ? uiCopy.u_3db9ee71af : uiCopy.u_3db9ee71af}>
+        <LinkRow to="/world" icon={Globe2} label={en ? "Explore the world" : "Khám phá thế giới"}/>
         <LinkRow to="/journey" icon={Plane} label={en ? uiCopy.u_28198a6582 : uiCopy.u_28198a6582} />
         <Row icon={Stamp} label={en ? uiCopy.u_bb02051e91 : uiCopy.u_bb02051e91} onClick={() => onOpen("passport")} />
         {showRewards && <><Row icon={History} label={en ? uiCopy.u_57832ad3e4 : uiCopy.u_57832ad3e4} onClick={() => onOpen("history")} /><Row icon={Gift} label={en ? uiCopy.u_57aa6fd75c : uiCopy.u_57aa6fd75c} onClick={() => onOpen("rewards")} /></>}

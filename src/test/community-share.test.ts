@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canPinMore, chatMessageSchema, firstUrl, sharePostSchema, MAX_PINS, hasUnsavedShareDraft } from "@/lib/mekong/share";
+import { canPinMore, chatMessageSchema, sharePostSchema, MAX_PINS, hasUnsavedShareDraft } from "@/lib/mekong/share";
 const base = { language: "vi" as const };
 describe("Chia sẻ rules", () => {
   it("allows at most three pins", () => { expect(MAX_PINS).toBe(3); expect(canPinMore(2)).toBe(true); expect(canPinMore(3)).toBe(false); });
@@ -8,10 +8,10 @@ describe("Chia sẻ rules", () => {
     expect(sharePostSchema.safeParse({ ...base, poll: { options: ["A", "B"] } }).success).toBe(true);
     expect(sharePostSchema.safeParse({ ...base, poll: { options: ["A", "B", "C", "D", "E"] } }).success).toBe(false);
   });
-  it("rejects an empty post and accepts text, link or reshare alone", () => {
+  it("rejects empty or external-link posts and accepts text or reshare", () => {
     expect(sharePostSchema.safeParse(base).success).toBe(false);
     expect(sharePostSchema.safeParse({ ...base, body: "Xin chào" }).success).toBe(true);
-    expect(sharePostSchema.safeParse({ ...base, link_url: "https://example.com/a" }).success).toBe(true);
+    expect(sharePostSchema.safeParse({ ...base, link_url: "https://example.com/a" }).success).toBe(false);
     expect(sharePostSchema.safeParse({ ...base, link_url: "javascript:alert(1)" }).success).toBe(false);
     expect(sharePostSchema.safeParse({ ...base, reshare_of: "6f1c2d3e-4b5a-4c6d-8e9f-0a1b2c3d4e5f" }).success).toBe(true);
   });
@@ -21,7 +21,6 @@ describe("Chia sẻ rules", () => {
     expect(sharePostSchema.safeParse({ ...base, body: "hi", audience: "followers" }).success).toBe(false);
     expect(sharePostSchema.safeParse({ ...base, id: "6f1c2d3e-4b5a-4c6d-8e9f-0a1b2c3d4e5f", body: "hi", audience: "followers" }).success).toBe(true);
   });
-  it("finds the first link in text", () => { expect(firstUrl("xem https://vnexpress.net/a, nhé")).toBe("https://vnexpress.net/a"); });
   it("does not discard an unsaved text draft, but an untouched empty composer can collapse", () => {
     const empty = { body: "", feeling: "", link: "", files: 0, media: 0, options: [], audience: "public", location: false };
     expect(hasUnsavedShareDraft(empty)).toBe(false);

@@ -25,13 +25,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { PhotoLightbox } from "@/components/mekong/photo-lightbox";
 import { useMekong } from "@/components/mekong/context";
 import { MomentCard } from "@/components/mekong/moment-card";
 import { EmptyMoments } from "@/components/mekong/places";
@@ -156,9 +150,10 @@ function Place() {
       {!place.is_demo && !place.cover_url ? <div className="place-cover flex items-center justify-center bg-muted text-muted-foreground">{en ? uiCopy.u_5956ffdb71 : uiCopy.u_5956ffdb71}</div> : <img
         src={place.cover_url ?? images[place.image_key] ?? images["flowers"]}
         className="place-cover"
+        onClick={()=>{if(photos.length)setGalleryIndex(0);}}
         alt={name}
       />}
-      {photos.length > 1 && (
+      {photos.length > 0 && (
         <div className="place-public-gallery">
           {photos.map((url, index) => (
             <Button
@@ -335,42 +330,8 @@ function Place() {
           )}
         </aside>
       </div>
-      <Dialog
-        open={galleryIndex !== null}
-        onOpenChange={(open) => {
-          if (!open) setGalleryIndex(null);
-        }}
-      >
-        <DialogContent className="place-photo-dialog">
-          <DialogHeader>
-            <DialogTitle>{name}</DialogTitle>
-            <DialogDescription>
-              {en ? uiCopy.u_c893f92eeb : uiCopy.u_c893f92eeb} {(galleryIndex ?? 0) + 1}/{photos.length}
-            </DialogDescription>
-          </DialogHeader>
-          {galleryIndex !== null && <img src={photos[galleryIndex]} alt={name} />}
-          <div className="flex justify-between">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={en ? uiCopy.u_55321e897c : uiCopy.u_55321e897c}
-              disabled={galleryIndex === null || galleryIndex === 0}
-              onClick={() => setGalleryIndex((index) => (index === null ? null : index - 1))}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={en ? uiCopy.u_4e6d97c5e9 : uiCopy.u_4e6d97c5e9}
-              disabled={galleryIndex === null || galleryIndex >= photos.length - 1}
-              onClick={() => setGalleryIndex((index) => (index === null ? null : index + 1))}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <PhotoLightbox photos={photos.map((url,index)=>({id:`${place.id}:${index}`,url,title:name,country:place.country_code,author:place.name}))} index={galleryIndex??-1} onIndex={setGalleryIndex} onClose={()=>setGalleryIndex(null)}/>
+
     </div>
   );
 }

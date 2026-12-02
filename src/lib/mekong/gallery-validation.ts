@@ -1,3 +1,4 @@
+import { noExternalLinks, EXTERNAL_LINK_MESSAGE } from "./external-links";
 import { audienceSchema } from "./content-privacy";
 import { z } from "zod";
 export const provenanceSchema = z.object({
@@ -14,7 +15,7 @@ function secureSource(value: string) {
 }
 export const gallerySchema = z.object({
   id: z.uuid().nullable(), revision: z.number().int().min(0),
-  body: z.string().trim().max(300), path: z.string().min(1).max(300),
+  body: z.string().trim().max(300).refine(noExternalLinks,EXTERNAL_LINK_MESSAGE), path: z.string().min(1).max(300),
   provenance: provenanceSchema, language: z.enum(["en", "vi"]), audience: audienceSchema.optional(),
   latitude: z.number().min(-90).max(90).nullable(), longitude: z.number().min(-180).max(180).nullable(),
   gps_consent: z.boolean(),

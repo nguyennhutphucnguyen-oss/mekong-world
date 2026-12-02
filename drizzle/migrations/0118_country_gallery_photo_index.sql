@@ -1,0 +1,13 @@
+CREATE TABLE public.official_place_photos (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), country text NOT NULL CHECK(country ~ '^[A-Z]{2}$'), place_en text NOT NULL, place_vi text NOT NULL DEFAULT '', lat double precision CHECK(lat BETWEEN -90 AND 90), lon double precision CHECK(lon BETWEEN -180 AND 180), wikidata text, image_path text NOT NULL UNIQUE CHECK(image_path NOT LIKE '%..%' AND image_path NOT LIKE '/%'), author text NOT NULL, license text NOT NULL, license_url text NOT NULL DEFAULT '', source text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.official_place_photos TO anon,authenticated;
+GRANT INSERT,UPDATE,DELETE ON public.official_place_photos TO authenticated;
+GRANT ALL ON public.official_place_photos TO service_role;
+ALTER TABLE public.official_place_photos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY official_photos_read ON public.official_place_photos FOR SELECT TO anon,authenticated USING(true);
+CREATE POLICY official_photos_insert ON public.official_place_photos FOR INSERT TO authenticated WITH CHECK((select public.is_founder()) AND (select public.account_is_active()));
+CREATE POLICY official_photos_update ON public.official_place_photos FOR UPDATE TO authenticated USING((select public.is_founder()) AND (select public.account_is_active())) WITH CHECK((select public.is_founder()) AND (select public.account_is_active()));
+CREATE POLICY official_photos_delete ON public.official_place_photos FOR DELETE TO authenticated USING((select public.is_founder()) AND (select public.account_is_active()));
+CREATE INDEX official_photos_country_created_idx ON public.official_place_photos(country,created_at DESC,id);
+CREATE FUNCTION public.country_gallery_post_ids(_country text,_page integer DEFAULT 0) RETURNS TABLE(post_id uuid) LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$ SELECT p.id FROM public.posts p LEFT JOIN public.places pl ON pl.id=p.place_id WHERE p.status='published' AND NOT p.is_draft AND p.audience='public' AND p.media_visibility='public' AND p.location_visibility<>'hidden' AND (p.gallery_country=_country OR p.forum_country=_country OR (pl.country_code=_country AND pl.is_published AND pl.deleted_at IS NULL)) AND (p.media_type='image' AND p.media_path IS NOT NULL OR EXISTS(SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.attachments)='array' THEN p.attachments ELSE '[]'::jsonb END) a WHERE a->>'type'='image')) ORDER BY p.created_at DESC,p.id LIMIT 24 OFFSET (greatest(0,least(_page,100000))*24); $$;
+REVOKE ALL ON FUNCTION public.country_gallery_post_ids(text,integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.country_gallery_post_ids(text,integer) TO anon,authenticated,service_role;

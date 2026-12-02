@@ -1,3 +1,4 @@
+import { EXTERNAL_LINK_MESSAGE } from "./external-links";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
@@ -40,7 +41,8 @@ export const saveBusinessDetails = createServerFn({ method: "POST" }).middleware
   const { requireAppLockVerification } = await import("./app-lock.server"); await requireAppLockVerification(context, "business");
   const manages = await context.supabase.rpc("manages_business", { _place: data.place_id });
   if (manages.data !== true) throw new Error("Business access required");
-  const t = templateById(data.template)!;
+  const previous=await context.supabase.from("places").select("category_details").eq("id",data.place_id).single();if(previous.error)throw new Error("Business unavailable");const detailsBefore=previous.data.category_details;const generalBefore=detailsBefore&&typeof detailsBefore==="object"&&!Array.isArray(detailsBefore)?detailsBefore["general"]:null;const oldWebsite=generalBefore&&typeof generalBefore==="object"&&!Array.isArray(generalBefore)&&typeof generalBefore["website"]==="string"?generalBefore["website"]:"";if((data.general.website??"")!==oldWebsite)throw new Error(EXTERNAL_LINK_MESSAGE);
+  const t = templateById(data.template);if(!t)throw new Error("Unknown business template");
   const parsed = familySchema(t.family).safeParse(data.details);
   if (!parsed.success) throw new Error("Required industry details are missing");
   for (const path of [data.general.logo_path, data.private?.licence_path].filter((p): p is string => !!p)) if (!ownsProfilePath(path, context.userId)) throw new Error("Use your own uploaded file");

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getPublishedMomentMedia, getMemberMomentMedia } from "@/lib/mekong/media.functions";
 import { useMekong } from "./context";
+import { Button } from "@/components/ui/button";
 export function MomentMedia({
   path,
   postId,
@@ -28,10 +29,12 @@ export function MomentMedia({
   const memberMedia = useServerFn(getMemberMomentMedia);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false), [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!path || !ready) return;
     setUrl(null);
     setFailed(false);
+    setLoaded(false);
     let active = true;
     async function load() {
       try {
@@ -53,26 +56,22 @@ export function MomentMedia({
       active = false;
       clearInterval(timer);
     };
-  }, [path, postId, index, attachmentPath, user?.id, ready, publicMedia, memberMedia]);
+  }, [path, postId, index, attachmentPath, user?.id, ready, publicMedia, memberMedia, retry]);
   const fallback=<div className="moment-tile-fallback"><ImageOff size={20}/><span>{placeholderCaption.split("\n")[0]?.trim()||momentGridWords[language].empty}</span></div>;
   if(!path)return preview?fallback:null;
-  if(preview&&(failed||!url))return fallback;
-  if (failed)
-    return (
-      <p className="muted-note px-4 pb-4">
-        {language === "en" ? uiCopy.u_56561777cf : uiCopy.u_56561777cf}
-      </p>
-    );
-  if (!url) return <p className="muted-note px-4 pb-4">{t.loading}</p>;
-  return type === "video" ? (
-    <video className="moment-media" src={preview?`${url}#t=0.001`:url} controls={!preview} muted={preview} playsInline preload={preview?"metadata":"auto"} onError={() => setFailed(true)} />
-  ) : (
+  if(preview&&failed)return fallback;
+  return <div className="moment-media-stage">
+    {failed ? <div className="moment-media-error"><ImageOff size={18}/><span>{language === "en" ? "Could not load image" : "Không tải được ảnh"} ·</span><Button type="button" variant="link" size="sm" onClick={e => { e.stopPropagation(); setRetry(n => n + 1); }}>{language === "en" ? "Retry" : "Thử lại"}</Button></div> : <>
+    {!loaded && <div className="moment-media-skeleton" aria-label={language === "en" ? "Loading photo" : "Đang tải ảnh"} role="status"/>}
+    {url && (type === "video" ? <video className="moment-media" src={preview?`${url}#t=0.001`:url} controls={!preview} muted={preview} playsInline preload={preview?"metadata":"auto"} onLoadedData={() => setLoaded(true)} onError={() => setFailed(true)}/> : (
     <img
       className="moment-media"
       src={url}
       alt={alt}
       loading="lazy"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
     />
-  );
+    ))}</>}
+  </div>;
 }

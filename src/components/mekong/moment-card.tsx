@@ -1,9 +1,13 @@
+import { flushSync } from "react-dom";
+import { InlinePostEditor } from "./inline-post-editor";
+import { PostPhotoDownload } from "./post-photo-download";
+import { MemberPhotoLightbox } from "./member-photo-lightbox";
+import { PostLocationChip } from "./post-location-chip";
+import { EmojiText } from "./emoji-text";
 import { POST_PRIVACY_COPY } from "./post-privacy-sheet";
 import { MomentTile } from "./moment-tile";
 import { sc } from "@/lib/mekong/share-copy";
-import { LinkCard, ResharedCard, PollBlock } from "./share-parts";
-import { togglePin } from "@/lib/mekong/share.functions";
-import { canPinMore } from "@/lib/mekong/share";
+import { ResharedCard, PollBlock } from "./share-parts";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useIdentity, IdentityCorner, MemberIdentity, UserIdentityCorner } from "./identity-badge";
@@ -17,10 +21,13 @@ import { Link } from "@tanstack/react-router";
 import { readAttachments, readItems, currencyTotals } from "@/lib/mekong/feedback-validation";
 import { originalPrice } from "@/lib/mekong/place-validation";
 import { Money } from "./money";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { EmojiInsertButton } from "./emoji-picker";
+import { EmojiReactions } from "./emoji-reactions";
+import { reactToComment } from "@/lib/mekong/comment-reactions.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MoreHorizontal, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck, Pin, Repeat2, Globe2, Users, Lock } from "lucide-react";
+import { MoreHorizontal, Pencil, Ban, Link as LinkIcon, MessageCircle, Share2, Flag, MapPin, Star, Send, Trash2, Bookmark, UserPlus, UserCheck, Pin, Repeat2, Globe2, Users, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +44,7 @@ import {
 import { discoveryQuery, type Moment } from "@/lib/mekong/queries";
 import { Avatar } from "./avatar";
 import { AuthorLink } from "./author-link";
-import { ReactionButton, ReactionCount, MediaFrame, CheckinChip } from "./post-parts";
+import { ReactionButton, ReactionCount, MediaFrame } from "./post-parts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { canManagePost, authorStatusPill, relativeTime } from "@/lib/mekong/post-menu";
 import { reactionOf, type ReactionId } from "@/lib/mekong/reactions";
@@ -47,7 +54,6 @@ import { useMekong } from "./context";
 import { useRecordShare } from "./use-record-share";
 import { readProvenance } from "@/lib/mekong/gallery-validation";
 import { countryName } from "@/lib/mekong/countries";
-import { LocationLink } from "./location-link";
 import { PostTrust } from "./trust-indicators";
 import { usePassportIdentities } from "./use-passport";
 import { ShareEvidence } from "./share-evidence";
@@ -55,7 +61,9 @@ import { TranslatedContent } from "./translated-content";
 import { BeautyFlowSettings } from "./beauty-flow-settings";
 import { refreshMomentQueries } from "@/lib/mekong/moment-sync";
 import { beautyPhotoIdentity } from "@/lib/mekong/moment-distribution";
-export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, pinCount=0, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; pinCount?: number; detail?: boolean }) {
+export function MomentCard({ moment: incomingMoment, photoTile = false, onOpen, avatars, focusComment, profileTile=false, pinned=false, pinCount=0, detail=false }: { moment: Moment; photoTile?: boolean; onOpen?: () => void; avatars?: Record<string, string>; focusComment?: string | undefined; profileTile?:boolean; pinned?: boolean; pinCount?: number; detail?: boolean }) {
+ const [editedPost,setEditedPost]=useState<Moment|null>(null),[editing,setEditing]=useState(false),inlineEditor=useRef<HTMLTextAreaElement>(null);
+ const moment=editedPost&&editedPost.id===incomingMoment.id&&editedPost.revision>=incomingMoment.revision?editedPost:incomingMoment;
  const uiCopy = useUiCopy();
 
   const { t, user, language } = useMekong();
@@ -65,6 +73,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   const beautyPhoto = beautyPhotoIdentity(moment);
   const [commentsOpen, setCommentsOpen] = useState(detail);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [photoOpen,setPhotoOpen]=useState<number|null>(null);
   const [shareEvidenceOpen, setShareEvidenceOpen] = useState(false);
   useEffect(()=>{
     if(!focusComment)return;
@@ -74,6 +83,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   },[focusComment,commentsOpen,moment.id,moment.comments.length]);
 
   const [comment, setComment] = useState("");
+  const commentEditor = useRef<HTMLInputElement>(null);
   const [parentId, setParentId] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reportedComment, setReportedComment] = useState<string | null>(null);
@@ -81,6 +91,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   const client = useQueryClient();
   const likeFn = useServerFn(toggleLike);
   const commentFn = useServerFn(addComment);
+  const commentReactionFn = useServerFn(reactToComment);
+  const commentReaction = useMutation({ mutationFn: (data: { id: string; reaction: string | null }) => commentReactionFn({ data }), onSuccess: () => refresh(), onError: e => toast.error(e.message) });
   const reportFn = useServerFn(reportMoment);
   const deleteFn = useServerFn(deleteMoment);
   const remove = useMutation({
@@ -95,7 +107,6 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   const extras = useProfileExtras();
   const identities = usePassportIdentities([moment.user_id, ...moment.comments.map((c) => c.user_id)]);
   const frameOf = (id: string) => identities.data?.[id]?.frame;
-  const followFn = useServerFn(toggleFollow);
   const saveFn = useServerFn(toggleSavedPost);
   const avatarOf = (userId: string, path?: string | null) =>
     userId === user?.id
@@ -108,11 +119,6 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   const blockFn=useServerFn(setMemberBlocked);
   const block=useMutation({mutationFn:()=>blockFn({data:{id:moment.user_id,blocked:true}}),onSuccess:refresh,onError:e=>toast.error(e.message)});
   const saved = !!extras.data?.savedIds.includes(moment.id);
-  const follow = useMutation({
-    mutationFn: () => followFn({ data: { user_id: moment.user_id, following } }),
-    onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
-  });
   const save = useMutation({
     mutationFn: () => saveFn({ data: { post_id: moment.id, saved } }),
     onSuccess: () => {
@@ -127,13 +133,12 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
   });
   const liked = moment.likes.some((l) => l.user_id === user?.id);
   const myRow = moment.likes.find((l) => l.user_id === user?.id);
-  const myReaction = myRow ? reactionOf(myRow.reaction) : null;
+  const myReaction = myRow ? reactionOf(myRow.reaction_emoji ?? myRow.reaction) : null;
   const [captionOpen, setCaptionOpen] = useState(false);
   const publishedComments = moment.comments.filter((c) => c.status === "published");
   const authorPill = authorStatusPill(moment);
   const reactFn = useServerFn(setReaction);
   const react = useMutation({ mutationFn: (r: ReactionId) => reactFn({ data: { post_id: moment.id, current: myReaction, reaction: r } }), onSuccess: () => refresh(), onError: (e) => toast.error(e.message) });
-  function quickLove() { if (!myReaction && !react.isPending) react.mutate("love"); }
   function refresh() {
     refreshMomentQueries(client);
   }
@@ -189,15 +194,26 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
         });
     } catch {}
   }
-  const pinFn = useServerFn(togglePin);
-  const pin = useMutation({ mutationFn: () => pinFn({ data: { post_id: moment.id, pinned } }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
   const hasMedia = attachments.length > 0 || !!moment.media_path;
   const longCaption = moment.body.length > 240 || moment.body.split("\n").length > 4;
   const authorIdentity = useIdentity(moment.user_id);
   const PrivacyIcon = moment.audience === "followers" ? Users : moment.audience === "only_me" ? Lock : Globe2;
-  if(profileTile)return <MomentTile moment={moment} {...(onOpen?{onOpen}:{})}/>;
+  const postMenu = <div className="post-header-menu"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? uiCopy.u_16d491dc20 : uiCopy.u_16d491dc20}><span className="post-menu-pill"><MoreHorizontal /></span></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="post-action-menu" onCloseAutoFocus={event=>{if(inlineEditor.current){event.preventDefault();inlineEditor.current.focus({preventScroll:true});}}}>
+              {user?.id === moment.user_id && <DropdownMenuItem onSelect={() => setPrivacyOpen(true)}><Globe2/> {POST_PRIVACY_COPY[language].privacy}</DropdownMenuItem>}
+              {canManagePost(user?.id, moment.user_id) ? <>
+                <DropdownMenuItem onSelect={()=>{flushSync(()=>setEditing(true));inlineEditor.current?.focus({preventScroll:true});}}><Pencil/>{language==="en"?"Edit":"Sửa"}</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? uiCopy.u_8c284770e8 : uiCopy.u_8c284770e8)) remove.mutate(); }}><Trash2 />{language === "en" ? uiCopy.u_aa1d94fc16 : uiCopy.u_aa1d94fc16}</DropdownMenuItem>
+              </> : <>
+                <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
+                <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}><Ban/>{language === "en" ? "Block this member" : "Chặn người này"}</DropdownMenuItem>
+              </>}
+            </DropdownMenuContent></DropdownMenu></div>;
+  if(editing)return <article className="moment-card"><InlinePostEditor post={moment} editor={inlineEditor} onCancel={()=>setEditing(false)} onSaved={post=>{setEditedPost(post);setEditing(false);}}/></article>;
+  if(profileTile||photoTile)return <MomentTile moment={moment} {...(onOpen?{onOpen}:{})}/>;
   return (
-    <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""} ${photoTile ? "gallery-tile" : ""}${detail ? " post-detail-card" : ""}`}>
+    <article className={`moment-card ${moment.is_gallery ? "gallery-photo" : ""}${detail ? " post-detail-card" : ""}`}>
+      {photoOpen!==null&&<MemberPhotoLightbox posts={[moment]} selected={moment.id} initialIndex={photoOpen} avatars={avatars??discovery?.avatars??{}} onSelect={()=>{}} onClose={()=>setPhotoOpen(null)}/>}
       {shareEvidenceOpen && <ShareEvidence postId={moment.id} en={language === "en"} onClose={() => setShareEvidenceOpen(false)} />}
       <header className="moment-header">
         <AuthorLink handle={moment.profiles?.handle} className="moment-author">
@@ -209,42 +225,22 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
           />
           <div className="min-w-0">
             <strong><MemberIdentity name={moment.profiles?.username ?? uiCopy.u_c16ea6613a} identity={authorIdentity}/></strong>
-            <span className="moment-author-meta">{pinned && <Pin size={11}/>}<time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time><span aria-hidden="true">·</span><PrivacyIcon size={14} aria-label={moment.audience}/></span>
+            <span className="moment-author-meta">{pinned && <Pin size={11}/>}{moment.is_test&&<span className="test-content-tag">TEST</span>}<time dateTime={moment.created_at}>{relativeTime(moment.created_at, language)}</time>{moment.edited_at&&<span className="post-edited-label">{language==="en"?"Edited":"Đã chỉnh sửa"}</span>}<span aria-hidden="true">·</span><PrivacyIcon size={14} aria-label={moment.audience}/></span>
           </div>
         </AuthorLink>
-        <div className="moment-header-controls">
-          {!photoTile && canManagePost(user?.id, moment.user_id) && authorPill && <span className="status-pill">{authorPill === "draft" ? (language === "en" ? uiCopy.u_6971cc7442 : uiCopy.u_6971cc7442) : authorPill === "pending" ? t.pending : (language === "en" ? uiCopy.u_c5051bf796 : uiCopy.u_c5051bf796)}</span>}
-          {!photoTile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={language === "en" ? uiCopy.u_16d491dc20 : uiCopy.u_16d491dc20}><MoreHorizontal /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem disabled={save.isPending} onSelect={() => requireUser(() => save.mutate())}><Bookmark size={16}/>{saved ? language === "vi" ? "Bỏ lưu bài viết" : "Unsave post" : language === "vi" ? "Lưu bài viết" : "Save post"}</DropdownMenuItem>
-              {user?.id === moment.user_id && <DropdownMenuItem onSelect={() => setPrivacyOpen(true)}>{moment.audience === "public" ? <Globe2 size={14}/> : <Lock size={14}/>} {POST_PRIVACY_COPY[language].privacy}</DropdownMenuItem>}
-              {user?.id !== moment.user_id && <MediaControls moment={moment} menu/>}
-              {canManagePost(user?.id, moment.user_id) ? <>
-                <DropdownMenuItem asChild>{moment.is_share ? <Link to="/create" search={{kind:"share",edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_simple_moment ? <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_flow ? <Link to="/flow/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.forum_country ? <Link to="/world/compose" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : moment.is_gallery ? <Link to="/gallery/upload" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link> : <Link to="/create" search={{edit:moment.id}}>{language === "en" ? uiCopy.u_0963749f2c : uiCopy.u_0963749f2c}</Link>}</DropdownMenuItem>
-                {moment.is_share && moment.status === "published" && <DropdownMenuItem disabled={pin.isPending || (!pinned && !canPinMore(pinCount))} onSelect={() => pin.mutate()}><Pin />{pinned ? (sc(language === "en", "s_bb792693")) : (sc(language === "en", "s_87deb227"))}</DropdownMenuItem>}
-                <DropdownMenuItem className="text-destructive" disabled={remove.isPending} onSelect={() => { if (window.confirm(language === "en" ? uiCopy.u_8c284770e8 : uiCopy.u_8c284770e8)) remove.mutate(); }}><Trash2 />{language === "en" ? uiCopy.u_aa1d94fc16 : uiCopy.u_aa1d94fc16}</DropdownMenuItem>
-              </> : <>
-                <DropdownMenuItem disabled={follow.isPending} onSelect={() => requireUser(() => follow.mutate())}>{following ? <UserCheck/> : <UserPlus/>}{following ? language === "en" ? uiCopy.u_dc2aa53fbc : uiCopy.u_dc2aa53fbc : language === "en" ? uiCopy.u_a54c812fce : uiCopy.u_a54c812fce}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => requireUser(() => { setReportedComment(null); setReporting(true); })}><Flag />{t.report}</DropdownMenuItem>
-                <DropdownMenuItem disabled={block.isPending} onSelect={()=>requireUser(()=>block.mutate())}>{language==="en"?uiCopy.u_849e51fad0:uiCopy.u_849e51fad0}</DropdownMenuItem>
-                {canShare && moment.status === "published" && <DropdownMenuItem asChild><Link to="/create" search={{ reshare: moment.reshare_of ?? moment.id }}><Repeat2 />{sc(language === "en", "s_833d39d3")}</Link></DropdownMenuItem>}
-                {canShare && <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(postUrl()).then(() => { recordShare({ post_id: moment.id }); }).then(() => toast.success(language === "en" ? uiCopy.u_4ddf6f1d3e : uiCopy.u_4ddf6f1d3e)); }}><LinkIcon />{language === "en" ? uiCopy.u_8607e0cea5 : uiCopy.u_8607e0cea5}</DropdownMenuItem>}
-              </>}
-            </DropdownMenuContent></DropdownMenu>}
-        </div>
+        <div className="post-header-controls">{postMenu}<PostLocationChip moment={moment} locality={provenance?.locality} province={provenance?.province}/></div>
       </header>
       {user?.id === moment.user_id && <MediaControls key={`${moment.id}:${privacyOpen}`} moment={moment} open={privacyOpen} onOpenChange={setPrivacyOpen}/>}
       <div className="moment-content">
         {moment.forum_country && <Link className="forum-post-country" to="/world/$country" params={{ country: moment.forum_country }}><CountryFlag code={moment.forum_country} language={language}/> {countryName(moment.forum_country, language)}</Link>}
         {moment.business_name && <h3>{moment.business_name}</h3>}
-        {moment.feeling && <p className="share-feeling">{sc(language === "en", "s_ed8c35a1")} {moment.feeling}</p>}{moment.body.trim() && <div className={`moment-caption ${captionOpen ? "" : "line-clamp-4"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p>{moment.body}</p>}</div>}{!photoTile && moment.body.trim() && longCaption && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? uiCopy.u_b075cef228 : uiCopy.u_b075cef228) : (language === "en" ? uiCopy.u_a0a9a390c7 : uiCopy.u_a0a9a390c7)}</button>}
+        {moment.feeling && <p className="share-feeling">{sc(language === "en", "s_ed8c35a1")} {moment.feeling}</p>}{moment.body.trim() && <div className={`moment-caption ${captionOpen ? "" : "line-clamp-4"}`}>{moment.status === "published" ? <TranslatedContent kind="post" id={moment.id} original={moment.body} source={moment.language}/> : <p><EmojiText text={moment.body}/></p>}</div>}{moment.body.trim() && longCaption && <button type="button" className="moment-more" onClick={() => setCaptionOpen(o => !o)}>{captionOpen ? (language === "en" ? uiCopy.u_b075cef228 : uiCopy.u_b075cef228) : (language === "en" ? uiCopy.u_a0a9a390c7 : uiCopy.u_a0a9a390c7)}</button>}
         {!moment.is_gallery && attachments.map(a => a.caption && a.caption !== moment.body ? <p key={a.path} className="moment-caption">{a.caption}</p> : null)}
-        {moment.link_url && <LinkCard url={moment.link_url}/>}
         {moment.reshare_of && <ResharedCard id={moment.reshare_of}/>}
         {moment.poll && moment.status === "published" && <PollBlock postId={moment.id} poll={moment.poll}/>}
         {canManagePost(user?.id, moment.user_id) && <PostTrust post={moment}/>}
         
-        {provenance && <div className="gallery-credit">{photoTile && <LocationLink country={moment.gallery_country ?? moment.forum_country} province={provenance.province} locality={provenance.locality}/>}{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? uiCopy.u_2fbceed933 : uiCopy.u_2fbceed933} ↗</a> · {provenance.license}</span>}</div>}
+        {provenance && <div className="gallery-credit">{provenance.source === "external" && <span>© {provenance.credit} · <a href={provenance.source_url} target="_blank" rel="noopener noreferrer">{language === "en" ? uiCopy.u_2fbceed933 : uiCopy.u_2fbceed933} ↗</a> · {provenance.license}</span>}</div>}
         {items.length>0&&<div className="feedback-item-list">{items.map((item,n)=><div key={n}><span>{item.name}</span><Money amount={item.amount} currency={item.currency}/></div>)}{Object.entries(currencyTotals(items)).map(([currency,amount])=><div className="feedback-total" key={currency}><strong>{language==="en"?uiCopy.u_de995d8367:uiCopy.u_de995d8367}: </strong><Money amount={amount} currency={currency}/></div>)}</div>}
         {items.length===0&&moment.price_vnd!==null&&<div className="feedback-total"><Money amount={moment.price_vnd} currency="VND"/></div>}
         <div className="moment-details">
@@ -263,15 +259,13 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
             </span>
           )}
           {moment.visit_date && <span>{moment.visit_date}</span>}
-          {(moment.google_maps_url || (moment.latitude!==null && moment.longitude!==null)) && <a target="_blank" rel="noopener noreferrer" href={moment.google_maps_url || `https://www.google.com/maps/dir/?api=1&destination=${moment.latitude},${moment.longitude}`}>{uiCopy.u_bd81d8985b}</a>}
           {moment.place_id&&<Link to="/places/$id" params={{id:moment.place_id}}>{language==="en"?uiCopy.u_4fb596ada5:uiCopy.u_4fb596ada5}</Link>}
           {moment.suggested_place&&<span>{language==="en"?uiCopy.u_dc65662583:uiCopy.u_dc65662583}: {moment.suggested_place}</span>}
         </div>
       </div>
-      {!photoTile&&<CheckinChip moment={moment} locality={provenance?.locality} province={provenance?.province}/>}
-      {photoTile && <Button variant="ghost" className="gallery-open" aria-label={language === "en" ? uiCopy.u_d71249a4e4 : uiCopy.u_d71249a4e4} onClick={onOpen}><MediaFrame count={1}><MomentMedia postId={moment.id} path={moment.media_path} type="image" alt={moment.body || provenance?.locality || provenance?.province || uiCopy.u_19582c0d98}/></MediaFrame></Button>}
 
-      {!photoTile && hasMedia && <MediaFrame count={attachments.length || 1} onDoubleTap={() => requireUser(() => quickLove())}>{attachments.length ? attachments.map((a,index)=><figure key={a.path}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/></figure>) : <MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>}</MediaFrame>}
+
+      {hasMedia && <MediaFrame mediaKey={attachments[0]?.path ?? moment.media_path ?? moment.id} attachments={moment.attachments} count={attachments.length || 1}>{attachments.length ? attachments.map((a,index)=><figure key={a.path} onClick={event=>{if(a.type==="image"&&!(event.target instanceof Element&&event.target.closest("button")))setPhotoOpen(index);}}><MomentMedia postId={moment.id} path={a.path} type={a.type} alt={a.caption||provenance?.province||moment.business_name} index={index}/>{a.type==="image"&&<PostPhotoDownload post={moment} index={index}/>}</figure>) : <figure onClick={event=>{if(moment.media_type==="image"&&!(event.target instanceof Element&&event.target.closest("button")))setPhotoOpen(0);}}><MomentMedia postId={moment.id} path={moment.media_path} type={moment.media_type} alt={moment.business_name||"Mekong moment"}/>{moment.media_type==="image"&&<PostPhotoDownload post={moment} index={0}/>}</figure>}</MediaFrame>}
       {user?.id === moment.user_id && !moment.is_draft && moment.status !== "published" && <ModerationNotice kind="post" id={moment.id} status={moment.status} reason={moment.moderation_reason} />}
       {moment.status === "published" && (
         <>
@@ -296,7 +290,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
               </Button>
             )}
           </div>
-          {!photoTile && !commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold"><MemberIdentity name={c.profiles?.username} userId={c.user_id}/></AuthorLink> {c.body}</p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length]) : formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length])}</button>}</div>}
+          {!commentsOpen && publishedComments.length > 0 && <div className="comment-preview">{publishedComments.slice(0, 2).map(c => <p key={c.id}><AuthorLink handle={c.profiles?.handle} className="font-semibold"><MemberIdentity name={c.profiles?.username} userId={c.user_id}/></AuthorLink> <EmojiText text={c.body}/></p>)}{publishedComments.length > 2 && <button type="button" className="moment-more" onClick={() => setCommentsOpen(true)}>{language === "en" ? formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length]) : formatUi(uiCopy.u_fa9f7287b1, [publishedComments.length])}</button>}</div>}
           {(commentsOpen || detail) && (
             <>
               <div className="comment-list">
@@ -308,6 +302,7 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
                       {c.parent_id && ` · ${t.reply}`}
                     </strong>
                     <TranslatedContent kind="comment" id={c.id} original={c.body}/>
+                    <EmojiReactions rows={c.comment_reactions} userId={user?.id} disabled={commentReaction.isPending} onReact={reaction => requireUser(() => commentReaction.mutate({ id: c.id, reaction }))}/>
                     <Button
                       variant="link"
                       size="sm"
@@ -327,7 +322,8 @@ export function MomentCard({ moment, photoTile = false, onOpen, avatars, focusCo
                   requireUser(() => submitComment.mutate());
                 }}
               >
-                <Input
+                <EmojiInsertButton editor={commentEditor} onChange={setComment}/>
+                <Input ref={commentEditor}
                   aria-label={t.comment}
                   maxLength={1000}
                   placeholder={parentId ? `${t.reply}…` : language === "vi" ? "Thêm bình luận…" : "Add a comment…"}

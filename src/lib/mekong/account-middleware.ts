@@ -1,9 +1,18 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { ownerAccessAllowed } from "./owner-access";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getRequestHeader, getRequestUrl } from "@tanstack/react-start/server";
+import { developerLoginAllowed } from "./developer-login";
 export const requireActiveAccount = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
   .server(async ({ context, next }) => {
+    const test=await context.supabase.rpc("account_is_test",{_user:context.userId});
+    if(test.error)throw new Error("Account verification unavailable");
+    if(test.data){
+      const requestUrl=getRequestUrl().toString();const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],requestUrl,origin:new URL(requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"],piBrowser:/PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent")??"")});
+      const lease=await context.supabase.rpc("preview_test_session_allowed");
+      if(!allowed||lease.error||!lease.data)throw new Error("Test access expired or unavailable outside preview");
+    }
     const active = await context.supabase.rpc("account_active_touch");
     if (active.error || active.data !== true)
       throw new Error("Account suspended. Contact the founder to review your account.");
