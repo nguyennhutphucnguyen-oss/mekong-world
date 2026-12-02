@@ -26,7 +26,12 @@ export function Header() {
   const label = (key: typeof nav[number]["key"]) => key === "flow" ? uiCopy.u_86eff8eb78 : key === "translate" ? navigationWords(language).translate : key === "create" ? (en ? uiCopy.u_dc217fd06c : uiCopy.u_dc217fd06c) : key === "home" ? (en ? uiCopy.u_738a4cd148 : uiCopy.u_738a4cd148) : t[key];
   const active = (to: typeof HOME_TABS[number]) => path === to || (to !== "/" && path.startsWith(`${to}/`));
   const sub = path !== "/" && !TAB_ROOTS.includes(path);
-  const back = () => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: "/" }); };
+  const back = () => {
+    if (router.history.canGoBack()) { router.history.back(); return; }
+    // Opened directly: go to the logical parent, never Home.
+    const parts = window.location.pathname.split("/").filter(Boolean); parts.pop();
+    void router.navigate({ to: parts.length ? `/${parts.join("/")}` : "/profile" });
+  };
   return (
     <>
       <div className="hidden"><PiSignInButton automatic/></div>

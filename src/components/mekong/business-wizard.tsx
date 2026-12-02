@@ -106,7 +106,13 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
     if (n === 3) return missingDetails(f.template, f.details).map(i => en ? i.en : i.vi);
     return [!terms && l(w.terms), !rights && l(w.rights)].filter((x): x is string => !!x);
   };
-  const next = () => { const issues = stepIssues(step); setErrors(issues); if (!issues.length) setStep(s => Math.min(4, s + 1)); };
+  // Each step is one browser-history entry, so ← / device Back return to the previous step with choices kept.
+  useEffect(() => {
+    const first = place ? 2 : 1;
+    const onPop = (e: PopStateEvent) => { const s = (e.state as { bwStep?: number } | null)?.bwStep; setErrors([]); setStep(typeof s === "number" ? s : first); };
+    window.addEventListener("popstate", onPop); return () => window.removeEventListener("popstate", onPop);
+  }, [place]);
+  const next = () => { const issues = stepIssues(step); setErrors(issues); if (!issues.length && step < 4) { window.history.pushState({ ...(window.history.state ?? {}), bwStep: step + 1 }, ""); setStep(step + 1); } };
   const submit = useMutation({
     mutationFn: async () => {
       const all = [1, 2, 3, 4].flatMap(stepIssues); if (all.length) { setErrors(all); throw new Error(formatUi(w.required, [all.join(", ")])); }
@@ -181,7 +187,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
     </div>}
 
     <footer className="bw-foot">
-      {step > 1 && <Button type="button" variant="outline" className="h-12" onClick={() => { setErrors([]); setStep(s => s - 1); }}><ArrowLeft />{w.back}</Button>}
+      {step > 1 && <Button type="button" variant="outline" className="h-12" onClick={() => window.history.back()}><ArrowLeft />{w.back}</Button>}
       {step < 4 ? <Button type="button" className="h-12 flex-1" disabled={step === 1 && !tpl} onClick={next}>{w.next}<ArrowRight /></Button>
         : <Button type="button" className="h-12 flex-1" disabled={submit.isPending || busy} onClick={() => submit.mutate()}>{place ? w.saveChanges : w.submit}</Button>}
     </footer>
