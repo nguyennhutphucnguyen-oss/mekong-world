@@ -7,7 +7,7 @@ import { ProvinceSelect, WardSelect } from "./area-select";
 import { loadRegions, matchRegion, regionName } from "@/lib/mekong/admin-areas";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users, Landmark, MoreHorizontal } from "lucide-react";
+import { Search, ArrowLeft, ArrowRight, Camera, Check, ImageIcon, MapPin, Plus, Trash2, X, Bed, Coffee, Car, Compass, Sparkles, Plane, Ship, Bus, UtensilsCrossed, Wine, Gift, Camera as CameraIcon, Smartphone, ShoppingBag, Hotel, House, Building, Users, Landmark, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +18,7 @@ import { useMekong } from "./context";
 import { Money } from "./money";
 import { BusinessDetailsView } from "./business-details-view";
 import { discoveryQuery } from "@/lib/mekong/queries";
-import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation, geocodeBusinessAddress } from "@/lib/mekong/global-places.functions";
+import { saveConnectPlace, getMyConnectPlaces, lookupGlobalLocation, checkBusinessAddress } from "@/lib/mekong/global-places.functions";
 import { saveBusinessDetails, getBusinessPrivate, discardBusinessUploads } from "@/lib/mekong/business-wizard.functions";
 import { connectPlaceSchema } from "@/lib/mekong/global-places";
 import { customerCurrency } from "@/lib/mekong/pricing";
@@ -62,7 +62,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   const { data: discovery } = useQuery(discoveryQuery);
   const categorySlug = discovery?.categories.find(c => c.id === place?.category_id)?.slug ?? "";
   const [f, setF] = useState<Form>(() => initial(place, categorySlug)), pristineForm = useRef(f), [step, setStep] = useState(place ? 2 : 1), [previews, setPreviews] = useState<Record<string, string>>(place?.photo_urls ?? {});
-  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]), [consent, setConsent] = useState(false);
+  const [terms, setTerms] = useState(!!place), [rights, setRights] = useState(!!place), [busy, setBusy] = useState(false), [errors, setErrors] = useState<string[]>([]);
   // Long-press (touch) or press-and-move (mouse) a photo, then drop on another tile to reorder.
   const dragFrom = useRef<number | null>(null), [dragging, setDragging] = useState<number | null>(null);
   const startDrag = (i: number) => { dragFrom.current = i; setDragging(i); };
@@ -88,24 +88,26 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
   // Reverse fills only empty fields, so moving the pin never overwrites what the member typed.
   const applyArea = async (country: string, region: string, ward: string, address: string) => {
     const match = region && (!f.country || f.country === country) ? matchRegion(await loadRegions(country), region) : null;
-    skipGeocode.current = true;
-    setF(o => { if (o.country && o.country !== country) return o; return { ...o, country: o.country || country, ...(!o.provinceCode && match ? { province: regionName(match, language), provinceCode: match.c, city: regionName(match, language) } : {}), ...(!o.ward && ward ? { ward, wardCode: "" } : {}), address: o.address || address }; });
+        setF(o => { if (o.country && o.country !== country) return o; return { ...o, country: o.country || country, ...(!o.provinceCode && match ? { province: regionName(match, language), provinceCode: match.c, city: regionName(match, language) } : {}), ...(!o.ward && ward ? { ward, wardCode: "" } : {}), address: o.address || address }; });
   };
   const pickOnMap = (p: Point) => {
-    setFlyZoom(undefined); setF(o => ({ ...o, point: p, confirmed: false }));
+    setFlyZoom(undefined); setPrecision("manual"); setFound(o => o ?? { normalized: "", results: [], pick: -1 }); setF(o => ({ ...o, point: p, confirmed: false }));
     void lookup({ data: { ...p, consent: true, language: en ? "en" : "vi" } }).then(r => { if (r) void applyArea(r.country, r.region, r.locality || r.city, r.address); }, () => undefined);
   };
-  // Full address → precise pin (house number, else street in the ward, else ward centre) after typing pauses.
-  const geocode = useServerFn(geocodeBusinessAddress), skipGeocode = useRef(false), [matched, setMatched] = useState<string | null>(null);
-  useEffect(() => {
-    if (skipGeocode.current) { skipGeocode.current = false; return; }
-    if (!f.country || !f.province || !f.ward || f.address.trim().length < 3) return;
-    const t = window.setTimeout(() => { void geocode({ data: { country: f.country, province: f.province, ward: f.ward, address: f.address.trim(), language: en ? "en" : "vi" } }).then(r => {
-      if (!r) return; setFlyZoom(r.precision === "house" ? 18 : r.precision === "street" ? 17 : 15); setMatched(r.label); setF(o => ({ ...o, point: { latitude: r.latitude, longitude: r.longitude }, confirmed: false }));
-    }, () => undefined); }, 800);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f.country, f.province, f.ward, f.address]);
+  // "Kiểm tra địa chỉ": AI-normalized OSM lookup only on tap, max 10 per session; location counts only after explicit confirmation.
+  const checkAddr = useServerFn(checkBusinessAddress), [checks, setChecks] = useState(0), [checking, setChecking] = useState(false);
+  const [found, setFound] = useState<{ normalized: string; results: { latitude: number; longitude: number; label: string; precision: "house" | "street" | "ward" }[]; pick: number } | null>(null), [checkMsg, setCheckMsg] = useState<string | null>(null), [precision, setPrecision] = useState<"house" | "street" | "ward" | "manual" | null>((place?.location_precision as "house" | "street" | "ward" | "manual" | null | undefined) ?? null);
+  const canCheck = !!(f.country && f.province && f.ward && f.address.trim().length >= 2) && !checking && checks < 10;
+  const PREC = { house: en ? "Exact house number" : "Đúng số nhà", street: en ? "Street match" : "Đúng tên đường", ward: en ? "Ward area" : "Khu vực phường", manual: en ? "Adjusted manually" : "Chỉnh tay" } as const;
+  const choose = (r: { latitude: number; longitude: number; precision: "house" | "street" | "ward" }, i: number) => { setFound(o => o && { ...o, pick: i }); setPrecision(r.precision); setFlyZoom(r.precision === "house" ? 18 : r.precision === "street" ? 17 : 15); setF(o => ({ ...o, point: { latitude: r.latitude, longitude: r.longitude }, confirmed: false })); };
+  async function runCheck() {
+    if (!canCheck) return; setChecking(true); setCheckMsg(null); setChecks(n => n + 1);
+    try { const r = await checkAddr({ data: { country: f.country, province: f.province, ward: f.ward, address: f.address.trim(), language: en ? "en" : "vi" } });
+      if (!r.ok) { setCheckMsg(en ? "Network error. Please try again." : "Lỗi mạng, vui lòng thử lại."); return; }
+      setFound({ normalized: r.normalized, results: r.results, pick: 0 });
+      if (r.results[0]) choose(r.results[0], 0); else { setCheckMsg(en ? "Address not found. Drag or tap the map to place the pin manually." : "Không tìm thấy địa chỉ. Hãy kéo hoặc chạm bản đồ để đặt ghim thủ công."); setF(o => ({ ...o, confirmed: false })); }
+    } catch { setCheckMsg(en ? "Network error. Please try again." : "Lỗi mạng, vui lòng thử lại."); } finally { setChecking(false); }
+  }
   useEffect(() => { if (!place && f.country) setF(o => o.currency === "VND" && o.country !== "VN" ? { ...o, currency: customerCurrency(o.country, []) ?? o.currency } : o); }, [f.country, place]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const tpl = templateById(f.template), fields = tpl ? FAMILY_FIELDS[tpl.family].filter(x => !(x.key === "stars" && !tpl.stars)) : [];
@@ -120,13 +122,6 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       const s = await supabase.storage.from("place-media").createSignedUrl(path, 600); if (s.data) setPreviews(p => ({ ...p, [path]: s.data.signedUrl }));
       uploaded.current = [...uploaded.current, path]; onPath(path);
     } } catch (e) { toast.error(e instanceof Error ? e.message : w.uploadFailed); } finally { setBusy(false); }
-  }
-  function locate() {
-    if (!consent || !navigator.geolocation) return; setBusy(true);
-    navigator.geolocation.getCurrentPosition(async pos => {
-      const p = { latitude: pos.coords.latitude, longitude: pos.coords.longitude }; set("point", p); set("confirmed", false);
-      try { const r = await lookup({ data: { ...p, consent: true, language } }); if (r) await applyArea(r.country, r.region, r.locality || r.city, r.address); } catch { /* manual entry stays */ } finally { setBusy(false); }
-    }, () => setBusy(false), { timeout: 10000, maximumAge: 0 });
   }
   const stepIssues = (n: number): string[] => {
     const l = (s: string) => s.replace(/\*$/, "");
@@ -152,7 +147,7 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
         id: place?.id ?? null, revision: place?.listing_revision ?? 0, name: f.name.trim(), name_vi: place?.name_vi ?? "", description: f.short.trim(), description_vi: place?.description_vi ?? "", translations: place?.translations ?? {},
         country_code: f.country, province: f.province, province_code: f.provinceCode, locality_code: f.wardCode, city: f.province || f.city.trim(), locality: f.ward, address: f.address.trim(), category_id: category, currency_code: f.currency,
         contact: f.phone.trim(), opening_hours: hoursSummary(toLegacy(f.schedule), !en) || place?.opening_hours || "", is_business: true,
-        latitude: f.point.latitude, longitude: f.point.longitude, coordinate_source: "manual", pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
+        latitude: f.point.latitude, longitude: f.point.longitude, coordinate_source: "manual", location_precision: precision, pin_confirmed: f.confirmed, cover_path: f.photos[0] ?? null, gallery_paths: f.photos.slice(1), rights_confirmed: true,
         payment_methods: place?.verified && place.owner_id === user?.id ? place.payment_methods : f.methods, accepted_cryptocurrencies: place?.accepted_cryptocurrencies ?? [], crypto_lawful: true,
         vegetarian: place?.vegetarian ?? false, serves_beer: place?.serves_beer ?? false, business_status: place?.business_status ?? "unknown", status_as_of: place?.status_as_of ?? null, season_months: place?.season_months ?? [],
         delivery_links: place?.delivery_links ?? [], room_booking_url: place?.room_booking_url ?? "", service_links: isRec(place?.service_links) ? place.service_links : { ordering: "", transport: "" },
@@ -190,13 +185,19 @@ export function BusinessWizard({ place, onDone }: { place: OwnedPlace | null; on
       <Field label={w.country}><CountrySelect value={f.country} onChange={v => setF(o => ({ ...o, country: v, ...(v !== o.country ? { province: "", provinceCode: "", city: "", ward: "", wardCode: "", address: "", point: null, confirmed: false } : {}), served: o.served.length <= 1 && (!o.served[0] || o.served[0] === countryLanguage(o.country)) ? [countryLanguage(v)] : o.served }))} language={language} detectDefault={!place} required label={w.country} /></Field>
       <Field label={w.city}><ProvinceSelect label={w.city.replace(/\*$/, "")} country={f.country} language={language} en={en} value={f.province} onPick={a => { setFlyZoom(10); setF(o => a.code === o.provinceCode ? o : ({ ...o, province: a.name, provinceCode: a.code, city: a.name, ward: "", wardCode: "", address: "", point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
       <Field label={en ? "Ward / commune*" : "Phường / Xã*"}><WardSelect label={en ? "Ward / commune" : "Phường / Xã"} country={f.country} provinceCode={f.provinceCode} language={language} en={en} value={f.ward} onPick={a => { setFlyZoom(15); setF(o => ({ ...o, ward: a.name, wardCode: a.code, point: { latitude: a.latitude, longitude: a.longitude }, confirmed: false })); }} /></Field>
-      <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} placeholder={en ? "House number, street" : "Số nhà, tên đường"} onChange={e => set("address", e.target.value)} /></Field>
-      <Field label={w.pin}><label className="evidence-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{w.consent}</label>
-        <Button type="button" variant="outline" className="h-12" disabled={!consent || busy} onClick={locate}><MapPin />{w.useLocation}</Button>
-        <div className="mt-2"><ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} zoom={flyZoom} onChange={pickOnMap} /></Suspense></ClientOnly></div>
-        {f.point && <p className="text-xs text-muted-foreground mt-1">{en ? "Drag the pin to adjust the exact position" : "Kéo ghim để chỉnh vị trí chính xác"}</p>}
-        {matched && <p className="text-xs mt-1"><MapPin className="inline size-3 text-primary" /> {matched}</p>}
-        <label className="evidence-row"><input type="checkbox" checked={f.confirmed} disabled={!f.point} onChange={e => set("confirmed", e.target.checked)} />{w.pinConfirm}</label></Field></section>
+      <Field label={w.address}><Input className="bw-input" value={f.address} maxLength={500} placeholder={en ? "House number, street" : "Số nhà, tên đường"} onChange={e => { const v = e.target.value; setFound(null); setPrecision(null); setF(o => ({ ...o, address: v, confirmed: false })); }} /></Field>
+      <Button type="button" variant="outline" className="h-11 w-full" disabled={!canCheck} onClick={() => void runCheck()}><MapPin /><Search className="-ml-1 size-3.5" />{checking ? (en ? "Searching…" : "Đang tìm…") : (en ? "Check address" : "Kiểm tra địa chỉ")}</Button>
+      {checks >= 10 && <p className="text-xs text-muted-foreground">{en ? "Check limit reached for this session; drag the pin to adjust." : "Đã hết 10 lượt kiểm tra trong phiên; hãy kéo ghim để chỉnh."}</p>}
+      {checkMsg && <p className="text-xs text-destructive" role="alert">{checkMsg}</p>}
+      {found && <div className="grid gap-2">
+        <ClientOnly fallback={<div className="h-64 bg-muted" />}><Suspense fallback={<div className="h-64 bg-muted" />}><PinMap point={f.point} zoom={flyZoom} onChange={pickOnMap} /></Suspense></ClientOnly>
+        {found.normalized && found.normalized !== f.address.trim() && <p className="text-xs text-muted-foreground">{en ? "AI suggestion: " : "Gợi ý chuẩn hóa: "}{found.normalized}</p>}
+        {found.pick >= 0 && found.results[found.pick] && <p className="text-xs"><MapPin className="inline size-3 text-primary" /> {found.results[found.pick]!.label}</p>}
+        {precision && f.point && <p className="text-xs font-semibold text-primary">{PREC[precision]}</p>}
+        {found.results.length > 1 && <div className="bw-chips">{found.results.map((r, i) => <button key={i} type="button" aria-pressed={i === found.pick} className={`bw-chip${i === found.pick ? " active" : ""}`} onClick={() => choose(r, i)}>{i + 1}. {PREC[r.precision]}</button>)}</div>}
+        {f.point && (f.confirmed ? <p className="text-xs font-semibold text-primary"><Check className="inline size-3" /> {en ? "Location confirmed" : "Đã xác nhận vị trí"}</p>
+          : <div className="grid grid-cols-2 gap-2"><Button type="button" className="h-11" onClick={() => set("confirmed", true)}>{en ? "Confirm location" : "Xác nhận vị trí"}</Button><Button type="button" variant="outline" className="h-11" onClick={() => toast.info(en ? "Drag the pin, then confirm." : "Kéo ghim tới đúng vị trí rồi bấm Xác nhận.")}>{en ? "Drag pin to adjust" : "Kéo ghim để chỉnh"}</Button></div>)}
+      </div>}</section>
       <section className="bw-section"><h2 className="bw-group">{en ? "Contact & hours" : "Liên hệ & giờ mở cửa"}</h2>
       <Field label={w.phone}><Input className="bw-input" type="tel" inputMode="tel" value={f.phone} maxLength={200} onChange={e => set("phone", e.target.value)} /></Field>
       <Field label={w.email}><Input className="bw-input" type="email" value={f.email} maxLength={200} onChange={e => set("email", e.target.value)} /></Field>

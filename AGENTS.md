@@ -91,3 +91,4 @@ use the editor.
 - Emoji/letter flags; country-cover badge/link.
 - Bottom captions/separate reaction row; comment AI/date duplicate.
 
+- Business address checks run only on the 'Kiểm tra địa chỉ' tap (AI normalize → province-filtered OSM, max 10/session); Continue requires explicit location confirmation and address edits reset it.

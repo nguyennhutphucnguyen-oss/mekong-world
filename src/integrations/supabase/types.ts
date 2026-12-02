@@ -3370,6 +3370,7 @@ export type Database = {
           listing_revision: number
           locality: string
           locality_code: string | null
+          location_precision: string | null
           longitude: number | null
           media_review_state: string
           name: string
@@ -3434,6 +3435,7 @@ export type Database = {
           listing_revision?: number
           locality?: string
           locality_code?: string | null
+          location_precision?: string | null
           longitude?: number | null
           media_review_state?: string
           name: string
@@ -3497,6 +3499,7 @@ export type Database = {
           listing_revision?: number
           locality?: string
           locality_code?: string | null
+          location_precision?: string | null
           longitude?: number | null
           media_review_state?: string
           name?: string
@@ -5460,6 +5463,7 @@ export type Database = {
           listing_revision: number
           locality: string
           locality_code: string | null
+          location_precision: string | null
           longitude: number | null
           media_review_state: string
           name: string

@@ -988,6 +988,13 @@
       "when": 1796231479059,
       "tag": "0140_add_place_admin_area_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796232430302,
+      "tag": "0141_add_place_location_precision",
+      "breakpoints": true
     }
   ]
 }

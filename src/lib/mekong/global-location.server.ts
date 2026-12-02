@@ -51,3 +51,24 @@ export async function geocodeAddress(input:{country:string;province:string;ward:
   return null;
  });
 }
+export type AddressCandidate={latitude:number;longitude:number;label:string;precision:"house"|"street"|"ward"};
+// AI normalizes the typed address into 2–3 query variants; OSM geocodes them inside the chosen province only.
+export async function checkAddress(input:{country:string;province:string;ward:string;address:string;language:string}):Promise<{normalized:string;results:AddressCandidate[]}>{
+ let normalized=input.address,variants:string[]=[];
+ try{
+  const {streamChatCompletion}=await import("@lovable.dev/ai-gateway");const {JOURNEY_AI_MODEL}=await import("./journey-ai.server");
+  const stream=await streamChatCompletion({model:JOURNEY_AI_MODEL,max_tokens:400,response_format:{type:"json_object"},messages:[{role:"system",content:"You normalize street addresses for OpenStreetMap geocoding. Fix spelling and missing diacritics, expand abbreviations (P., Q., TP., Đ., KP.), interpret Vietnamese alley numbers like '373/4' as house 4 in alley (hẻm/kiệt/ngõ) 373 of the street, and consider old/new street names. Never invent a street. Reply JSON {\"normalized\":string,\"variants\":string[]} with 2-3 short street-level queries (house number + street only, no ward/province)."},{role:"user",content:JSON.stringify(input)}]});
+  let text="";for await(const c of stream)for(const ch of c.choices??[])text+=ch.delta?.content??"";
+  const p=z.object({normalized:z.string().max(300),variants:z.array(z.string().max(200)).max(3)}).parse(JSON.parse(text));normalized=p.normalized||normalized;variants=p.variants;
+ }catch(e){console.warn("Address AI unavailable",e instanceof Error?e.name:"error");}
+ const qs=[...new Set([input.address,...variants].map(s=>s.trim()).filter(Boolean))].slice(0,4),prov=fold(input.province),out:AddressCandidate[]=[];
+ const ask=async(q:string)=>{const url=new URL("https://nominatim.openstreetmap.org/search");url.search=new URLSearchParams({format:"jsonv2",q,countrycodes:input.country.toLowerCase(),addressdetails:"1",limit:"3","accept-language":input.language}).toString();
+  const r=await fetch(url,{headers:{"User-Agent":"MEKONG WORLD business address check",Accept:"application/json"},signal:AbortSignal.timeout(6000),redirect:"manual"});if(!r.ok)throw new Error("network");return hitSchema.parse(await r.json());};
+ const add=(hits:z.infer<typeof hitSchema>,fallback:"house"|"street"|"ward")=>{for(const h of hits){const st=fold(h.address["state"]??h.address["province"]??h.address["city"]??"");if(prov&&st&&!st.includes(prov)&&!prov.includes(st)&&!fold(h.display_name).includes(prov))continue;
+  const precision=fallback==="ward"?"ward":h.address["house_number"]?"house":h.address["road"]?"street":"ward";const lat=Number(h.lat),lon=Number(h.lon);
+  if(!out.some(o=>Math.abs(o.latitude-lat)<1e-4&&Math.abs(o.longitude-lon)<1e-4))out.push({latitude:lat,longitude:lon,label:h.display_name,precision});}};
+ for(const q of qs){add(await ask(`${q}, ${input.ward}, ${input.province}`),"house");if(out.some(o=>o.precision==="house"))break;await new Promise(r=>setTimeout(r,1100));}
+ if(!out.length)add(await ask(`${input.ward}, ${input.province}`),"ward");
+ const rank={house:0,street:1,ward:2};out.sort((a,b)=>rank[a.precision]-rank[b.precision]);
+ return {normalized,results:out.slice(0,4)};
+}

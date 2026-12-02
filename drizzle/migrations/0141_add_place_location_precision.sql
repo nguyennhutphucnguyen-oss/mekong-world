@@ -1,0 +1,1 @@
+ALTER TABLE public.places ADD COLUMN IF NOT EXISTS location_precision text CHECK (location_precision IS NULL OR location_precision IN ('house','street','ward','manual'));
