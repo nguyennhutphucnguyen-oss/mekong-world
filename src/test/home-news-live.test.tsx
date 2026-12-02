@@ -1,0 +1,36 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CommunityFeed } from "@/components/mekong/community-feed";
+const mocks = vi.hoisted(() => ({ get: vi.fn(), updates: vi.fn() }));
+vi.mock("@/lib/mekong/share.functions", () => ({ getCommunityFeed: mocks.get, getCommunityFeedUpdates: mocks.updates, getMemberShares: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-router", () => ({ Link: () => null }));
+vi.mock("@/components/mekong/context", () => ({ useMekong: () => ({ language: "en", user: { id: "viewer" } }) }));
+vi.mock("@/components/mekong/moment-card", () => ({ MomentCard: () => null }));
+vi.mock("@/components/mekong/avatar", () => ({ Avatar: () => null }));
+vi.mock("@/components/mekong/use-profile-extras", () => ({ useProfileExtras: () => ({ data: null }) }));
+describe("non-jumping live news", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.clearAllMocks(); });
+  it("polls separately and reloads posts only when the new-post pill is tapped", async () => {
+    vi.useFakeTimers(); vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    const first = "2026-12-02T04:00:00Z", next = "2026-12-02T04:00:30Z";
+    mocks.get.mockResolvedValueOnce({ posts: [], avatars: {}, more: false, snapshot: first }).mockResolvedValue({ posts: [], avatars: {}, more: false, snapshot: next });
+    mocks.updates.mockResolvedValueOnce(0).mockResolvedValue(2);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const container = document.createElement("div"), root = createRoot(container);
+    await act(async () => { root.render(<QueryClientProvider client={client}><CommunityFeed mode="latest" onMode={() => {}}/></QueryClientProvider>); });
+    await act(async () => { vi.advanceTimersByTime(20); });
+    expect(mocks.get).toHaveBeenCalledTimes(1);
+    await act(async () => { vi.advanceTimersByTime(30000); });
+    await act(async () => { vi.advanceTimersByTime(20); });
+    expect(mocks.updates).toHaveBeenCalledTimes(2); expect(mocks.get).toHaveBeenCalledTimes(1);
+    const pill = container.querySelector<HTMLButtonElement>(".community-new-posts"); if (!pill) throw new Error("New-post action missing");
+    await act(async () => { pill.click(); });
+    expect(mocks.get).toHaveBeenCalledTimes(2); expect(mocks.get.mock.calls[1]?.[0]).toEqual({ data: { mode: "latest", page: 0, before: null, limit: 10 } });
+    await act(async () => root.unmount()); client.clear();
+  });
+});

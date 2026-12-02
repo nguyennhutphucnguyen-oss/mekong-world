@@ -1,4 +1,8 @@
 # Adaptive discovery
+- Covers share a lazy local manifest; Home has a bilingual badge/link, country covers have only a credit popover. External lookups run only on local failure.
+- All country markers use CountryFlag with bundled SVGs and a globe fallback; emoji helpers are test-only, never UI output.
+- Home starts transient GPS only through a once-asked, permission-aware lifecycle controller; foreground refresh is silent and unavailable GPS falls back to the owner-readable profile country, never writing that preference.
+- HomeFeed is a six-post preview of the shared NewsFeedView/data functions; only /community uses infinite 10-item pages. Nearby/RecentMoments follow the preview, World Square is last (one sticky sidebar instance on wide desktop), and new-post polling never resets the publication cursor automatically.
 - Keep current consented GPS in the shared transient discovery provider, separate from validated browsing URL filters; switching countries must never replace actual coordinates.
 - Home uses existing public place/weather/safety queries and source-linked licensed photo records; missing evidence stays empty rather than becoming invented recommendations or weather.
 - Keep the shared shell's five navigation destinations sourced from HOME_TABS so desktop and mobile do not diverge.
@@ -21,7 +25,7 @@
 - Emoji reactions live on `likes.reaction` (one row per member/post, default love); add/remove still go through `set_reward_like` so counts, rankings and rewards are unchanged; only the reaction column is member-updatable.
 - Flow visibility follows post audience, never historical discovery/Flow toggles; music remains separately consented. Post cards never show per-post Flow/mood controls.
 - Rank emblems are the owner-approved port in `rank-emblem.tsx` (RANK_THEMES also tone the profile via --rank-* vars). Identity badges come only from `public_identity_badges` (founder → verified-owner business → explorer rank from verified check-ins), batched via `identity-badge.tsx`; never derive from editable profile fields.
-- Home weather is one hero chip (`live-weather-chip.tsx`): ~0.1° anchors, refresh on >5 km or 30 min while visible, hidden when older than 3 h; `/weather` stays reachable by URL but unlinked.
+- Weather alerts stay in the notification layer; covers contain no weather UI or effects. Weather details retain MET Norway attribution.
 
 - Passport sheet renders existing Point balances/verified-visit stamps and the shared eight-rank Explorer progress without converting Points to rank check-ins. Trip collections live under /journey?view=quotes|saved|favorites; currency selection lives beside Country in profile editing.
 
@@ -34,4 +38,5 @@
 - Portrait sign-in layers full-width contained artwork above a blurred fill; landscape retains cover, with fixed image ratios preventing layout shift.
 - TEMPORARY owner Google sign-in (`temp-owner-google.tsx`, flag TEMP_OWNER_GOOGLE_LOGIN, default on) renders only on preview hosts outside Pi Browser; the server accepts the session only for the owner role, others are signed out. Remove before competition submission.
 - Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
-- Country chat rows are inserted only by the server after AI moderation; anyone reads, realtime INSERT per country plus shared presence topic.
+- CountryChat serves ISO rooms and reserved ZZ World Square through one private broadcast/presence channel per room; text/emoji writes use free server filters and atomic rate/mute guards. Chat translation uses only visible-message browser Translator/LanguageDetector calls, never remote AI.
+- Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use physical author/caption/location/media/actions/comment order, with clamped media and detail-only always-open comment composition.

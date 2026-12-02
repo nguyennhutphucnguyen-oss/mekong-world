@@ -2,7 +2,8 @@ import { PostLocationChip } from "./post-location-chip";
 import { postLocation } from "@/lib/mekong/post-location";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
-import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
+import { clampPostAspect } from "@/lib/mekong/post-media-layout";
 import { Link } from "@tanstack/react-router";
 import { Heart, MapPin, Navigation } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -66,16 +67,22 @@ function ReactorList({ ids, reactions }: { ids: string[]; reactions: Record<stri
   return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji">{emojiOf(reactions[id])}</span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><strong>{p.username}</strong> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
 }
 
-/** 4:5 media frame: swipe carousel with dots, double-tap heart, muted autoplay for videos in view. */
-export function MediaFrame({ children, count, onDoubleTap }: { children: ReactNode; count: number; onDoubleTap: () => void }) {
+/** Clamped original media: stable carousel ratio, double-tap heart and existing video behavior. */
+export function MediaFrame({ children, count, onDoubleTap }: { children: ReactNode; count: number; onDoubleTap?: () => void }) {
   const ref = useRef<HTMLDivElement>(null), [index, setIndex] = useState(0), [burst, setBurst] = useState(0), last = useRef(0);
+  const [aspect, setAspect] = useState(1);
+  function measure(target: EventTarget) {
+    if (!(target instanceof HTMLImageElement || target instanceof HTMLVideoElement)) return;
+    const slide = target.closest(".post-media-slide"); if (slide !== ref.current?.querySelector(".post-media-slide")) return;
+    setAspect(clampPostAspect(target instanceof HTMLImageElement ? target.naturalWidth : target.videoWidth, target instanceof HTMLImageElement ? target.naturalHeight : target.videoHeight));
+  }
   useEffect(() => {
     const el = ref.current; if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([e]) => { el.querySelectorAll("video").forEach(v => { v.muted = true; v.playsInline = true; if (e?.isIntersecting && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) void v.play().catch(() => undefined); else v.pause(); }); }, { threshold: 0.6 });
     io.observe(el); return () => io.disconnect();
   }, []);
-  const tap = () => { const now = Date.now(); if (now - last.current < 300) { setBurst(b => b + 1); onDoubleTap(); } last.current = now; };
-  return <div className="post-media" ref={ref} onClick={tap}>
+  const tap = () => { if (!onDoubleTap) return; const now = Date.now(); if (now - last.current < 300) { setBurst(b => b + 1); onDoubleTap(); } last.current = now; };
+  return <div className="post-media" ref={ref} onClick={tap} onLoadCapture={e => measure(e.target)} onLoadedMetadataCapture={e => measure(e.target)} style={{ "--post-media-ratio": aspect } as CSSProperties}>
     <div className="post-media-track" onScroll={e => { const t = e.currentTarget; setIndex(Math.round(t.scrollLeft / Math.max(1, t.clientWidth))); }}>
       {Children.map(children, c => <div className="post-media-slide">{c}</div>)}
     </div>

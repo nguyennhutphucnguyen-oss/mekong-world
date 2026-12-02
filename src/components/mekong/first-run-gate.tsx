@@ -22,7 +22,7 @@ export function FirstRunGate({children}:{children:ReactNode}) {
   useEffect(() => {
     if (!ready) return;
     if (user) localStorage.setItem("mekong-member-seen","1");
-    if (!user && (path === "/" || path === "/auth")) {
+    if (!user && path === "/auth") {
       void navigate({to:"/welcome",search:{step:2},replace:true}); return;
     }
     if (user && legacy.data?.needsLink) { setChecked(true); return; }

@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useMekong } from "@/components/mekong/context";
 import { supabase } from "@/integrations/supabase/client";
-import { COUNTRY_CODES, countryFlag, countryFromProfile, countryName, searchCountries } from "@/lib/mekong/countries";
+import { COUNTRY_CODES, countryFromProfile, countryName, searchCountries } from "@/lib/mekong/countries";
 import { detectForumCountry } from "@/lib/mekong/forum.functions";
 import { pageHead } from "@/lib/mekong/content";
 import { worldDirectoryQuery } from "@/lib/mekong/world-directory.queries";

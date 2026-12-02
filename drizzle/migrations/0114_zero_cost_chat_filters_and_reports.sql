@@ -1,0 +1,19 @@
+COMMENT ON COLUMN public.country_chat_messages.image_path IS 'Reserved only: image sends are disabled in this text/emoji-only chat phase.';
+CREATE OR REPLACE FUNCTION public.chat_links_allowed() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM auth.users WHERE id=auth.uid() AND created_at<=now()-interval '3 days'); $$;
+REVOKE ALL ON FUNCTION public.chat_links_allowed() FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.chat_links_allowed() TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.guard_chat_rate() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE links integer; BEGIN
+PERFORM pg_advisory_xact_lock(hashtext('chat:'||NEW.user_id::text));
+IF NOT public.chat_member_allowed(NEW.user_id) THEN RAISE EXCEPTION 'Chat is unavailable for this account'; END IF;
+IF NEW.image_path IS NOT NULL THEN RAISE EXCEPTION 'Chat images are not enabled'; END IF;
+IF NEW.body ~* '[[:alnum:]_.%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}' OR NEW.body ~ '(^|[^0-9])([0-9][ .()+-]?){9,15}($|[^0-9])' THEN RAISE EXCEPTION 'Contact details are not allowed in chat'; END IF;
+SELECT count(*) INTO links FROM regexp_matches(NEW.body,'https?://[^[:space:]]+|www\.[^[:space:]]+','gi');
+IF links>1 THEN RAISE EXCEPTION 'At most one link per message'; END IF;
+IF links>0 AND NOT EXISTS(SELECT 1 FROM auth.users WHERE id=NEW.user_id AND created_at<=now()-interval '3 days') THEN RAISE EXCEPTION 'New accounts cannot post links yet'; END IF;
+IF EXISTS(SELECT 1 FROM public.country_chat_messages WHERE user_id=NEW.user_id AND created_at>now()-interval '2 seconds') THEN RAISE EXCEPTION 'Please wait a moment before sending again'; END IF;
+IF EXISTS(SELECT 1 FROM public.country_chat_messages WHERE user_id=NEW.user_id AND country=NEW.country AND trim(body)=trim(NEW.body) AND created_at>now()-interval '1 minute') THEN RAISE EXCEPTION 'This message was already sent'; END IF;
+IF NEW.reply_to IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.country_chat_messages p WHERE p.id=NEW.reply_to AND p.country=NEW.country AND p.status='published' AND NOT public.privacy_blocked(NEW.user_id,p.user_id)) THEN RAISE EXCEPTION 'Reply unavailable'; END IF;
+RETURN NEW; END $$;
+CREATE OR REPLACE FUNCTION public.hide_reported_chat() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF (SELECT count(DISTINCT user_id) FROM public.chat_message_reports WHERE message_id=NEW.message_id AND NOT resolved)>=3 THEN UPDATE public.country_chat_messages SET status='hidden' WHERE id=NEW.message_id; END IF; RETURN NEW; END $$;
+CREATE TRIGGER chat_report_threshold AFTER INSERT ON public.chat_message_reports FOR EACH ROW EXECUTE FUNCTION public.hide_reported_chat();
+CREATE OR REPLACE FUNCTION public.review_chat_report(_report uuid,_restore boolean) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE target uuid; BEGIN PERFORM public.founder_guard(); SELECT message_id INTO target FROM public.chat_message_reports WHERE id=_report; IF target IS NULL THEN RAISE EXCEPTION 'Report unavailable'; END IF; UPDATE public.chat_message_reports SET resolved=true WHERE message_id=target; IF _restore THEN UPDATE public.country_chat_messages SET status='published' WHERE id=target; END IF; INSERT INTO public.admin_audit_logs(actor_id,action,entity_type,entity_id,details) VALUES(auth.uid(),'chat_review','chat',target,jsonb_build_object('restored',_restore)); RETURN true; END $$;
+REVOKE ALL ON FUNCTION public.review_chat_report(uuid,boolean) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.review_chat_report(uuid,boolean) TO authenticated,service_role;

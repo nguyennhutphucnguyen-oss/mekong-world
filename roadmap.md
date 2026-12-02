@@ -1,4 +1,23 @@
 # Roadmap
+- [ ] Latest compact cards: clamped media boxes (55vh phone/65vh tablet), merged 40px action/summary row, inline location/directions, collapsed 36px comment composer except detail
+- [ ] Final Home order: six-post preview + full /community feed link, normal nearby/other sections and RecentMoments, World Square last; delete Home infinite/carousel placement code
+- [ ] Compact post authors: 40/36px avatars, 16px inline badge, one 13px dark-grey handle/time/privacy line, 18px icons in 44px targets
+- [ ] Post-card layout only: physical author/caption/location/media/summary/actions/comments order, remove obsolete bottom-caption rules and media haze/gaps, full-width contained originals and permanent-removal guidance
+- [ ] After queued work: layout/CSS-only platform pass across Home, country/place/profile/create/sign-in/founder screens at phone/tablet/desktop and landscape sizes; report real-device/browser limits
+- [ ] Chat amendment: remove chat AI/remote translation paths; on-device Translator/LanguageDetector only; text/emoji only, free server filter, 3-distinct-report auto-hide, browser support verification
+- [ ] World Square: reuse country-chat stack for one global Home room, replies/images/reactions/mutes, lazy cached translation, realtime/presence/history/reconnect, account actions and founder chat-report moderation; preserve country rooms
+- [ ] Latest brief: rename global newest-first feed tab to Dành cho bạn / For you and insert World Square between composer and the same feed
+- [ ] Home global feed: reuse existing feed directly after composer, Latest/Following, 10-item infinite pages, non-jumping new-post pill, own-post refresh; insert nearby carousel after third post and preserve other sections
+- [ ] Country search closes/blurs on page scroll >10px, outside taps, Escape and selection; list scrolling stays open and typed text is preserved
+- [ ] Country cover: delete badge/link usage; tiny bottom-right credit popover only; record permanent removal
+- [ ] Permanent removals: delete unused Home JSX/imports/helpers/styles/copy/tests, add do-not-readd guidance and source regression test, report deleted lines
+- [ ] Remove Home Explore-world card and its spacing only; preserve country directory and country links
+- [ ] Remove all weather chips/effects/controls from cover photos only; preserve weather features elsewhere
+- [ ] Flags everywhere: shared SVG component sizes/border/globe fallback, replace emoji markers, verify all 249 codes and report missing flags
+- [ ] Cover follow-up: whole-photo country link except controls/swipes; Explore caption, local flag images and subtle navigation cue
+- [ ] Home location: remove area selector, consent-aware live GPS on visits/foreground, ask once and silently fall back to profile country (guest VN)
+- [ ] Home cover cleanup: remove title/underline/subtitle and location pill; move weather source into weather details only
+- [ ] Global local-cover slideshow: shared lazy manifest, Home rotation/swipes, bilingual attribution, country covers and screen verification (no publication)
 - [x] Verify explicit post/author relationships and friendly Vietnamese retry boundaries; owner query verified, profile grid UI blocked by legacy Pi-link gate
 - [x] Fix portrait sign-in artwork layering, responsive image sizes and title; checked four phone sizes and simulated Pi Browser (real Pi Browser unavailable)
 - [x] Latest sign-in brief: remove dots, full-screen artwork/light text/glass warning; preview-only secret-gated owner quick login with audited 5/15-minute lockout and Founder reminder

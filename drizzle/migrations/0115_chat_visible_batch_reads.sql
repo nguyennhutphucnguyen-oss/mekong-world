@@ -1,0 +1,2 @@
+CREATE OR REPLACE FUNCTION public.visible_chat_ids(_ids uuid[]) RETURNS uuid[] LANGUAGE sql STABLE SET search_path=public AS $$ SELECT coalesce(array_agg(id),ARRAY[]::uuid[]) FROM public.country_chat_messages WHERE id=ANY(_ids[1:30]) AND public.chat_message_visible(id); $$;
+REVOKE ALL ON FUNCTION public.visible_chat_ids(uuid[]) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.visible_chat_ids(uuid[]) TO anon,authenticated,service_role;

@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       account_controls: {
         Row: {
+          chat_locked: boolean
+          chat_muted_until: string | null
           reason: string
           suspended: boolean
           updated_at: string
@@ -24,6 +26,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chat_locked?: boolean
+          chat_muted_until?: string | null
           reason?: string
           suspended?: boolean
           updated_at?: string
@@ -31,6 +35,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          chat_locked?: boolean
+          chat_muted_until?: string | null
           reason?: string
           suspended?: boolean
           updated_at?: string
@@ -598,12 +604,48 @@ export type Database = {
           },
         ]
       }
+      chat_message_reactions: {
+        Row: {
+          message_id: string
+          reaction: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          reaction: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "country_chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_message_reports: {
         Row: {
           created_at: string
           id: string
           message_id: string
           reason: string
+          report_account: boolean
+          resolved: boolean
           user_id: string
         }
         ComputedFields: never
@@ -612,6 +654,8 @@ export type Database = {
           id?: string
           message_id: string
           reason: string
+          report_account?: boolean
+          resolved?: boolean
           user_id: string
         }
         Update: {
@@ -619,6 +663,8 @@ export type Database = {
           id?: string
           message_id?: string
           reason?: string
+          report_account?: boolean
+          resolved?: boolean
           user_id?: string
         }
         Relationships: [
@@ -823,7 +869,9 @@ export type Database = {
           country: string
           created_at: string
           id: string
+          image_path: string | null
           language: string
+          reply_to: string | null
           status: string
           user_id: string
         }
@@ -833,7 +881,9 @@ export type Database = {
           country: string
           created_at?: string
           id?: string
+          image_path?: string | null
           language?: string
+          reply_to?: string | null
           status?: string
           user_id: string
         }
@@ -842,11 +892,20 @@ export type Database = {
           country?: string
           created_at?: string
           id?: string
+          image_path?: string | null
           language?: string
+          reply_to?: string | null
           status?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "country_chat_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "country_chat_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "country_chat_messages_user_id_fkey"
             columns: ["user_id"]
@@ -3241,6 +3300,7 @@ export type Database = {
           comments_policy: string
           created_at: string
           discoverable: boolean
+          feed_published_at: string | null
           feeling: string
           firsthand_confirmed: boolean
           flow_payload: NonNullable<Json>
@@ -3305,6 +3365,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          feed_published_at?: string | null
           feeling?: string
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
@@ -3362,6 +3423,7 @@ export type Database = {
           comments_policy?: string
           created_at?: string
           discoverable?: boolean
+          feed_published_at?: string | null
           feeling?: string
           firsthand_confirmed?: boolean
           flow_payload?: NonNullable<Json>
@@ -4275,6 +4337,9 @@ export type Database = {
         }
         Returns: boolean
       }
+      chat_links_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
+      chat_member_allowed: { Args: { _user: string }; Returns: boolean }
+      chat_message_visible: { Args: { _message: string }; Returns: boolean }
       claim_culture_guide: { Args: { _id: string }; Returns: boolean }
       claim_knowledge_work: {
         Args: { _key: string; _seconds?: number; _token: string }
@@ -4301,6 +4366,32 @@ export type Database = {
         Returns: {
           post_id: string
         }[]
+      }
+      community_feed_eligible: {
+        Args: {
+          _mode: string
+          _viewer: string
+          p: Omit<
+            Database["public"]["Tables"]["posts"]["Row"],
+            Database["public"]["Tables"]["posts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      community_feed_page: {
+        Args: {
+          _before?: string
+          _limit?: number
+          _mode: string
+          _offset?: number
+        }
+        Returns: {
+          post_id: string
+        }[]
+      }
+      community_feed_updates: {
+        Args: { _mode: string; _since: string }
+        Returns: number
       }
       complete_member_onboarding: {
         Args: {
@@ -4623,6 +4714,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      hide_chat_message: { Args: { _message: string }; Returns: boolean }
       is_founder: { Args: Record<PropertyKey, never>; Returns: boolean }
       link_place_reference: {
         Args: { _place: string; _ref: string }
@@ -4647,6 +4739,15 @@ export type Database = {
       }
       manages_business: { Args: { _place: string }; Returns: boolean }
       media_usage_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      moderate_chat_account: {
+        Args: {
+          _locked: boolean
+          _minutes: number
+          _reason: string
+          _user: string
+        }
+        Returns: boolean
+      }
       my_passport: { Args: Record<PropertyKey, never>; Returns: Json }
       my_reward_eligibility: {
         Args: Record<PropertyKey, never>
@@ -4899,6 +5000,26 @@ export type Database = {
         Returns: undefined
       }
       reaction_emoji: { Args: { _r: string }; Returns: string }
+      read_chat_room: {
+        Args: { _after?: string; _before?: string; _room: string }
+        Returns: {
+          body: string
+          country: string
+          created_at: string
+          id: string
+          image_path: string | null
+          language: string
+          reply_to: string | null
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "country_chat_messages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       recent_account_login: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4998,6 +5119,7 @@ export type Database = {
         Args: { _alerts: string[]; _user: string }
         Returns: string
       }
+      resolve_chat_report: { Args: { _report: string }; Returns: boolean }
       respond_flight_quote: {
         Args: { _accept: boolean; _id: string }
         Returns: boolean
@@ -5016,6 +5138,10 @@ export type Database = {
             }
             Returns: boolean
           }
+      review_chat_report: {
+        Args: { _report: string; _restore: boolean }
+        Returns: boolean
+      }
       review_explorer_checkin: {
         Args: { _id: string; _note: string; _status: string }
         Returns: undefined
@@ -5141,6 +5267,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      visible_chat_ids: { Args: { _ids: string[] }; Returns: string[] }
       vote_poll: { Args: { _option: number; _post: string }; Returns: boolean }
     }
     Enums: {

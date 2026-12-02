@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { LANGUAGE_CODES, type TranslationLanguage } from "@/lib/mekong/languages";
 import { SERVED_COPY } from "@/lib/mekong/hours-copy";
 import { COMMON_SERVED, VI_LANGUAGE_NAMES, nativeName, servedFlag } from "@/lib/mekong/served-languages";
+import { CountryFlag } from "./country-flag";
 const C = (en: boolean) => SERVED_COPY[en ? "en" : "vi"];
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 export function ServedLanguagesPicker({ value, onChange, en }: { value: TranslationLanguage[]; onChange: (v: TranslationLanguage[]) => void; en: boolean }) {
@@ -22,5 +23,5 @@ export function ServedLanguagesPicker({ value, onChange, en }: { value: Translat
 }
 export function ServedLanguagesLine({ codes, en }: { codes: TranslationLanguage[]; en: boolean }) {
   if (!codes.length) return null;
-  return <p className="flex flex-wrap items-center gap-1.5 text-sm"><span className="text-muted-foreground">{C(en).serves}</span>{codes.map(c => <span key={c} className="lang-chip !py-0.5 !text-xs">{servedFlag[c] ? `${servedFlag[c]} ` : ""}{nativeName(c)}</span>)}</p>;
+  return <p className="flex flex-wrap items-center gap-1.5 text-sm"><span className="text-muted-foreground">{C(en).serves}</span>{codes.map(c => <span key={c} className="lang-chip !py-0.5 !text-xs">{servedFlag[c] && <CountryFlag code={servedFlag[c]} size="sm" language={en ? "en" : "vi"}/>} {nativeName(c)}</span>)}</p>;
 }

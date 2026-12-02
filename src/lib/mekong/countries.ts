@@ -12,6 +12,7 @@ export function countryName(code: string, language = "en") {
   try { return new Intl.DisplayNames([language], {type:"region"}).of(code) ?? names(code,"en")[0] ?? code; }
   catch { return names(code,"en")[0] ?? code; }
 }
+/** Legacy test helper only. UI must render the shared SVG-backed CountryFlag component. */
 export function countryFlag(code: string) { return COUNTRY_CODES.includes(code) ? String.fromCodePoint(...Array.from(code, c => 127397 + c.charCodeAt(0))) : ""; }
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
 export function countryFromProfile(value: string) {

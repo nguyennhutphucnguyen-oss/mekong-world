@@ -4,7 +4,7 @@ import type { SafetyAlert, SafetyPoint } from "./safety";
 import { relevantAlerts } from "./safety";
 
 export const HOME_TABS = ["/", "/flow", "/create", "/translate", "/profile"] as const;
-export const homeSearchSchema = exploreSearchSchema.pick({ country: true, region: true, city: true, locality: true }).extend({ mode: z.enum(["nearby", "destination"]).optional(), feed: z.enum(["for_you", "following"]).optional() });
+export const homeSearchSchema = exploreSearchSchema.pick({ country: true, region: true, city: true, locality: true }).extend({ mode: z.enum(["nearby", "destination"]).optional(), feed: z.enum(["latest", "for_you", "following"]).optional() });
 export type HomeSelection = z.infer<typeof homeSearchSchema>;
 export type HomePosition = { latitude: number; longitude: number };
 export function homeExploreFilters(selection: HomeSelection, actual: HomePosition | null) {

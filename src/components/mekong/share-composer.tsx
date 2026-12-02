@@ -56,7 +56,7 @@ function ShareForm({ initial, reshare, focus }: { initial: Awaited<ReturnType<ty
     }
     return submit({ data: { ...parsed.data, media: uploaded } });
   }, onSuccess: r => {
-    refreshMomentQueries(client);
+    refreshMomentQueries(client, r.status === "published" ? r.id : undefined);
     toast[r.status === "hidden" ? "error" : "success"](r.status === "published" ? (sc(en, "s_a6156ea9")) : r.reason);
     void navigate({ to: "/profile", search: { tab: "share" } });
   }, onError: e => toast.error(e.message) });

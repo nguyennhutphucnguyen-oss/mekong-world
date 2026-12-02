@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { useMekong, usePrivateData } from "@/components/mekong/context";
 import { AdminUsers } from "@/components/mekong/admin-users";
 import { AdminModeration } from "@/components/mekong/admin-moderation";
+import { AdminChatReports } from "@/components/mekong/admin-chat-reports";
 import { AdminAudit } from "@/components/mekong/admin-audit";
 import { AdminMediaTrust } from "@/components/mekong/admin-media-trust";
 import { AdminPlaces } from "@/components/mekong/admin-places";
@@ -402,6 +403,7 @@ export default function AdminWorkspace() {
               <AdminModeration key={module} module={module} />
             )}
             {module === "media" && <AdminMediaTrust/>}
+            {module === "reports" && data.isFounder && <AdminChatReports/>}
             {module === "businesses" && data.isFounder && <AdminBusinessQueue />}
             {module === "revenue" && data.isFounder && <AdminPiRevenue />}
             {(module === "places" || module === "businesses") && (

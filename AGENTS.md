@@ -73,5 +73,9 @@ use the editor.
 - Project eligible legacy personal photos with a shared Beauty identity predicate rather than changing immutable channel flags; current media evidence and owner reuse permissions still gate every public feed.
 - Extract consented file GPS into owner-only admissions before sanitation; never use browsing/upload GPS as historical capture evidence. Founder and non-Pi-linked accounts never earn (account_reward_excluded); Pi-linked businesses earn.
 - Compact Feedback writes only place/stars/text/media/draft fields; preserve legacy evidence and revision-safe moderation.
-- Home Smart Cover ranks locality community/place photos and free-licensed Wikidata/Commons landmarks (≤10 km) before nearby (≤50 km) and country imagery; static country/continent photos are last resort only.
+## Removed by owner – do not re-add
+- Cover title/underline/subtitle/GPS/weather.
+- Home area selector/Explore card/infinite/carousel inserts.
+- Emoji/letter flags; country-cover badge/link.
+- Bottom captions/separate reaction row.
 

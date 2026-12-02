@@ -65,7 +65,7 @@ export function RecentMoments({ country }: { country?: string | null }) {
       {(loop ? [...posts, ...posts] : posts).map((p, i) => { const copy = i >= posts.length; const prov = readProvenance(p.photo_provenance), c = p.gallery_country ?? p.forum_country, label = shortPlaceName(prov?.locality, prov?.province);
         return <Link key={`${p.id}-${copy ? 1 : 0}`} tabIndex={copy ? -1 : undefined} aria-hidden={copy || undefined} className="recent-moment" to="/gallery" search={{ photo: p.id }} aria-label={p.body || label || (en ? uiCopy.u_c52b833437 : uiCopy.u_c52b833437)}>
           <MomentMedia postId={p.id} path={p.media_path} type="image" alt={p.body || label || uiCopy.u_c52b833437}/>
-          {(c || label) && <span className="recent-moment-place">{c && <CountryFlag code={c} language={language}/>}{label && <span>{label}</span>}</span>}
+          {(c || label) && <span className="recent-moment-place">{c && <CountryFlag code={c} language={language} size="sm"/>}{label && <span>{label}</span>}</span>}
         </Link>; })}
     </div>
   </section>;

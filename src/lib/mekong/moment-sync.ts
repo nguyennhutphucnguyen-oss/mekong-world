@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { HOME_POST_PUBLISHED } from "./home-news";
 
 // All views reference the same original posts; refresh their cached projections together.
 const MOMENT_QUERY_ROOTS = [
@@ -9,7 +10,8 @@ const MOMENT_QUERY_ROOTS = [
   "media-download",
 ] as const;
 
-export function refreshMomentQueries(client: QueryClient): void {
+export function refreshMomentQueries(client: QueryClient, publishedPostId?: string): void {
+  if (publishedPostId && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(HOME_POST_PUBLISHED, { detail: { id: publishedPostId } }));
   for (const key of MOMENT_QUERY_ROOTS) {
     void client.invalidateQueries({ queryKey: [key] });
   }

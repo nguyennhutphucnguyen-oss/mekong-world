@@ -6,4 +6,4 @@ const COUNTRY_LANG: Record<string, TranslationLanguage> = { VN: "vi", US: "en", 
 /** Default served language: the business country's main language, else English. */
 export const countryLanguage = (country: string | null | undefined): TranslationLanguage => COUNTRY_LANG[(country ?? "").toUpperCase()] ?? "en";
 export const isServedCode = (c: unknown): c is TranslationLanguage => typeof c === "string" && (LANGUAGE_CODES as readonly string[]).includes(c);
-export const servedFlag: Partial<Record<TranslationLanguage, string>> = { vi: "🇻🇳" };
+export const servedFlag: Partial<Record<TranslationLanguage, string>> = { vi: "VN" };

@@ -9,6 +9,7 @@ import { COUNTRY_GUIDE_TABS, type CountryGuide, type CountryGuideTab } from "@/l
 import { countryName } from "@/lib/mekong/countries";
 import { useMekong } from "./context";
 import { sceneryRecords } from "@/lib/mekong/knowledge-quality";
+import { CountryCoverCredit, GlobalCoverImage, useGlobalCover } from "./global-cover";
 
 const LABELS: Record<CountryGuideTab, [string, string]> = { community: [UI_COPY.en.u_a0164a17bc, UI_COPY.vi.u_a0164a17bc], scenery: [UI_COPY.en.u_24c3fb90e4, UI_COPY.vi.u_24c3fb90e4], heritage: [UI_COPY.en.u_e7b22b5eab, UI_COPY.vi.u_e7b22b5eab] };
 type Photo = CountryGuide["photos"][number];
@@ -22,31 +23,32 @@ export function pickCountryCover(g: CountryGuide): Photo | null {
   return g.cover ?? g.photos.find(p => p.entity_id === g.facts.wikidata) ?? null;
 }
 
-/** Short credit shown on the photo: author name only, max 24 chars. */
-function shortCredit(author: string) {
-  const clean = author.replace(/<[^>]*>/g, "").trim();
-  return clean.length > 24 ? `${clean.slice(0, 23)}…` : clean;
-}
 
 /** Country page body: intro, share, cover, 2×2 facts, visit button, tabs. */
 export function CountryGuidePanel({ country, section, onSection }: { country: string; section: CountryGuideTab; onSection: (s: CountryGuideTab) => void }) {
  const uiCopy = useUiCopy();
 
-  const { preferredLanguage: language } = useMekong(), en = language !== "vi";
+  const { preferredLanguage: language, language: uiLanguage } = useMekong(), en = language !== "vi";
+  const global = useGlobalCover(country);
   const q = useQuery(countryGuideQuery(country, language, section, false, true));
   const g = q.data?.guide;
   const records = g ? (section === "heritage" ? g.heritage.map(r => ({ ...r, url: r.unesco_url ?? r.url })) : section === "scenery" ? sceneryRecords(g.attractions, g.heritage).map(a => ({ id: a.id, name: a.name, url: a.source_url })) : []) : [];
-  const landmark = useQuery(countryLandmarksQuery([country], language)).data?.[country] ?? null;
+  const landmark = useQuery({...countryLandmarksQuery([country], language), enabled: global.failed}).data?.[country] ?? null;
   const cover = landmark ?? (g ? pickCountryCover(g) : null);
+  const fallbackCover = cover ? { code: country, file: cover.url, country_en: countryName(country, "en"), country_vi: countryName(country, "vi"),
+    landmark_en: cover.label, landmark_vi: cover.label, place_en: cover.label, author: cover.author, license: cover.license,
+    license_url: cover.licenseUrl, source: cover.source } : null;
   const nf = new Intl.NumberFormat(en ? "en-US" : "vi-VN");
   const name = countryName(country, language);
   return <section className="country-guide" aria-label={en ? uiCopy.u_33f9ad78d7 : uiCopy.u_33f9ad78d7}>
-    {cover && <figure className="country-guide-cover">
-      <div className="country-cover-frame">
-        <img src={cover.url} alt={cover.label} width={cover.width} height={cover.height} loading="eager" fetchPriority="high" />
-        {cover.author && <a className="country-cover-credit" href={cover.source} target="_blank" rel="noopener noreferrer" title={`${cover.author} · ${cover.license}`}>{shortCredit(cover.author)}</a>}
+    {global.cover && !global.failed ? <figure className="country-guide-cover"><div className="country-cover-frame global-country-cover">
+      <GlobalCoverImage cover={global.cover} language={uiLanguage} reduced className="global-country-image" onError={global.onError}/>
+      <CountryCoverCredit cover={global.cover} language={uiLanguage}/>
+    </div></figure> : global.failed && fallbackCover && <figure className="country-guide-cover">
+      <div className="country-cover-frame global-country-cover">
+        <img className="global-country-image" src={fallbackCover.file} alt={fallbackCover.place_en} width={1200} height={500} loading="eager" fetchPriority="high" />
+        <CountryCoverCredit cover={fallbackCover} language={uiLanguage}/>
       </div>
-      <figcaption>{cover.label} – {name} <a href={cover.licenseUrl} target="_blank" rel="noopener noreferrer" className="country-cover-license">{cover.license}</a></figcaption>
     </figure>}
     {g && <dl className="country-facts">
       {g.facts.capital && <div><dt>{en ? uiCopy.u_252065a8da : uiCopy.u_252065a8da}</dt><dd>{g.facts.capital}</dd></div>}

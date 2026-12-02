@@ -18,7 +18,7 @@ import { homeSafetyAlerts } from "@/lib/mekong/home-discovery";
 import { getMyFlightQuotes } from "@/lib/mekong/flight-agents.functions";
 import { useDiscoveryLocation } from "./discovery-location";
 import { useMekong } from "./context";
-import { SEVERE_WEATHER_KEY } from "./live-weather-chip";
+import { SEVERE_WEATHER_KEY, useWeatherAlerts } from "./weather-alerts";
 import { SmartArrival, type ArrivalNotice } from "./smart-arrival";
 import { supabase } from "@/integrations/supabase/client";
 import { countUnreadNotifications, listNotifications, markNotificationsRead } from "@/lib/mekong/notifications.functions";
@@ -39,6 +39,7 @@ function Center({ arrival }: { arrival: ArrivalNotice }) {
  const uiCopy = useUiCopy();
 
   const { user, language } = useMekong(), en = language === "en", gps = useDiscoveryLocation(), mine = useServerFn(getMySafety);
+  useWeatherAlerts(gps.position, language);
   const safety = useQuery(publicSafetyQuery);
   const privateSafety = useQuery({ queryKey: ["private", "my-safety", user?.id], queryFn: () => mine(), enabled: !!user, staleTime: 60000, refetchInterval: 300000, refetchIntervalInBackground: false, retry: false });
   const quotesFn = useServerFn(getMyFlightQuotes);

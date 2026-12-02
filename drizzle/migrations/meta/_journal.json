@@ -785,6 +785,34 @@
       "when": 1796178572103,
       "tag": "0111_share_posts_short_text",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796183709200,
+      "tag": "0112_global_home_news_feed",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796184607794,
+      "tag": "0113_world_square_shared_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796184925128,
+      "tag": "0114_zero_cost_chat_filters_and_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796185108440,
+      "tag": "0115_chat_visible_batch_reads",
+      "breakpoints": true
     }
   ]
 }

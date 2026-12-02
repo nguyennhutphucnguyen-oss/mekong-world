@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getCachedContentTranslation, translatePublicContent } from "@/lib/mekong/translation.functions";
 import { languageDirection, navigationWords } from "@/lib/mekong/languages";
 import { useMekong } from "./context";
-export function TranslatedContent({kind,id,original,source="auto",auto=false}:{kind:"post"|"comment"|"place"|"guide"|"alert"|"chat";id:string;original:string;source?:string;auto?:boolean}) {
+export function TranslatedContent({kind,id,original,source="auto",auto=false}:{kind:"post"|"comment"|"place"|"guide"|"alert";id:string;original:string;source?:string;auto?:boolean}) {
  const uiCopy = useUiCopy();
 
  const {preferredLanguage,autoTranslate,user}=useMekong();const words=navigationWords(preferredLanguage);

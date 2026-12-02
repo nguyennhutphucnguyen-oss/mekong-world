@@ -1,6 +1,8 @@
 import { countryName } from "@/lib/mekong/countries";
-const flags = import.meta.glob<string>("/node_modules/flag-icons/flags/4x3/*.svg", { eager: true, query: "?url", import: "default" });
-export function CountryFlag({ code, language = "en" }: { code: string; language?: string }) {
-  const source = flags[`/node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`];
-  return source ? <img src={source} alt={countryName(code, language)} className="inline-block w-8 aspect-[4/3] shrink-0 object-contain" loading="lazy"/> : <span>{countryName(code, language)}</span>;
+import { countryFlagSource } from "@/lib/mekong/country-flag-assets";
+import { Globe2 } from "lucide-react";
+export function CountryFlag({ code, language = "en", size = "md" }: { code: string; language?: string; size?: "sm" | "md" | "lg" }) {
+  const source = countryFlagSource(code);
+  const className = `country-flag-image country-flag-${size}`;
+  return source ? <img src={source} alt={countryName(code.toUpperCase(), language)} className={className} loading="lazy"/> : <Globe2 className={`${className} country-flag-globe`} aria-label={language === "vi" ? "Thế giới" : "World"} role="img"/>;
 }

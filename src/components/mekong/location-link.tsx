@@ -12,7 +12,7 @@ export function LocationLink({ country, province, locality, compact = false }: {
   const city = clean(province), place = clean(locality);
   const label = [place, city, !compact && country ? countryName(country, language) : ""].filter(Boolean).join(", ");
   if (!label && !country) return null;
-  const content = <>{country ? <CountryFlag code={country}/> : <MapPin size={13}/>}<span>{label || (country ? countryName(country, language) : "")}</span></>;
+  const content = <>{country ? <CountryFlag code={country} language={language} size="sm"/> : <MapPin size={13}/>}<span>{label || (country ? countryName(country, language) : "")}</span></>;
   return country
     ? <Link className="location-link" to="/" search={{ mode: "destination", country, ...(city ? { city } : {}), ...(place ? { locality: place } : {}) }}>{content}</Link>
     : <Link className="location-link" to="/explore" search={{ q: label }}>{content}</Link>;

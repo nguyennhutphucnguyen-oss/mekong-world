@@ -6,6 +6,7 @@ import { feedModeSchema, sharePostSchema } from "./share";
 import { FORUM_FILE_TYPES } from "./forum-validation";
 import { ownsProfilePath } from "./validation";
 import { postSelect } from "./post-select";
+import { NEWS_PAGE_SIZE } from "./home-news";
 const env = () => { const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"]; if (!url || !key) throw new Error("Community unavailable"); return { url, key }; };
 async function withAvatars<T extends { user_id: string; profiles: { avatar_path: string | null } | null; comments: { user_id: string; profiles: { avatar_path: string | null } | null }[] }>(posts: T[]) {
   const { signProfileMedia } = await import("./media.server");
@@ -37,17 +38,29 @@ export const getEditableSharePost = createServerFn({ method: "GET" }).middleware
   if (r.error) throw new Error("Your post is unavailable"); return r.data;
 });
 /** Privacy is enforced by RLS on the viewer's own session. */
-export const getCommunityFeed = createServerFn({ method: "GET" }).inputValidator(i => z.object({ mode: feedModeSchema, page: z.number().int().min(0).max(1000) }).parse(i)).handler(async ({ data }) => {
+export const getCommunityFeed = createServerFn({ method: "GET" }).inputValidator(i => z.object({ mode: feedModeSchema, page: z.number().int().min(0).max(1000), before: z.iso.datetime({ offset: true }).nullable().default(null), limit: z.number().int().min(1).max(NEWS_PAGE_SIZE).default(NEWS_PAGE_SIZE) }).parse(i)).handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "private, no-store");
-  const { url, key } = env(); const { viewerDatabase } = await import("./public-db.server"); const db = await viewerDatabase(url, key);
-  const ids = await db.rpc("community_feed", { _mode: data.mode, _offset: data.page * 10, _limit: 10 });
+  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Community unavailable");
+  const { viewerDatabase } = await import("./public-db.server"); const db = await viewerDatabase(url, key);
+  const snapshot = data.before ?? new Date().toISOString();
+  const ids = await db.rpc("community_feed_page", { _mode: data.mode, _offset: data.page * data.limit, _limit: data.limit, _before: snapshot });
   if (ids.error) throw new Error("Community feed unavailable");
-  const list = ids.data.map(r => r.post_id); if (!list.length) return { posts: [], avatars: {}, more: false };
-  const r = await db.from("posts").select(postSelect).in("id", list);
+  const list = ids.data.map(r => r.post_id); if (!list.length) return { posts: [], avatars: {}, more: false, snapshot };
+  const r = await db.from("posts").select(postSelect).in("id", list).eq("status", "published").eq("is_draft", false).eq("media_visibility", "public").in("audience", data.mode === "following" ? ["public", "followers"] : ["public"]);
   if (r.error) throw new Error("Community feed unavailable");
   const order = new Map(list.map((id, i) => [id, i]));
   const posts = r.data.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  return { posts, avatars: await withAvatars(posts), more: list.length === 10 };
+  return { posts, avatars: await withAvatars(posts), more: list.length === data.limit, snapshot };
+});
+export const getCommunityFeedUpdates = createServerFn({ method: "GET" }).inputValidator(i => z.object({ mode: feedModeSchema, since: z.iso.datetime({ offset: true }) }).parse(i)).handler(async ({ data }) => {
+  setResponseHeader("Cache-Control", "private, no-store");
+  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Community unavailable");
+  const { viewerDatabase } = await import("./public-db.server"); const db = await viewerDatabase(url, key);
+  const result = await db.rpc("community_feed_updates", { _mode: data.mode, _since: data.since });
+  if (result.error) throw new Error("Community updates unavailable");
+  return result.data;
 });
 export const getMemberShares = createServerFn({ method: "GET" }).inputValidator(i => z.object({ user: z.uuid(), page: z.number().int().min(0).max(1000) }).parse(i)).handler(async ({ data }) => {
   setResponseHeader("Cache-Control", "private, no-store");

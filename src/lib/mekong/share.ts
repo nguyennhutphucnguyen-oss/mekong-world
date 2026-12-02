@@ -20,7 +20,7 @@ export const sharePostSchema = z.object({
 }).refine(p => p.body.length > 0 || p.media.length > 0 || !!p.link_url || !!p.reshare_of || !!p.poll, "Add something to share")
   .refine(p => !p.poll || !p.poll.ends_at || Date.parse(p.poll.ends_at) > Date.now(), "Poll end time must be in the future");
 export type SharePostInput = z.input<typeof sharePostSchema>;
-export const feedModeSchema = z.enum(["for_you", "following"]);
+export const feedModeSchema = z.enum(["latest", "for_you", "following"]);
 export type PollResults = { voted: boolean; mine?: number | null; ended: boolean; counts: number[] | null; total: number | null } | null;
 export function readPoll(value: unknown): { options: string[]; ends_at: string | null } | null {
   const r = pollSchema.safeParse(value); return r.success ? r.data : null;
@@ -29,4 +29,4 @@ export function readPoll(value: unknown): { options: string[]; ends_at: string |
 export function firstUrl(text: string) { return text.match(/https?:\/\/[^\s<>"]+/i)?.[0]?.replace(/[),.!?]+$/, "") ?? null; }
 export function linkHost(url: string) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } }
 export function canPinMore(current: number) { return current < MAX_PINS; }
-export const chatMessageSchema = z.object({ country: z.string().regex(/^[A-Z]{2}$/), body: z.string().trim().min(1).max(500), language: z.enum(["en", "vi"]) });
+export { chatMessageSchema } from "./world-chat";
