@@ -2514,10 +2514,6 @@ select {
 .forum-search { display:flex; align-items:center; gap:12px; max-width:580px; }
 .forum-search>svg { color:var(--primary); flex-shrink:0; }
 .forum-suggestion { display:flex; align-items:flex-start; gap:18px; flex-wrap:wrap; margin-top:18px; font-size:12px; }
-.forum-suggestion>details { padding:8px 0; }
-.forum-suggestion summary { cursor:pointer; color:var(--muted-foreground); }
-.forum-suggestion small { display:block; margin-top:12px; color:var(--muted-foreground); }
-.forum-suggestion .evidence-row { max-width:450px; margin:14px 0; }
 .forum-directory-heading { display:flex; align-items:center; justify-content:space-between; margin:30px 0 16px; }
 .forum-directory-heading h2 { font:500 24px var(--font-display); }
 .forum-directory-heading>span { color:var(--muted-foreground); font-size:12px; }
@@ -2798,8 +2794,6 @@ select {
 .simple-options { border-block:1px solid var(--border); padding-block:15px; font-size:13px; }
 .simple-options summary { cursor:pointer; color:var(--primary); }
 .simple-publish { height:46px; }
-.simple-community-links { display:flex; flex-wrap:wrap; gap:22px; margin-top:30px; padding-top:20px; border-top:1px solid var(--border); font-size:12px; color:var(--primary); }
-.beauty-view-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:25px; }
 .world-top-countries { border-bottom:1px solid var(--border); padding-bottom:22px; margin-bottom:30px; }
 .world-top-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:15px; }
 .world-top-list a { display:flex; align-items:center; flex-direction:column; height:auto; min-height:140px; padding:14px 8px; white-space:normal; text-align:center; gap:9px; }
@@ -2836,7 +2830,7 @@ select {
 }
 @media(max-width:359px) { .world-continent-title { padding:16px; }.world-continent-title strong { font-size:24px; } }
 @media(prefers-reduced-motion:reduce) { .world-continent-image { transition:none; }.world-continent-card:hover .world-continent-image { transform:none; } }
-@media(max-width:760px) { .simple-create-page { padding-block:26px; }.simple-create-page h1 { font-size:28px; margin-bottom:23px; }.simple-media-picker { height:190px; }.simple-media-preview>img,.simple-media-preview>video { height:290px; }.simple-community-links { gap:16px; font-size:11px; }.simple-create-fields { gap:16px; }.beauty-view-tabs a { font-size:11px; padding-inline:9px; }.world-top-list { display:flex; overflow-x:auto; gap:10px; }.world-top-list a { flex:0 0 130px; } }
+@media(max-width:760px) { .simple-create-page { padding-block:26px; }.simple-create-page h1 { font-size:28px; margin-bottom:23px; }.simple-media-picker { height:190px; }.simple-media-preview>img,.simple-media-preview>video { height:290px; }.simple-create-fields { gap:16px; }.world-top-list { display:flex; overflow-x:auto; gap:10px; }.world-top-list a { flex:0 0 130px; } }
 
 @media(min-width:761px) and (max-width:900px) { body:has(.world-continents) .header-tools .signin-button { display:none; } }
 
