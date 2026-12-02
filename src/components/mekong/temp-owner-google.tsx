@@ -1,6 +1,5 @@
 import { sc } from "@/lib/mekong/share-copy";
 import { useEffect, useState } from "react";
-import { sc } from "@/lib/mekong/share-copy";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";

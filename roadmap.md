@@ -48,6 +48,7 @@
 - [x] Sign-in overlay: lighten to soft radial scrim (rgba(10,45,35,.45) -> transparent ~65%) + light text-shadow, artwork clearly visible, body contrast >=4.5:1
 - [x] URGENT: developer quick login invisible in preview - fix preview host allow-list, move to top-left key pill, verify wrong-code error
 - [x] Sign-in overlay tweak 2: scrim centre rgba(10,45,35,.28) fading to transparent at ~60 percent radius, text-shadow 0 1px 4px rgba(0,0,0,.45)
-- [ ] Chia sẻ: share posts (text/link/media/reshare/poll), pins, Profile tab, Home composer + "Kết nối cộng đồng" feed, Create choice
-- [ ] Facebook-style shared post card order (not Flow)
-- [ ] Country live chat in Cộng đồng tab (realtime presence, translation, rate limit, Forum Connect room)
+- [x] Chia sẻ: share posts (text/link/media/reshare/poll), pins, Profile tab, Home composer + "Kết nối cộng đồng" feed, Create choice
+- [x] Facebook-style shared post card order (not Flow)
+- [x] Country live chat in Cộng đồng tab (realtime presence, translation, rate limit, Forum Connect room)
+- [ ] Verify Chia sẻ and chat end-to-end with two signed-in Pi accounts (needs real sign-in)
