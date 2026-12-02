@@ -3980,24 +3980,30 @@ export type Database = {
       }
       preview_test_accounts: {
         Row: {
+          enabled: boolean
           is_test: boolean
           lease_token: string | null
           lease_until: string | null
+          login_username: string | null
           slot: number
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          enabled?: boolean
           is_test?: boolean
           lease_token?: string | null
           lease_until?: string | null
+          login_username?: string | null
           slot: number
           user_id?: string | null
         }
         Update: {
+          enabled?: boolean
           is_test?: boolean
           lease_token?: string | null
           lease_until?: string | null
+          login_username?: string | null
           slot?: number
           user_id?: string | null
         }
@@ -4017,6 +4023,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      preview_test_login_attempts: {
+        Row: {
+          admitted: boolean
+          created_at: string
+          id: string
+          login_key: string
+          origin_host: string
+          outcome: string
+        }
+        ComputedFields: never
+        Insert: {
+          admitted?: boolean
+          created_at?: string
+          id?: string
+          login_key: string
+          origin_host: string
+          outcome?: string
+        }
+        Update: {
+          admitted?: boolean
+          created_at?: string
+          id?: string
+          login_key?: string
+          origin_host?: string
+          outcome?: string
+        }
+        Relationships: []
       }
       preview_test_sessions: {
         Row: {
@@ -6035,6 +6069,13 @@ export type Database = {
       reserve_media_upload: {
         Args: { _bucket: string; _bytes: number; _path: string; _user: string }
         Returns: string
+      }
+      reserve_test_password_login: {
+        Args: { _host: string; _key: string; _permitted: boolean }
+        Returns: {
+          admitted: boolean
+          attempt_id: string
+        }[]
       }
       reserve_travel_notification: {
         Args: { _alerts: string[]; _user: string }

@@ -1,34 +1,88 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeader, getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { developerLoginAllowed } from "./developer-login";
-import { testCustomerLoginSchema, testCustomerSlot } from "./test-customer";
+import { testCustomerLoginSchema, manageTestCustomerSchema } from "./test-customer";
 import { requireActiveAccount, requireFounder } from "./account-middleware";
 
 export const loginTestCustomer = createServerFn({method:"POST"}).inputValidator(input=>testCustomerLoginSchema.parse(input)).handler(async({data})=>{
   setResponseHeader("Cache-Control","private, no-store");
-  const requestUrl=getRequestUrl().toString(),origin=getRequestHeader("origin");
-  const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],requestUrl,origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"],piBrowser:/PiBrowser|Pi Browser/i.test(getRequestHeader("user-agent")??"")});
+  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]),{origin}=request;
+  const allowed=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-  const reservation=await supabaseAdmin.rpc("reserve_dev_login",{_host:new URL(requestUrl).hostname,_permitted:allowed}),attempt=reservation.data?.[0];
-  if(reservation.error||!attempt?.admitted||!allowed||!origin)throw new Error("Temporary customer login unavailable or locked");
-  try {
-    const {constantTimeCodeMatches,issueDeveloperOwnerSession}=await import("./developer-login.server");const code=process.env["DEV_LOGIN_CODE"];
-    if(!code||!await constantTimeCodeMatches(data.code,code))throw new Error("Code verification failed");
-    const url=process.env["SUPABASE_URL"],key=process.env["SUPABASE_PUBLISHABLE_KEY"];if(!url||!key)throw new Error("Temporary login unavailable");
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data.username));
+  const loginKey=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+  const reservation=await supabaseAdmin.rpc("reserve_test_password_login",{_key:loginKey,_host:request.host,_permitted:allowed}),attempt=reservation.data?.[0];
+  if(!allowed||!origin)throw new Error(process.env["DEV_LOGIN_ENABLED"]!=="true"||!process.env["DEV_LOGIN_CODE"]?"TEST_LOGIN_DISABLED":"TEST_LOGIN_REFUSED");
+  if(reservation.error||!attempt)throw new Error("TEST_LOGIN_UNAVAILABLE");
+  if(!attempt.admitted)throw new Error("TEST_PASSWORD_LOCKED");
+  try{
+    const row=await supabaseAdmin.from("preview_test_accounts").select("slot").eq("login_username",data.username).eq("enabled",true).maybeSingle();
+    if(row.error||!row.data)throw new Error("TEST_LOGIN_CREDENTIALS");
+    const {verifiedTestCustomer,bindTestSession}=await import("./test-password.server");
+    const customer=await verifiedTestCustomer(supabaseAdmin,row.data.slot);
+    const url=process.env["SUPABASE_URL"],key=process.env["SUPABASE_PUBLISHABLE_KEY"];if(!url||!key)throw new Error("TEST_LOGIN_UNAVAILABLE");
     const {publicDatabase}=await import("./public-db.server"),isolated=publicDatabase(url,key);
-    const result=data.target==="owner"?await issueDeveloperOwnerSession(supabaseAdmin,isolated):await (await import("./test-customer.server")).issueTestCustomerSession(supabaseAdmin,isolated,testCustomerSlot(data.target),origin);
-    await supabaseAdmin.from("dev_login_attempts").update({outcome:"success",user_id:result.user_id}).eq("id",attempt.attempt_id);
-    return {access_token:result.access_token,refresh_token:result.refresh_token};
-  } catch {await supabaseAdmin.from("dev_login_attempts").update({outcome:"failed"}).eq("id",attempt.attempt_id);throw new Error("Temporary login unavailable or verification failed");}
+    const verified=await isolated.auth.signInWithPassword({email:customer.email,password:data.password});
+    if(verified.error||!verified.data.session)throw new Error("TEST_LOGIN_CREDENTIALS");
+    const session=await bindTestSession(supabaseAdmin,isolated,verified.data.session,row.data.slot,origin);
+    const recorded=await supabaseAdmin.from("preview_test_login_attempts").update({outcome:"success"}).eq("id",attempt.attempt_id);
+    if(recorded.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+    return session;
+  }catch(error){
+    await supabaseAdmin.from("preview_test_login_attempts").update({outcome:"failed"}).eq("id",attempt.attempt_id);
+    throw new Error(error instanceof Error&&error.message==="TEST_LOGIN_UNAVAILABLE"?"TEST_LOGIN_UNAVAILABLE":"TEST_LOGIN_CREDENTIALS");
+  }
+});
+export const getManagedTestCustomers=createServerFn({method:"GET"}).middleware([requireFounder]).handler(async()=>{
+  setResponseHeader("Cache-Control","private, no-store");
+  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
+  const available=developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,origin:new URL(request.requestUrl).origin,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]});
+  if(!available)return {available:false,accounts:[]};
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const rows=await supabaseAdmin.from("preview_test_accounts").select("slot,user_id,login_username,enabled").order("slot").limit(100);
+  if(rows.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+  return {available:true,accounts:rows.data};
+});
+export const manageTestCustomer=createServerFn({method:"POST"}).middleware([requireFounder]).inputValidator(input=>manageTestCustomerSchema.parse(input)).handler(async({data,context})=>{
+  setResponseHeader("Cache-Control","private, no-store");
+  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);
+  if(!developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("TEST_LOGIN_DISABLED");
+  const {requireAppLockVerification}=await import("./app-lock.server");await requireAppLockVerification(context,"admin");
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const {verifiedTestCustomer,createTestCustomer}=await import("./test-password.server");
+  let slot:number;
+  if(data.action==="create")slot=await createTestCustomer(supabaseAdmin,data.username,data.password);
+  else{
+    slot=data.slot;
+    const target=await verifiedTestCustomer(supabaseAdmin,slot);
+    if(target.user_id===context.userId)throw new Error("TEST_LOGIN_CREDENTIALS");
+    if(data.action==="password"){
+      const disabled=await supabaseAdmin.from("preview_test_accounts").update({enabled:false}).eq("slot",slot);
+      if(disabled.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+      const revoked=await supabaseAdmin.from("preview_test_sessions").delete().eq("user_id",target.user_id);
+      if(revoked.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+      const password=await supabaseAdmin.auth.admin.updateUserById(target.user_id,{password:data.password});
+      if(password.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+      const updated=await supabaseAdmin.from("preview_test_accounts").update({login_username:data.username,enabled:target.enabled}).eq("slot",slot);
+      if(updated.error)throw new Error("TEST_USERNAME_UNAVAILABLE");
+    }else{
+      const updated=await supabaseAdmin.from("preview_test_accounts").update({enabled:data.enabled}).eq("slot",slot);
+      if(updated.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+      if(!data.enabled){const revoked=await supabaseAdmin.from("preview_test_sessions").delete().eq("user_id",target.user_id);if(revoked.error)throw new Error("TEST_LOGIN_UNAVAILABLE");}
+    }
+  }
+  const audit=await supabaseAdmin.from("admin_audit_logs").insert({actor_id:context.userId,action:`test_account_${data.action}`,entity_type:"test_accounts",details:{slot}});
+  if(audit.error)throw new Error("Test account updated; audit recording unavailable");
+  return {slot};
 });
 export const getTestCustomerState=createServerFn({method:"GET"}).middleware([requireActiveAccount]).handler(async({context})=>{
   const result=await context.supabase.rpc("account_is_test",{_user:context.userId});if(result.error)throw new Error("Test status unavailable");return {isTest:result.data===true};
 });
 export const resetTestCustomers=createServerFn({method:"POST"}).middleware([requireFounder]).handler(async({context})=>{
-  const requestUrl=getRequestUrl().toString();if(!developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],requestUrl,origin:getRequestHeader("origin"),publicUrl:process.env["VITE_PUBLIC_SITE_URL"],piBrowser:false}))throw new Error("Preview only");
+  const {developerRequest}=await import("./developer-request.server"),request=developerRequest(process.env["VITE_PUBLIC_SITE_URL"]);if(!developerLoginAllowed({enabled:process.env["DEV_LOGIN_ENABLED"],configured:!!process.env["DEV_LOGIN_CODE"],...request,publicUrl:process.env["VITE_PUBLIC_SITE_URL"]}))throw new Error("Preview only");
   const {requireAppLockVerification}=await import("./app-lock.server");await requireAppLockVerification(context,"admin");
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-  const accounts=await supabaseAdmin.from("preview_test_accounts").select("user_id").not("user_id","is",null).limit(2);if(accounts.error)throw new Error("Test cleanup unavailable");
+  const accounts=await supabaseAdmin.from("preview_test_accounts").select("user_id").not("user_id","is",null).limit(100);if(accounts.error)throw new Error("Test cleanup unavailable");
   const result=await context.supabase.rpc("reset_preview_test_content");if(result.error)throw new Error("Test cleanup stopped; no real content was removed");
   for(const account of accounts.data){if(!account.user_id)continue;for(const bucket of ["community-media","profile-media","place-media"]){
     for(let batch=0;batch<100;batch++){

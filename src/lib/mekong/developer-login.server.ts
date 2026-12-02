@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 export async function constantTimeCodeMatches(candidate: string, expected: string) {
   const encode = new TextEncoder();
-  const [a,b] = await Promise.all([crypto.subtle.digest("SHA-256", encode.encode(candidate)), crypto.subtle.digest("SHA-256", encode.encode(expected))]);
+  const [a,b] = await Promise.all([crypto.subtle.digest("SHA-256", encode.encode(candidate.trim())), crypto.subtle.digest("SHA-256", encode.encode(expected.trim()))]);
   const left = new Uint8Array(a), right = new Uint8Array(b);
   let different = 0;
   for (let i = 0; i < 32; i++) different |= (left[i] ?? 0) ^ (right[i] ?? 0);

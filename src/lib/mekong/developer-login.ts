@@ -23,7 +23,18 @@ export function developerLoginAllowed(input: { enabled: string | undefined; conf
       && developerHostAllowed(input.requestUrl, input.publicUrl)
       && developerHostAllowed(input.origin, input.publicUrl);
   } catch { return false; }
-}/** TEMPORARY owner-only Google sign-in on development hosts; flag defaults on until removed before contest submission. */
+}
+/** The live sandbox transport uses loopback; accept its same-origin browser referrer only on that transport. */
+export function developerBrowserRequestUrl(input:{requestUrl:string;origin?:string|undefined;referer?:string|undefined;fetchSite?:string|undefined;publicUrl?:string|undefined}) {
+  try {
+    const request=new URL(input.requestUrl);
+    if(!["localhost","127.0.0.1","[::1]"].includes(request.hostname)||input.fetchSite!=="same-origin"||!input.referer)return request.toString();
+    const browser=new URL(input.referer);
+    if(!developerHostAllowed(browser.origin,input.publicUrl)||(input.origin&&new URL(input.origin).origin!==browser.origin))return request.toString();
+    return new URL(request.pathname+request.search,browser.origin).toString();
+  }catch{return input.requestUrl;}
+}
+/** TEMPORARY owner-only Google sign-in on development hosts; flag defaults on until removed before contest submission. */
 export function tempOwnerGoogleAllowed(input: { flag: string | undefined; requestUrl: string; publicUrl?: string | undefined; piBrowser: boolean }) {
   if ((input.flag ?? "true").trim().toLowerCase() === "false" || input.piBrowser) return false;
   return developerHostAllowed(input.requestUrl, input.publicUrl);

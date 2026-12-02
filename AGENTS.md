@@ -32,7 +32,7 @@ use the editor.
 ## Application architecture
 - InlinePostEditor edits all post types through the owner/revision-checked RPC and existing moderation, preserving IDs/interactions.
 - All photo viewing uses PhotoLightbox at the document root with contained media, safe-area controls and shared zoom; member media keeps existing signed-read authorization.
-- Preview test customers use protected slot identities and 30-minute session leases, never fake Pi links or stored owner sessions; server origin/code guards and restrictive RLS enforce isolation, reward exclusion, normal business approval and founder cleanup.
+- Preview test customers use owner-managed Cloud Auth passwords, protected slots and 30-minute leases; failed-only developer-code and separate password limits preserve testing. Verified origins, customer-only roles, RLS and founder cleanup prevent real-account access and rewards.
 - Galleries merge lazy listed cover/place photos, authorized posts and official records; uploads stay blocked with public storage.
 - EmojiPicker is one lazy device-only picker using bundled emoji-mart data, CLDR VI keywords and split local Noto fonts; Unicode overrides preserve legacy post/chat reactions, comment reactions award no Points, and existing RLS/reward paths remain authoritative.
 - Native intros cache separately; full travel data stays intact. Shared badge assets use static WebP imports.
@@ -82,7 +82,7 @@ use the editor.
 - Quote requests, saved posts and favorite places: removed from Profile screen only; keep access through My Trips.
 - Navigate-to-edit post links and member link previews/buttons are retired; keep official credit/safety/weather/place source actions.
 - White-box photo viewers and profile photo sheets are retired; use PhotoLightbox. Photo grids show photos/video-play only; identity/location/credits belong in its glass caption.
-- Before submission remove temporary developer/Google owner logins and test-customer login/switch controls; revoke test leases and disable developer access, preserving real accounts and audit history.
+- Before submission remove temporary developer/Google owner logins and test-customer password/management/switch controls; revoke test leases and disable developer access, preserving real accounts and audit history.
 - Post-card Directions, footer and stacked location column are retired; location follows time/privacy. Comment rank text is removed (badge remains); shared controls preserve existing APIs.
 - Post-menu save/unsave and legacy extra actions; bookmark saving stays exclusively in the action row, owner menus are privacy/edit/delete and other-member menus report/block.
 - Cover title/underline/subtitle/GPS/weather.

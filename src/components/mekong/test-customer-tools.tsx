@@ -1,12 +1,29 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2 } from "lucide-react";
+import { Trash2, Plus, KeyRound, UserRoundCheck, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { resetTestCustomers } from "@/lib/mekong/test-customer.functions";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { resetTestCustomers, getManagedTestCustomers, manageTestCustomer } from "@/lib/mekong/test-customer.functions";
+import { testLoginError } from "@/lib/mekong/test-login-copy";
 import { useMekong } from "./context";
 export function TestCustomerTools(){
-  const {language}=useMekong(),en=language==="en",reset=useServerFn(resetTestCustomers),client=useQueryClient();
-  const mutation=useMutation({mutationFn:()=>reset(),onSuccess:()=>{void client.invalidateQueries();toast.success(en?"Test content cleared":"Đã xoá dữ liệu thử nghiệm");},onError:error=>toast.error(error.message)});
-  return <div className="py-4"><Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(window.confirm(en?"Delete only the two test customers’ content?":"Xoá dữ liệu của hai khách thử nghiệm?"))mutation.mutate();}}><Trash2 size={18}/>{en?"Clear test customer data":"Xoá dữ liệu khách thử nghiệm"}</Button></div>;
+  const {language,user}=useMekong(),en=language==="en",client=useQueryClient();
+  const get=useServerFn(getManagedTestCustomers),manage=useServerFn(manageTestCustomer),reset=useServerFn(resetTestCustomers);
+  const q=useQuery({queryKey:["private","managed-test-customers",user?.id],queryFn:()=>get(),retry:false});
+  const [form,setForm]=useState<{slot:number|null;username:string}|null>(null),[username,setUsername]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState("");
+  const mutation=useMutation({mutationFn:manage,onSuccess:()=>{setPassword("");setForm(null);void client.invalidateQueries({queryKey:["private","managed-test-customers"]});toast.success(en?"Test account updated":"Đã cập nhật tài khoản thử nghiệm");},onError:caught=>{setPassword("");setError(caught.message==="APP_LOCK_REQUIRED"?en?"Unlock account security before managing test accounts.":"Mở khoá bảo mật tài khoản trước khi quản lý tài khoản thử nghiệm.":caught.message==="TEST_USERNAME_UNAVAILABLE"?en?"This username is unavailable.":"Tên đăng nhập này không khả dụng.":testLoginError(caught,en));}});
+  const cleanup=useMutation({mutationFn:()=>reset(),onSuccess:()=>{void client.invalidateQueries();toast.success(en?"Test content cleared":"Đã xoá dữ liệu thử nghiệm");},onError:caught=>toast.error(caught.message)});
+  function edit(slot:number|null,name:string){setForm({slot,username:name});setUsername(name);setPassword("");setError("");}
+  if(q.isPending)return <p role="status">{en?"Loading test accounts…":"Đang tải tài khoản thử nghiệm…"}</p>;
+  if(q.isError)return <div role="alert"><p>{testLoginError(q.error,en)}</p><Button variant="outline" onClick={()=>void q.refetch()}>{en?"Retry":"Thử lại"}</Button></div>;
+  if(!q.data?.available)return null;
+  return <section className="py-4 space-y-4"><div className="flex flex-wrap justify-between items-center gap-3"><h2 className="text-lg font-semibold">{en?"Test accounts":"Tài khoản thử nghiệm"}</h2><Button variant="outline" onClick={()=>edit(null,"")}><Plus size={18}/>{en?"Create test account":"Tạo tài khoản thử nghiệm"}</Button></div>
+    <ul className="divide-y divide-border">{q.data.accounts.map(account=><li key={account.slot} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><strong>{account.login_username||`${en?"Test customer":"Khách thử"} ${account.slot}`}</strong><p className="text-sm text-muted-foreground">{!account.user_id?en?"Not created":"Chưa tạo":!account.login_username?en?"Password not configured":"Chưa đặt mật khẩu":account.enabled?en?"Enabled":"Đang bật":en?"Disabled":"Đã tắt"}</p></div><div className="flex gap-2">{account.user_id?<><Button variant="outline" size="icon" aria-label={en?"Set/reset password":"Đặt/đổi mật khẩu"} title={en?"Set/reset password":"Đặt/đổi mật khẩu"} onClick={()=>edit(account.slot,account.login_username??`khachthu${account.slot}`)}><KeyRound size={18}/></Button><Button variant="outline" size="icon" aria-label={account.enabled?en?"Disable account":"Tắt tài khoản":en?"Enable account":"Bật tài khoản"} title={account.enabled?en?"Disable account":"Tắt tài khoản":en?"Enable account":"Bật tài khoản"} disabled={mutation.isPending} onClick={()=>{setError("");mutation.mutate({data:{action:"enabled",slot:account.slot,enabled:!account.enabled}});}}>{account.enabled?<UserRoundX size={18}/>:<UserRoundCheck size={18}/>}</Button></>:<Button variant="outline" onClick={()=>edit(null,`khachthu${account.slot}`)}><Plus size={18}/>{en?"Create":"Tạo"}</Button>}</div></li>)}</ul>
+    {error&&!form&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+    <Button variant="outline" disabled={cleanup.isPending} onClick={()=>{if(window.confirm(en?"Delete only all test customers’ content and end their test sessions? Real accounts remain unchanged.":"Xoá dữ liệu của tất cả khách thử nghiệm và kết thúc phiên thử? Tài khoản thật không thay đổi."))cleanup.mutate();}}><Trash2 size={18}/>{en?"Delete test data":"Xoá dữ liệu thử nghiệm"}</Button>
+    <Dialog open={form!==null} onOpenChange={value=>{if(!value){setPassword("");setForm(null);setError("");}}}><DialogContent><DialogHeader><DialogTitle>{form?.slot?en?"Set/reset test password":"Đặt/đổi mật khẩu thử nghiệm":en?"Create test account":"Tạo tài khoản thử nghiệm"}</DialogTitle></DialogHeader><form className="grid gap-4" onSubmit={event=>{event.preventDefault();if(!form)return;mutation.mutate({data:form.slot===null?{action:"create",username,password}:{action:"password",slot:form.slot,username,password}});}}><label className="grid gap-2"><span>{en?"Username":"Tên đăng nhập"}</span><Input autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={event=>setUsername(event.target.value)} minLength={3} maxLength={32} pattern="[a-zA-Z0-9_]+" required/></label><label className="grid gap-2"><span>{en?"New password":"Mật khẩu mới"}</span><Input type="password" autoComplete="new-password" value={password} onChange={event=>setPassword(event.target.value)} minLength={8} maxLength={256} required/></label>{error&&<p role="alert" className="text-sm text-destructive">{error}</p>}<Button type="submit" disabled={mutation.isPending}>{en?"Save":"Lưu"}</Button></form></DialogContent></Dialog>
+  </section>;
 }
