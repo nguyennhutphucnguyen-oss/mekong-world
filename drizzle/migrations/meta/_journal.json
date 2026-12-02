@@ -911,6 +911,13 @@
       "when": 1796200322175,
       "tag": "0129_verify_and_fix_preview_login_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796208701950,
+      "tag": "0130_record_explicit_onboarding_consent",
+      "breakpoints": true
     }
   ]
 }

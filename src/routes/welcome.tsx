@@ -3,9 +3,10 @@ import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {z} from "zod";
-import {ArrowRight,CheckCircle2,Check,UserRound,Flag,Languages,ShieldCheck,CircleAlert} from "lucide-react";
+import {ArrowRight,CheckCircle2,Check,UserRound,Flag,Languages,CircleAlert} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {Checkbox} from "@/components/ui/checkbox";
 import {useMekong} from "@/components/mekong/context";
 import {CountrySelect} from "@/components/mekong/country-select";
 import {CountryFlag} from "@/components/mekong/country-flag";
@@ -18,7 +19,7 @@ import {RankEmblem} from "@/components/mekong/rank-emblem";
 import {countryName} from "@/lib/mekong/countries";
 import {countryLandmarksQuery} from "@/lib/mekong/knowledge.queries";
 import {getOnboardingState,completeOnboarding} from "@/lib/mekong/onboarding.functions";
-import {onboardingProfileSchema,onboardingTarget,onboardingWords} from "@/lib/mekong/onboarding";
+import {onboardingProfileSchema,onboardingTarget,onboardingWords,onboardingFieldErrors,type OnboardingField} from "@/lib/mekong/onboarding";
 import {explorerRanks} from "@/lib/mekong/explorer";
 import {formatUi} from "@/lib/mekong/ui-copy";
 import {pageHead} from "@/lib/mekong/content";
@@ -33,6 +34,7 @@ function Welcome() {
   const {user,ready,language,setLanguage} = useMekong(), copy=onboardingWords[language], en=language==="en", search=Route.useSearch(), navigate=Route.useNavigate(), client=useQueryClient();
   const [step,setStep]=useState(Math.max(2,search.step ?? 2)), [name,setName]=useState(""), [country,setCountry]=useState("");
   const [success,setSuccess]=useState<{name:string;country:string}|null>(null);
+  const [accepted,setAccepted]=useState(false), [fieldErrors,setFieldErrors]=useState<Partial<Record<OnboardingField,string>>>({});
   useTempOwnerGoogleGuard();
   const get=useServerFn(getOnboardingState), save=useServerFn(completeOnboarding);
   const q=useQuery({queryKey:["private","onboarding",user?.id],queryFn:()=>get(),enabled:!!user,retry:false});
@@ -47,12 +49,13 @@ function Welcome() {
     // A new account's legacy default is not a country choice made by the member.
     setCountry(q.data.onboarding_required ? "" : q.data.country_code ?? "");setStep(3);
   },[ready,user?.id,q.data,success]);
-  const mutation=useMutation({mutationFn:()=>save({data:onboardingProfileSchema.parse({name,country,language,accepted:true})}),onSuccess:r=>{
+  const mutation=useMutation({mutationFn:()=>save({data:onboardingProfileSchema.parse({name,country,language,accepted})}),onSuccess:r=>{
     if(r.already_completed){void navigate({to:"/",replace:true});return;}
     if(!r.country)return;
     setSuccess({name:r.name,country:r.country});setStep(4);localStorage.setItem("mekong-onboarding-introduced","1");localStorage.setItem("mekong-member-seen","1");void client.invalidateQueries({queryKey:["private"]});
   }});
-  const valid=onboardingProfileSchema.safeParse({name,country,language,accepted:true}).success;
+  const clearError=(field:OnboardingField)=>{setFieldErrors(previous=>{const next={...previous};delete next[field];return next;});mutation.reset();};
+  const errors=Object.values(fieldErrors);
   const progress=<ol className="onboarding-progress" aria-label={copy.progress}>{[1,2,3,4].map(n=><li key={n} aria-current={step===n?"step":undefined}><span/></li>)}</ol>;
   const profileProgress=<div className="profile-setup-progress"><ol aria-label={copy.progress}><li className="is-complete"><span><Check aria-hidden="true"/></span></li><li aria-current="step"><span>2</span></li><li><span>3</span></li></ol><p>{en?"Step 2 / 3":"Bước 2 / 3"}</p></div>;
   if(ready&&step===2&&!user)return <LoginPoster/>;
@@ -63,13 +66,13 @@ function Welcome() {
       
       {step===3&&user&&<section className="onboarding-form-panel profile-setup-panel">
         <div className="profile-setup-heading"><h1>{copy.profileTitle}</h1><p>{en?"Complete your details to personalize your journey":"Hoàn thiện thông tin để cá nhân hóa hành trình của bạn"}</p></div>
-        <form onSubmit={e=>{e.preventDefault();if(valid)mutation.mutate();}} className="profile-setup-form">
-          <label className="profile-setup-field"><span><UserRound aria-hidden="true"/>{copy.displayName}</span><Input value={name} onChange={e=>setName(e.target.value)} minLength={2} maxLength={40} required autoComplete="nickname"/></label>
-          <div className="profile-setup-field"><label><Flag aria-hidden="true"/>{copy.country}</label><CountrySelect value={country} onChange={setCountry} language={language} label={copy.country} required/></div>
-          <div className="profile-setup-field"><label><Languages aria-hidden="true"/>{en?copy.language:"Ngôn ngữ ứng dụng"}</label><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en")setLanguage(l);}} label={copy.language}/></div>
-          <div className="profile-setup-consent"><ShieldCheck aria-hidden="true"/><p>{copy.consent} <Link to="/terms" target="_blank">{copy.terms}</Link> {en?"and":"và"} <Link to="/privacy" target="_blank">{copy.privacy}</Link>.</p></div>
-          {mutation.isError&&<div role="alert" className="profile-setup-error"><CircleAlert aria-hidden="true"/><p>{copy.saveError}</p></div>}
-          <Button type="submit" size="lg" className="profile-setup-submit" disabled={!valid||mutation.isPending}>{mutation.isPending?copy.saving:copy.finish}<ArrowRight aria-hidden="true"/></Button>
+        <form noValidate onSubmit={e=>{e.preventDefault();mutation.reset();const next=onboardingFieldErrors({name,country,language,accepted},language);setFieldErrors(next);if(!Object.keys(next).length)mutation.mutate();}} className="profile-setup-form">
+          <label className="profile-setup-field" data-invalid={!!fieldErrors.name}><span><UserRound aria-hidden="true"/>{copy.displayName}</span><Input aria-invalid={!!fieldErrors.name} value={name} onChange={e=>{setName(e.target.value);clearError("name");}} minLength={2} maxLength={40} required autoComplete="nickname"/></label>
+          <div className="profile-setup-field" data-invalid={!!fieldErrors.country}><label><Flag aria-hidden="true"/>{copy.country}</label><CountrySelect value={country} onChange={c=>{setCountry(c);clearError("country");}} language={language} label={copy.country} required/></div>
+          <div className="profile-setup-field" data-invalid={!!fieldErrors.language}><label><Languages aria-hidden="true"/>{en?copy.language:"Ngôn ngữ ứng dụng"}</label><LanguagePicker interfaceOnly value={language} onChange={l=>{if(l==="vi"||l==="en"){setLanguage(l);clearError("language");}}} label={copy.language}/></div>
+          <div className="profile-setup-consent" data-invalid={!!fieldErrors.accepted}><Checkbox id="profile-consent" checked={accepted} aria-invalid={!!fieldErrors.accepted} aria-label={en?"I agree to the terms and privacy policy":"Tôi đồng ý với điều khoản và chính sách quyền riêng tư"} onCheckedChange={value=>{setAccepted(value===true);clearError("accepted");}}/><p><label htmlFor="profile-consent">{en?"I agree to":"Tôi đồng ý với"}</label> <Link to="/terms" target="_blank">{copy.terms}</Link> {en?"and":"và"} <Link to="/privacy" target="_blank">{copy.privacy}</Link>.</p></div>
+          {(errors.length>0||mutation.isError)&&<div role="alert" className="profile-setup-error"><CircleAlert aria-hidden="true"/><div>{errors.length>0?errors.map(error=><p key={error}>{error}</p>):<p>{copy.saveError}</p>}</div></div>}
+          <Button type="submit" size="lg" className="profile-setup-submit" data-consent={accepted} disabled={mutation.isPending}>{mutation.isPending?copy.saving:copy.finish}<ArrowRight aria-hidden="true"/></Button>
         </form>
         {profileProgress}
       </section>}

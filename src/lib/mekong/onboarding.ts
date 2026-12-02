@@ -6,6 +6,20 @@ export const onboardingProfileSchema = z.object({
   language: z.enum(["vi","en"]), accepted: z.literal(true),
 }).strict();
 export type OnboardingProfile = z.infer<typeof onboardingProfileSchema>;
+export type OnboardingField = "name" | "country" | "language" | "accepted";
+export function onboardingFieldErrors(input: {name:string;country:string;language:string;accepted:boolean}, locale:"vi"|"en") {
+  const errors: Partial<Record<OnboardingField,string>> = {};
+  const result=onboardingProfileSchema.safeParse(input);
+  if(result.success)return errors;
+  for(const issue of result.error.issues){
+    const field=issue.path[0];
+    if(field==="name")errors.name=locale==="vi"?"Vui lòng nhập tên hiển thị từ 2 đến 40 ký tự.":"Enter a display name of 2–40 characters.";
+    if(field==="country")errors.country=locale==="vi"?"Vui lòng chọn quốc gia.":"Choose your country.";
+    if(field==="language")errors.language=locale==="vi"?"Vui lòng chọn ngôn ngữ ứng dụng.":"Choose your app language.";
+    if(field==="accepted")errors.accepted=locale==="vi"?"Vui lòng tích đồng ý với điều khoản và chính sách quyền riêng tư.":"Agree to the terms and privacy policy.";
+  }
+  return errors;
+}
 export function onboardingTarget(state: {validSession: boolean; returning: boolean; completed: boolean; existingProfile: boolean; business: boolean}): 1 | 2 | 3 | "home" | "business" {
   if (!state.validSession) return state.returning ? 2 : 1;
   if (state.business && !state.completed) return "business";

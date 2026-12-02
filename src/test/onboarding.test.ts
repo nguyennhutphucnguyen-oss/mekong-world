@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {onboardingTarget,onboardingProfileSchema,onboardingWords} from "@/lib/mekong/onboarding";
+import {onboardingTarget,onboardingProfileSchema,onboardingWords,onboardingFieldErrors} from "@/lib/mekong/onboarding";
 const state={validSession:false,returning:false,completed:false,existingProfile:false,business:false};
 describe("first-run onboarding", () => {
   it("starts new visitors on Welcome",()=>expect(onboardingTarget(state)).toBe(1));
@@ -19,4 +19,10 @@ describe("first-run onboarding", () => {
     expect(onboardingProfileSchema.safeParse({...profile,accepted:false}).success).toBe(false);
   });
   it("keeps onboarding keys bilingual",()=>expect(Object.keys(onboardingWords.vi)).toEqual(Object.keys(onboardingWords.en)));
+  const valid={name:"Khách thử 1",country:"VN",language:"vi",accepted:true};
+  it("requires an explicit consent check before profile completion",()=>expect(Object.keys(onboardingFieldErrors({...valid,accepted:false},"vi"))).toEqual(["accepted"]));
+  it("identifies a blank display name",()=>expect(Object.keys(onboardingFieldErrors({...valid,name:" "},"vi"))).toEqual(["name"]));
+  it("identifies an unselected country",()=>expect(Object.keys(onboardingFieldErrors({...valid,country:""},"vi"))).toEqual(["country"]));
+  it("identifies an unselected language",()=>expect(Object.keys(onboardingFieldErrors({...valid,language:""},"vi"))).toEqual(["language"]));
+  it("clears validation when corrected values are submitted",()=>expect(onboardingFieldErrors(valid,"vi")).toEqual({}));
 });

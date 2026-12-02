@@ -4096,6 +4096,7 @@ export type Database = {
           is_test: boolean
           language: string
           onboarding_completed_at: string | null
+          onboarding_consent_at: string | null
           onboarding_required: boolean
           username: string
         }
@@ -4113,6 +4114,7 @@ export type Database = {
           is_test?: boolean
           language?: string
           onboarding_completed_at?: string | null
+          onboarding_consent_at?: string | null
           onboarding_required?: boolean
           username?: string
         }
@@ -4129,6 +4131,7 @@ export type Database = {
           is_test?: boolean
           language?: string
           onboarding_completed_at?: string | null
+          onboarding_consent_at?: string | null
           onboarding_required?: boolean
           username?: string
         }
