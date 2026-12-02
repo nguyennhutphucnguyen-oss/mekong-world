@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-middleware";
 import { countryCodeSchema, forumSchema, FORUM_FILE_TYPES } from "./forum-validation";
-import { localityLookupSchema } from "./gallery-validation";
 import { ownsProfilePath } from "./validation";
 import { postSelect } from "./data.functions";
 export const getCountryPhotoCounts = createServerFn({ method: "GET" }).handler(async () => {
@@ -58,9 +57,4 @@ export const saveForumPost = createServerFn({ method: "POST" }).middleware([requ
     }
     const { moderateSubmission } = await import("./submission-moderation.server");
     return { ...r.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
-  });
-export const detectForumCountry = createServerFn({ method: "GET" })
-  .inputValidator(input => localityLookupSchema.parse(input)).handler(async ({ data }) => {
-    const {lookupLocation}=await import("./global-location.server");
-    const location=await lookupLocation(data);return location?.country??null;
   });
