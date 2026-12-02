@@ -45,7 +45,7 @@ export async function createTestCustomer(admin:SupabaseClient<Database>,username
   let userId:string|null=null;
   try{
     const created=await admin.auth.admin.createUser({email:`${username}@test.mekongworld.invalid`,password,email_confirm:true,user_metadata:{username:`Khách thử ${slot}`},app_metadata:{preview_test:true}});
-    if(created.error||!created.data.user)throw new Error("TEST_USERNAME_UNAVAILABLE");
+    if(created.error||!created.data.user)throw new Error(created.error&&(created.error.code==="weak_password"||/weak|pwned|leaked/i.test(created.error.message))?"TEST_PASSWORD_WEAK":"TEST_USERNAME_UNAVAILABLE");
     userId=created.data.user.id;
     const assignment=await admin.from("preview_test_accounts").update({user_id:userId,login_username:username,enabled:false}).eq("slot",slot).eq("lease_token",token).is("user_id",null).select("slot").single();
     if(assignment.error)throw new Error("TEST_LOGIN_UNAVAILABLE");

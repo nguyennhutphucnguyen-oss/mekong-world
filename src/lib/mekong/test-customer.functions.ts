@@ -62,7 +62,10 @@ export const manageTestCustomer=createServerFn({method:"POST"}).middleware([requ
       const revoked=await supabaseAdmin.from("preview_test_sessions").delete().eq("user_id",target.user_id);
       if(revoked.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
       const password=await supabaseAdmin.auth.admin.updateUserById(target.user_id,{password:data.password});
-      if(password.error)throw new Error("TEST_LOGIN_UNAVAILABLE");
+      if(password.error){
+        await supabaseAdmin.from("preview_test_accounts").update({enabled:target.enabled}).eq("slot",slot);
+        throw new Error(password.error.code==="weak_password"||/weak|pwned|leaked/i.test(password.error.message)?"TEST_PASSWORD_WEAK":"TEST_LOGIN_UNAVAILABLE");
+      }
       const updated=await supabaseAdmin.from("preview_test_accounts").update({login_username:data.username,enabled:target.enabled}).eq("slot",slot);
       if(updated.error)throw new Error("TEST_USERNAME_UNAVAILABLE");
     }else{
