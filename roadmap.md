@@ -1,4 +1,14 @@
 # Roadmap
+- [ ] Next composer request: three-way save-draft/discard/continue dialog, private server drafts with own-profile count and resume/delete, granted-only automatic named-location tags, and composer/link removal with plain-text URLs
+- [x] Composer privacy sync: one shared public/private sheet and VI/EN copy for Home/Create/moments/gallery/Flow/forum; remove followers choice/extra toggles, preserve existing follower posts on edit
+- [x] Post privacy mockup: move owner entry into menu under Save, compact public/private sheet with followers read-only state, delete withdrawal/download toggles; new public posts allow credited reuse, private posts deny, existing records unchanged
+- [x] Final Home credit override: remove badge author line, reuse tiny bottom-right credit popover, add Photo credits route linked in Settings/About listing every covers.json credit
+- [x] Smaller Home cover badge: 12/11/9px lines, 12px flag, compact glass at 8px edges with 55% width cap; CSS only, remove old sizing
+- [x] Latest chat size override: smaller shared type/avatar/badge/action tokens, ~84px World header, 40px composer and bottom-nav/safe-area clearance; CSS-only phone/tablet checks
+- [x] Final post mockup: one heart/count group, comments/share left and saved-green bookmark right; 44px row, 22px icons, revised header/meta and rounded media/card; delete duplicate/spread row
+- [x] Inline Home composer: reuse ShareComposer, synchronous textarea focus, audience/attachments/tools, discard confirmation, keyboard-safe controls and immediate feed refresh; keep bottom-nav Create
+- [x] Shared inline member identity: name + 16px badge + 12px rank label; apply to cards/comments/chats/profile/notifications/boards/Passport/search/followers, delete separate-line variants and verify narrow screens
+- [x] World Square owner mockup: green/gold header, compact real-message rows, icon-only translation/reactions/replies, hover/long-press menu and pill composer; verify 390px without changing chat logic or data
 - [ ] Latest compact cards: clamped media boxes (55vh phone/65vh tablet), merged 40px action/summary row, inline location/directions, collapsed 36px comment composer except detail
 - [ ] Final Home order: six-post preview + full /community feed link, normal nearby/other sections and RecentMoments, World Square last; delete Home infinite/carousel placement code
 - [ ] Compact post authors: 40/36px avatars, 16px inline badge, one 13px dark-grey handle/time/privacy line, 18px icons in 44px targets
@@ -6,8 +16,6 @@
 - [ ] After queued work: layout/CSS-only platform pass across Home, country/place/profile/create/sign-in/founder screens at phone/tablet/desktop and landscape sizes; report real-device/browser limits
 - [ ] Chat amendment: remove chat AI/remote translation paths; on-device Translator/LanguageDetector only; text/emoji only, free server filter, 3-distinct-report auto-hide, browser support verification
 - [ ] World Square: reuse country-chat stack for one global Home room, replies/images/reactions/mutes, lazy cached translation, realtime/presence/history/reconnect, account actions and founder chat-report moderation; preserve country rooms
-- [ ] Latest brief: rename global newest-first feed tab to Dành cho bạn / For you and insert World Square between composer and the same feed
-- [ ] Home global feed: reuse existing feed directly after composer, Latest/Following, 10-item infinite pages, non-jumping new-post pill, own-post refresh; insert nearby carousel after third post and preserve other sections
 - [ ] Country search closes/blurs on page scroll >10px, outside taps, Escape and selection; list scrolling stays open and typed text is preserved
 - [ ] Country cover: delete badge/link usage; tiny bottom-right credit popover only; record permanent removal
 - [ ] Permanent removals: delete unused Home JSX/imports/helpers/styles/copy/tests, add do-not-readd guidance and source regression test, report deleted lines

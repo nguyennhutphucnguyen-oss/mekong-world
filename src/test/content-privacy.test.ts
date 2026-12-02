@@ -1,9 +1,12 @@
 import {describe,it,expect} from "vitest";
-import {audienceAllows,capabilityAllows,DEFAULT_CONTENT_PRIVACY,personalRewardAllowed,feedAudienceAllows,privacySchema} from "@/lib/mekong/content-privacy";
+import {audienceAllows,capabilityAllows,DEFAULT_CONTENT_PRIVACY,personalRewardAllowed,feedAudienceAllows,privacySchema,postReuseDefaults} from "@/lib/mekong/content-privacy";
 import {profileSchema} from "@/lib/mekong/validation";
 import {visibleToVisitor} from "@/lib/mekong/public-profile";
 describe("owner content privacy",()=>{
  it("defaults new posts to public",()=>expect(DEFAULT_CONTENT_PRIVACY.audience).toBe("public"));
+ it("public defaults allow credited sharing and downloads",()=>expect(postReuseDefaults("public")).toEqual({allowDownload:true,sharingPolicy:"everyone"}));
+ it("private defaults deny sharing and downloads",()=>expect(postReuseDefaults("only_me")).toEqual({allowDownload:false,sharingPolicy:"nobody"}));
+ it("followers-only never grants public reuse",()=>expect(postReuseDefaults("followers")).toEqual({allowDownload:false,sharingPolicy:"nobody"}));
  it("rejects retired discovery setting",()=>expect(privacySchema.safeParse({...DEFAULT_CONTENT_PRIVACY,discoverable:false}).success).toBe(false));
  it("public posts appear in both feeds",()=>{expect(feedAudienceAllows("public","flow",false)).toBe(true);expect(feedAudienceAllows("public","explore",false)).toBe(true);});
  it("followers posts appear only in follower Flow",()=>{expect(feedAudienceAllows("followers","flow",true)).toBe(true);expect(feedAudienceAllows("followers","flow",false)).toBe(false);expect(feedAudienceAllows("followers","explore",true)).toBe(false);});

@@ -813,6 +813,13 @@
       "when": 1796185108440,
       "tag": "0115_chat_visible_batch_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796188038606,
+      "tag": "0116_post_privacy_public_reuse_defaults",
+      "breakpoints": true
     }
   ]
 }

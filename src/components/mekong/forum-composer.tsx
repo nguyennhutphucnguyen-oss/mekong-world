@@ -1,3 +1,5 @@
+import { PostPrivacyPill } from "./post-privacy-sheet";
+import { audienceSchema } from "@/lib/mekong/content-privacy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { CountryFlag } from "@/components/mekong/country-flag";
@@ -37,6 +39,7 @@ function ForumForm({ initial, country }: { initial: Post | undefined; country: s
  const uiCopy = useUiCopy();
 
   const secureUpload = useSecureUpload();
+  const [audience, setAudience] = useState(() => initial?.audience ? audienceSchema.parse(initial.audience) : "public" as const);
   const { user, language, t } = useMekong(), en = language === "en";
   const p = readProvenance(initial?.photo_provenance);
   const [code, setCode] = useState(initial?.forum_country ?? country ?? "");
@@ -52,7 +55,7 @@ function ForumForm({ initial, country }: { initial: Post | undefined; country: s
   const save = useMutation({ mutationFn: async () => {
     if (!user) throw new Error(t.authNeeded);
     const proposed = [...media, ...files.map(f => ({ path: "pending-upload", type: FORUM_FILE_TYPES[f.type]?.type ?? "image", caption: "" }))];
-    const values = forumSchema.parse({ id: initial?.id ?? null, revision: initial?.revision ?? 0, country: code, body, language, provenance: { source, rights_confirmed: rights, credit, source_url: url, license, province: countryName(code, "en"), locality }, media: proposed });
+    const values = forumSchema.parse({ id: initial?.id ?? null, revision: initial?.revision ?? 0, country: code, body, language, audience, provenance: { source, rights_confirmed: rights, credit, source_url: url, license, province: countryName(code, "en"), locality }, media: proposed });
     for (const f of files) if (!FORUM_FILE_TYPES[f.type] || f.size > 20 * 1024 * 1024) throw new Error(en ? uiCopy.u_b79a5c60a3 : uiCopy.u_b79a5c60a3);
     const uploaded = [...media];
     for (const f of files) {
@@ -66,7 +69,7 @@ function ForumForm({ initial, country }: { initial: Post | undefined; country: s
     return submit({ data: { ...values, media: uploaded } });
   }, onSuccess: r => { setOutcome(r); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
   if (outcome) return <div className="page-width py-16"><CheckCircle2 className="text-primary mb-5"/><h1 className="section-title">{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? uiCopy.u_52af35a4b3 : uiCopy.u_52af35a4b3) : t.pending}</h1><p role="status" className="my-5">{outcome.reason}</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/world/$country" params={{ country: code }} search={outcome.status === "published" ? { post: outcome.id } : {}}><CountryFlag code={code} language={language}/> {countryName(code, language)}</Link></Button><Button asChild variant="outline"><Link to="/profile">{t.posts}</Link></Button></div></div>;
-  return <div className="page-width"><div className="form-layout gallery-upload-layout"><Link to="/world" className="text-primary">{uiCopy.u_f58fbd319e}</Link><h1 className="section-title my-5">{initial ? (en ? uiCopy.u_f600161046 : uiCopy.u_f600161046) : (en ? uiCopy.u_911889e978 : uiCopy.u_911889e978)}</h1><form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset className="feedback-fields" disabled={save.isPending}>
+  return <div className="page-width"><div className="form-layout gallery-upload-layout"><Link to="/world" className="text-primary">{uiCopy.u_f58fbd319e}</Link><h1 className="section-title my-5">{initial ? (en ? uiCopy.u_f600161046 : uiCopy.u_f600161046) : (en ? uiCopy.u_911889e978 : uiCopy.u_911889e978)}</h1><form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset className="feedback-fields" disabled={save.isPending}><PostPrivacyPill audience={audience} onChange={setAudience}/>
     <div className="field-row"><label className="field">{en ? uiCopy.u_e74cd33649 : uiCopy.u_e74cd33649}<CountrySelect value={code} onChange={setCode} language={language} label={en?uiCopy.u_e74cd33649:uiCopy.u_e74cd33649} placeholder={en?uiCopy.u_3488cac67b:uiCopy.u_3488cac67b} required/></label><label className="field">{en ? uiCopy.u_b818b093dc : uiCopy.u_b818b093dc}<Input maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label></div>
     <label className="field">{en ? uiCopy.u_26b03a3a08 : uiCopy.u_26b03a3a08}<Textarea rows={2} maxLength={3000} value={body} onChange={e => setBody(e.target.value)}/></label>
     <div className="upload-zone"><Camera/><label htmlFor="forum-media">{en ? uiCopy.u_9e5a0d32ba : uiCopy.u_9e5a0d32ba}</label><input id="forum-media" className="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={e => { const next = Array.from(e.target.files ?? []); if (next.length + media.length + files.length > 8) { toast.error(en ? uiCopy.u_8e48a8a2c5 : uiCopy.u_8e48a8a2c5); return; } setFiles([...files, ...next]); }}/><small>{uiCopy.u_eef7454d66}</small></div>

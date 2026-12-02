@@ -1,12 +1,10 @@
+import { PostPrivacyPill } from "./post-privacy-sheet";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { siteOrigin } from "@/lib/mekong/site-url";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { CountrySelect } from "@/components/mekong/country-select";
-import { AUDIENCE_LABELS, audienceSchema, type ContentPrivacy } from "@/lib/mekong/content-privacy";
-import { getContentPrivacy } from "@/lib/mekong/content-privacy.functions";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Globe, Users, Lock } from "lucide-react";
+import { audienceSchema, type ContentPrivacy } from "@/lib/mekong/content-privacy";
 import { getMemberDownload } from "@/lib/mekong/media.functions";
 import { getMyReusePreferences } from "@/lib/mekong/reuse.functions";
 import { getMyBeautyFlow, saveBeautyFlow } from "@/lib/mekong/flow.functions";
@@ -57,9 +55,8 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState(""), [body, setBody] = useState(post?.body ?? "");
   const [country, setCountry] = useState(initial?.location?.country_code ?? post?.gallery_country ?? ""), [locality, setLocality] = useState(initial?.location?.locality ?? p?.locality ?? "");
   const [visibility, setVisibility] = useState<SimpleMomentInput["visibility"]>(post?.location_visibility === "hidden" ? "hidden" : "public");
-  const [audience, setAudience] = useState<ContentPrivacy["audience"] | null>(post?.audience ? audienceSchema.parse(post.audience) : null), [audienceOpen,setAudienceOpen]=useState(false);
-  const privacyFn=useServerFn(getContentPrivacy), privacySettings=useQuery({queryKey:["private","content-privacy",user?.id],queryFn:()=>privacyFn(),retry:false});
-  const selectedAudience=audience ?? privacySettings.data?.audience ?? "public";
+  const [audience, setAudience] = useState<ContentPrivacy["audience"] | null>(post?.audience ? audienceSchema.parse(post.audience) : "public");
+  const selectedAudience=audience ?? "public";
   const [isDraft] = useState(post?.is_draft ?? false);
   const [checkin, setCheckin] = useState<Checkin>(() => post ? (post.location_visibility === "hidden" || !(initial?.location?.country_code ?? post.gallery_country) ? NO_CHECKIN : { level: (initial?.location?.locality ?? p?.locality) ? "local" : "country", name: initial?.location?.locality ?? p?.locality ?? "", city: "", country: initial?.location?.country_code ?? post.gallery_country ?? "", placeId: null }) : NO_CHECKIN);
   const flowSave=useServerFn(saveBeautyFlow),preferencesFn=useServerFn(getMyReusePreferences),permissionFn=useServerFn(getMyBeautyFlow);
@@ -108,14 +105,14 @@ function MomentForm({ initial, photoOnly, repost }: { initial?: Editable | undef
       <input ref={input} type="file" aria-label={uiCopy.u_18b5210fa9} className="sr-only" accept={photoOnly || post?.media_type === "image" ? "image/jpeg,image/png,image/webp" : post?.media_type === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp,video/mp4"} onChange={e => void choose(e.target.files?.[0] ?? null)}/>
       {preview ? <div className="simple-media-preview">{video ? <video src={preview} controls playsInline preload="metadata"/> : <img src={preview} alt={en ? uiCopy.u_d1e5382e51 : uiCopy.u_d1e5382e51}/>}<Button type="button" variant="outline" size="icon" aria-label={uiCopy.u_03545ab07e} onClick={() => input.current?.click()}><ImagePlus/></Button></div> : post?.media_path ? <MomentMedia postId={post.id} path={post.media_path} type={post.media_type} alt={post.body}/> : <Button type="button" variant="ghost" className="simple-media-picker" onClick={() => input.current?.click()}><ImagePlus size={36}/><span>{photoOnly ? (en ? uiCopy.u_524d805417 : uiCopy.u_524d805417) : (en ? uiCopy.u_5514185ff5 : uiCopy.u_5514185ff5)}</span></Button>}
       <div className="flex flex-wrap gap-2">{!post && <MomentCamera onCapture={(f, coords, time) => { void choose(f); if (coords) void useLocation(coords, "capture_gps", time); }}/>}<Button type="button" variant="ghost" onClick={() => input.current?.click()}><ImagePlus/>{en ? uiCopy.u_45d36b070d : uiCopy.u_45d36b070d}</Button></div>
-      <Button type="button" size="sm" variant="secondary" onClick={()=>setAudienceOpen(true)}>{selectedAudience==="public"?<Globe/>:selectedAudience==="followers"?<Users/>:<Lock/>}{AUDIENCE_LABELS[selectedAudience][en?1:0]}</Button>
+      <PostPrivacyPill audience={selectedAudience} onChange={setAudience}/>
       <Textarea aria-label={uiCopy.u_9b1bbd1d5f} rows={2} maxLength={300} placeholder={en ? uiCopy.u_5da823fe38 : uiCopy.u_5da823fe38} value={body} onChange={e => setBody(e.target.value)}/>
       <CheckinPicker value={checkin} onChange={setCheckin} auto={!post} photoPoint={metadata}/>
       <p className="text-xs text-muted-foreground">{en ? uiCopy.u_156db8d33d : uiCopy.u_156db8d33d}<Link to="/guidelines" className="underline">{en ? uiCopy.u_93821ebf59 : uiCopy.u_93821ebf59}</Link></p>
-      <Button type="submit" className="simple-publish" disabled={(!file&&!path)||locating||!preferences.isSuccess||!privacySettings.isSuccess||(!!post?.is_gallery&&!permission.isSuccess)}><Send/>{save.isPending?(en?uiCopy.u_05a0307a9e:uiCopy.u_05a0307a9e):isDraft?(en?uiCopy.u_b2eec3a93f:uiCopy.u_b2eec3a93f):(en?uiCopy.u_dc217fd06c:uiCopy.u_dc217fd06c)}</Button>
+      <Button type="submit" className="simple-publish" disabled={(!file&&!path)||locating||!preferences.isSuccess||(!!post?.is_gallery&&!permission.isSuccess)}><Send/>{save.isPending?(en?uiCopy.u_05a0307a9e:uiCopy.u_05a0307a9e):isDraft?(en?uiCopy.u_b2eec3a93f:uiCopy.u_b2eec3a93f):(en?uiCopy.u_dc217fd06c:uiCopy.u_dc217fd06c)}</Button>
       {save.isError && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
     </fieldset></form><CommunityLinks/>
-    <Sheet open={audienceOpen} onOpenChange={setAudienceOpen}><SheetContent side="bottom"><SheetHeader><SheetTitle>{en?uiCopy.u_a93ce594e2:uiCopy.u_a93ce594e2}</SheetTitle></SheetHeader><div role="radiogroup" className="grid mt-4">{(["public","followers","only_me"] as const).map(value=><Button key={value} variant="ghost" role="radio" aria-checked={selectedAudience===value} className="min-h-12 justify-start" onClick={()=>{setAudience(value);setAudienceOpen(false);}}>{AUDIENCE_LABELS[value][en?1:0]}{selectedAudience===value&&<Check className="ml-auto"/>}</Button>)}</div></SheetContent></Sheet>
+
     <Dialog open={promptOpen} onOpenChange={setPromptOpen}><DialogContent className="simple-location-dialog"><DialogHeader><DialogTitle>{en ? uiCopy.u_1c92b9f8a2 : uiCopy.u_1c92b9f8a2}</DialogTitle><DialogDescription>{en ? uiCopy.u_6e7e9c9d2f : uiCopy.u_6e7e9c9d2f}</DialogDescription></DialogHeader><label className="field">{en ? uiCopy.u_cf5fbc4680 : uiCopy.u_cf5fbc4680}<CountrySelect value={country} onChange={setCountry} language={language} label={uiCopy.u_54d354db67} placeholder={en?uiCopy.u_7b6d11c2ee:uiCopy.u_7b6d11c2ee}/></label><label className="field">{en ? uiCopy.u_98ee76fdad : uiCopy.u_98ee76fdad}<Input aria-label={uiCopy.u_d799090723} maxLength={120} value={locality} onChange={e => setLocality(e.target.value)}/></label><Button disabled={!country || save.isPending} onClick={() => { setVisibility("public"); save.mutate("public"); }}>{en ? uiCopy.u_6c6860fee5 : uiCopy.u_6c6860fee5}</Button><Button variant="ghost" disabled={save.isPending} onClick={() => { setVisibility("hidden"); save.mutate("hidden"); }}>{en ? uiCopy.u_861dafdead : uiCopy.u_861dafdead}</Button></DialogContent></Dialog>
   </div>;
 }

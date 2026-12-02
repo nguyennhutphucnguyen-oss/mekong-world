@@ -1,3 +1,5 @@
+import { PostPrivacyPill } from "./post-privacy-sheet";
+import { audienceSchema } from "@/lib/mekong/content-privacy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
@@ -32,6 +34,7 @@ function FeedbackForm({ initial, place, name }: { initial: Editable | undefined;
  const uiCopy = useUiCopy();
 
   const secureUpload = useSecureUpload();
+  const [audience, setAudience] = useState(() => initial?.audience ? audienceSchema.parse(initial.audience) : "public" as const);
   const { user, t, language } = useMekong();
   const en = language === "en", client = useQueryClient(), save = useServerFn(saveFeedback), get = useServerFn(getEditableFeedback);
   const discovery = useQuery(discoveryQuery);
@@ -43,9 +46,9 @@ function FeedbackForm({ initial, place, name }: { initial: Editable | undefined;
   const [id, setId] = useState(initial?.id ?? null), [revision, setRevision] = useState(initial?.revision ?? 0);
   const [restored, setRestored] = useState(false), [saved, setSaved] = useState(false);
   const [error, setError] = useState(""), [outcome, setOutcome] = useState<{ status: string; reason: string } | null>(null);
-  const savedSignature = useRef(initial ? JSON.stringify({ body: initial.body, rating: initial.rating ?? 0, placeId: initial.place_id ?? place ?? "", attachments: initial.attachments, files: [] }) : ""), stopped = useRef(false), submitting = useRef(false);
+  const savedSignature = useRef(initial ? JSON.stringify({ body: initial.body, rating: initial.rating ?? 0, audience: initial.audience ?? "public", placeId: initial.place_id ?? place ?? "", attachments: initial.attachments, files: [] }) : ""), stopped = useRef(false), submitting = useRef(false);
   const cacheKey = `mekong-feedback:${user?.id ?? ""}:${initial?.id ?? place ?? "new"}`;
-  const signature = JSON.stringify({ body, rating, placeId, attachments, files: files.map(f => [f.name, f.size, f.lastModified]) });
+  const signature = JSON.stringify({ body, rating, placeId, audience, attachments, files: files.map(f => [f.name, f.size, f.lastModified]) });
   useEffect(() => {
     let active = true;
     async function restore() {
@@ -57,7 +60,7 @@ function FeedbackForm({ initial, place, name }: { initial: Editable | undefined;
             const row = cached.data.id ? await get({ data: cached.data.id }) : null;
             if (row && !row.is_draft) { localStorage.removeItem(cacheKey); return; }
             if (active) {
-              setBody(cached.data.body); setRating(cached.data.rating ?? 0); setPlaceId(cached.data.place_id ?? place ?? "");
+              setAudience(row?.audience ? audienceSchema.parse(row.audience) : cached.data.audience ?? "public"); setBody(cached.data.body); setRating(cached.data.rating ?? 0); setPlaceId(cached.data.place_id ?? place ?? "");
               setAttachments(row?.attachments ?? cached.data.attachments);
               setId(row?.id ?? null); setRevision(row?.revision ?? 0);
             }
@@ -89,10 +92,10 @@ function FeedbackForm({ initial, place, name }: { initial: Editable | undefined;
       uploaded = [...uploaded, { path, type: file.type.startsWith("video/") ? "video" : "image", caption: "" }];
       setAttachments(uploaded); setFiles(files.slice(n + 1));
     }
-    const data: FeedbackInput = { id, revision, is_draft: draft, place_id: placeId || null, rating: rating || null, body, attachments: uploaded, language };
+    const data: FeedbackInput = { id, revision, is_draft: draft, place_id: placeId || null, rating: rating || null, body, attachments: uploaded, language, audience };
     const result = await save({ data });
     setId(result.id); setRevision(result.revision);
-    savedSignature.current = JSON.stringify({ body, rating, placeId, attachments: uploaded, files: [] });
+    savedSignature.current = JSON.stringify({ body, rating, placeId, audience, attachments: uploaded, files: [] });
     if (draft) {
       try { localStorage.setItem(cacheKey, JSON.stringify({ ...data, id: result.id, revision: result.revision })); } catch {}
     } else { stopped.current = true; try { localStorage.removeItem(cacheKey); } catch {} }
@@ -105,15 +108,15 @@ function FeedbackForm({ initial, place, name }: { initial: Editable | undefined;
     if (!restored || stopped.current || submitting.current || mutation.isPending || signature === savedSignature.current) return;
     if (!body && !rating && !placeId && !attachments.length && !files.length) return;
     setSaved(false);
-    try { localStorage.setItem(cacheKey, JSON.stringify({ id, revision, is_draft: true, place_id: placeId || null, rating: rating || null, body, attachments, language })); } catch {}
+    try { localStorage.setItem(cacheKey, JSON.stringify({ id, revision, is_draft: true, place_id: placeId || null, rating: rating || null, body, attachments, language, audience })); } catch {}
     const timer = setTimeout(() => { if (!stopped.current && !submitting.current) mutation.mutate(true); }, 1200);
     return () => clearTimeout(timer);
-  }, [restored, signature, mutation.isPending, cacheKey, id, revision, body, rating, placeId, attachments, files, language, mutation.mutate]);
+  }, [restored, signature, mutation.isPending, cacheKey, id, revision, body, rating, placeId, attachments, files, language, audience, mutation.mutate]);
   if (outcome) return <div className="page-width"><div className="auth-layout"><CheckCircle2 className="mx-auto text-primary mb-5" /><h1>{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? uiCopy.u_52af35a4b3 : uiCopy.u_52af35a4b3) : t.pending}</h1><p>{outcome.reason}</p><Button asChild><Link to="/profile">{t.posts}</Link></Button></div></div>;
   if (!restored) return <div className="page-width py-12">{t.loading}</div>;
   return <div className="page-width"><div className="form-layout feedback-layout"><div className="page-heading"><p className="section-eyebrow">{uiCopy.u_5d156f94b4}</p><h1>{en ? uiCopy.u_e2f0cee9fa : uiCopy.u_e2f0cee9fa}</h1></div>
     <form className="form-panel" onSubmit={e => { e.preventDefault(); if (mutation.isPending) return; submitting.current = true; mutation.mutate(false); }}>
-      <fieldset disabled={mutation.isPending} className="feedback-fields">
+      <fieldset disabled={mutation.isPending} className="feedback-fields"><PostPrivacyPill audience={audience} onChange={setAudience}/>
         <div className="field"><label htmlFor="place-search">{en ? uiCopy.u_7001064d47 : uiCopy.u_7001064d47}</label><Input id="place-search" value={search} onChange={e => setSearch(e.target.value)} placeholder={en ? uiCopy.u_b9cc85579c : uiCopy.u_b9cc85579c} maxLength={120} />
           <select id="place-match" aria-label={en ? uiCopy.u_9433146e77 : uiCopy.u_9433146e77} className="field-select" value={placeId} onChange={e => setPlaceId(e.target.value)} required><option value="">{en ? uiCopy.u_9433146e77 : uiCopy.u_9433146e77}</option>{placeId && !places.some(p => p.id === placeId) && <option value={placeId}>{name || initial?.business_name || (en ? uiCopy.u_04ef809a4c : uiCopy.u_04ef809a4c)}</option>}{places.map(p => <option key={p.id} value={p.id}>{p.name} · {p.city || p.address}</option>)}</select>
         </div>

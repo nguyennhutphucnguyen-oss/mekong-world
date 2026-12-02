@@ -45,7 +45,7 @@ import { ExplorerChip, ExplorerPassport, useMyExplorer } from "@/components/meko
 import { CountryField } from "@/components/mekong/country-select";
 import { CountryFlag } from "@/components/mekong/country-flag";
 import { countryFromProfile, countryName } from "@/lib/mekong/countries";
-import { useIdentity, ProfileIdentityLines, ProfileAvatarIdentity } from "@/components/mekong/identity-badge";
+import { useIdentity, ProfileIdentityLines, ProfileAvatarIdentity, MemberIdentity } from "@/components/mekong/identity-badge";
 import { rankTheme } from "@/components/mekong/rank-emblem";
 import { ShareSheet } from "@/components/mekong/share-sheet";
 import { siteUrl } from "@/lib/mekong/site-url";
@@ -288,7 +288,7 @@ function Profile() {
                   ex?.[k].map((p) => (
                     <div key={p.id} className="person-row">
                       <Avatar name={p.username} />
-                      <span className="min-w-0"><strong>{p.username}</strong> <em className="handle">@{p.handle}</em></span>
+                      <span className="min-w-0"><MemberIdentity name={p.username} userId={p.id}/> <em className="handle">@{p.handle}</em></span>
                     </div>
                   ))
                 ) : (

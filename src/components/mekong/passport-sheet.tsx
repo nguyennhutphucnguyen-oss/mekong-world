@@ -7,7 +7,7 @@ import { explorerRank, explorerRanks } from "@/lib/mekong/explorer";
 import type { Identity } from "@/lib/mekong/identity";
 import { Avatar } from "./avatar";
 import { CountryFlag } from "./country-flag";
-import { ProfileAvatarIdentity } from "./identity-badge";
+import { ProfileAvatarIdentity, MemberIdentity } from "./identity-badge";
 import { RankEmblem, rankTheme } from "./rank-emblem";
 
 type DestinationStamp = { id: string; name: string; date: string; country: string | null };
@@ -24,9 +24,8 @@ export function PassportSheet({ en, name, handle, userId, memberSince, avatarUrl
     <article className="mekong-passport-card">
       <p className="passport-foil">{uiCopy.u_e4486b3144}</p>
       <ProfileAvatarIdentity identity={identity}><span className="pf-avatar"><Avatar size="lg" name={name} url={avatarUrl}/></span></ProfileAvatarIdentity>
-      <div className="passport-card-name"><strong title={name}>{name}</strong><RankEmblem index={level} size={24} en={en}/></div>
+      <div className="passport-card-name"><MemberIdentity name={name} identity={identity}/></div>
       <p className="passport-card-handle">@{handle}</p>
-      <p className="passport-card-rank">{en ? progress.rank.en : progress.rank.vi}</p>
       <dl className="passport-card-details"><div><dt>{en ? uiCopy.u_8b9fdd944b : uiCopy.u_8b9fdd944b}</dt><dd>{date(memberSince)}</dd></div><div><dt>{en ? uiCopy.u_6733c6400d : uiCopy.u_6733c6400d}</dt><dd>{userId.slice(0, 8).toUpperCase()}</dd></div></dl>
     </article>
     <section className="passport-rank-progress" aria-label={en ? uiCopy.u_8e284aec90 : uiCopy.u_8e284aec90}>

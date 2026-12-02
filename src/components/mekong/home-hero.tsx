@@ -2,7 +2,7 @@ import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { getHomeCovers } from "@/lib/mekong/home-covers.functions";
 import { CONTINENT_PHOTOS } from "@/lib/mekong/continent-imagery";
 import { continentOf } from "@/lib/mekong/continents";
-import { GlobalCoverBadge, GlobalCoverImage, GlobalCoverLink, useGlobalCover } from "./global-cover";
+import { CountryCoverCredit, GlobalCoverBadge, GlobalCoverImage, GlobalCoverLink, useGlobalCover } from "./global-cover";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { landmarkForCountry } from "@/lib/mekong/home-landmarks";
@@ -41,5 +41,7 @@ export function HomeHero({ country, point, city = "", locality = "" }: { city?: 
     {fallbackBadge && <GlobalCoverLink cover={fallbackBadge} language={language}/>}
     {global.cover && !useFallback && <GlobalCoverBadge cover={global.cover} language={language}/>}
     {fallbackBadge && <GlobalCoverBadge cover={fallbackBadge} language={language}/>}
+    {global.cover && !useFallback && <CountryCoverCredit cover={global.cover} language={language}/>}
+    {fallbackBadge && <CountryCoverCredit cover={fallbackBadge} language={language}/>}
   </section>;
 }

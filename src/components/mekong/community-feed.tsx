@@ -1,4 +1,8 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
+import { toast } from "sonner";
+import { ShareComposer } from "./share-composer";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { sc } from "@/lib/mekong/share-copy";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,8 +18,23 @@ import { useMekong } from "./context";
 type Mode = "latest" | "following";
 type FeedRow = { post: Awaited<ReturnType<typeof getCommunityFeed>>["posts"][number]; avatars: Record<string, string> };
 export function HomeComposerBar() {
-  const { language } = useMekong(), en = language === "en", extras = useProfileExtras();
-  return <div className="home-composer-bar"><Avatar name="" url={extras.data?.avatarUrl}/><Link to="/create" search={{ kind: "share" }} className="home-composer-input">{sc(en, "s_ddea25c8")}</Link><Link to="/create" search={{ kind: "share", focus: "image" }} aria-label={sc(en, "s_c03d53b7")}><ImagePlus size={20}/></Link><Link to="/create" search={{ kind: "share", focus: "feeling" }} aria-label={sc(en, "s_76fbabb8")}><Smile size={20}/></Link><Link to="/create" search={{ kind: "share", focus: "link" }} aria-label={sc(en, "s_97e7c9a7")}><Link2 size={20}/></Link></div>;
+  const { language, user, t } = useMekong(), en = language === "en", extras = useProfileExtras();
+  const [expanded, setExpanded] = useState(false), [discard, setDiscard] = useState(false), [focus, setFocus] = useState<"image" | "feeling" | "link" | undefined>();
+  const root = useRef<HTMLDivElement>(null), textarea = useRef<HTMLTextAreaElement>(null), dirty = useRef(false);
+  const setDirty = useCallback((value: boolean) => { dirty.current = value; }, []);
+  const close = useCallback(() => { setExpanded(false); setFocus(undefined); dirty.current = false; }, []);
+  const requestClose = useCallback(() => { if (dirty.current || textarea.current?.value.trim()) setDiscard(true); else close(); }, [close]);
+  function expand(tool?: "image" | "feeling" | "link") {
+    if (!user) { toast(t.authNeeded); return; }
+    flushSync(() => { setFocus(tool); setExpanded(true); });
+    textarea.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!expanded) return;
+    const outside = (e: PointerEvent) => { const target = e.target; if (!(target instanceof Element) || root.current?.contains(target) || target.closest('[role="dialog"],[role="alertdialog"],[role="menu"],[data-radix-popper-content-wrapper]')) return; requestClose(); };
+    document.addEventListener("pointerdown", outside); return () => document.removeEventListener("pointerdown", outside);
+  }, [expanded, requestClose]);
+  return <><div ref={root} className={`home-composer-slot${expanded ? " is-expanded" : ""}`}>{expanded ? <ShareComposer inline textareaRef={textarea} focus={focus} onCancel={requestClose} onDirtyChange={setDirty} onPosted={close}/> : <div className="home-composer-bar"><Avatar name="" url={extras.data?.avatarUrl}/><Button variant="ghost" className="home-composer-input" onClick={() => expand()}>{sc(en, "s_ddea25c8")}</Button><Button variant="ghost" size="icon" aria-label={sc(en, "s_c03d53b7")} onClick={() => expand("image")}><ImagePlus size={20}/></Button><Button variant="ghost" size="icon" aria-label={sc(en, "s_76fbabb8")} onClick={() => expand("feeling")}><Smile size={20}/></Button><Button variant="ghost" size="icon" aria-label={sc(en, "s_97e7c9a7")} onClick={() => expand("link")}><Link2 size={20}/></Button></div>}</div><AlertDialog open={discard} onOpenChange={setDiscard}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{en ? "Discard post?" : "Bỏ bài viết?"}</AlertDialogTitle><AlertDialogDescription>{en ? "Your unsaved text and attachments will be removed." : "Nội dung và tệp chưa đăng sẽ bị xoá."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{en ? "Keep draft" : "Giữ bài viết"}</AlertDialogCancel><AlertDialogAction onClick={close}>{en ? "Discard" : "Bỏ bài viết"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>;
 }
 function useMore(fetchNext: () => void, enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null);

@@ -48,9 +48,14 @@ export const saveForumPost = createServerFn({ method: "POST" }).middleware([requ
     const values = { forum_country: data.country, body: data.body, language: data.language, photo_provenance: { ...data.provenance, fingerprints }, attachments: data.media,
       media_path: first?.path ?? null, media_type: first?.type ?? null, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, forum_media_checked: false, is_draft: false };
     const r = data.id
-      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).not("forum_country", "is", null).eq("revision", data.revision).select("id,revision").single()
-      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision").single();
+      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).not("forum_country", "is", null).eq("revision", data.revision).select("id,revision,audience").single()
+      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision,audience").single();
     if (r.error) throw new Error(data.id ? "Post changed or unavailable; reload before editing" : "Unable to save forum post");
+    if (!data.id || (data.audience !== undefined && data.audience !== r.data.audience)) {
+      const choice = data.audience ?? "public";
+      const privacy = await context.supabase.rpc("set_my_media_controls", { _post: r.data.id, _visibility: choice === "only_me" ? "private" : choice, _download: choice === "public" });
+      if (privacy.error) throw new Error("Post privacy could not be saved");
+    }
     const { moderateSubmission } = await import("./submission-moderation.server");
     return { ...r.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
   });

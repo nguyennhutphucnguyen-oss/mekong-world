@@ -23,9 +23,14 @@ export const saveFeedback = createServerFn({ method: "POST" }).middleware([requi
   }
   const payload = values;
   const result = id
-    ? await db.from("posts").update(payload).eq("id", id).eq("user_id", context.userId).eq("revision", revision).select("id,is_draft,revision").single()
-    : await db.from("posts").insert({ ...payload, user_id: context.userId }).select("id,is_draft,revision").single();
+    ? await db.from("posts").update(payload).eq("id", id).eq("user_id", context.userId).eq("revision", revision).select("id,is_draft,revision,audience").single()
+    : await db.from("posts").insert({ ...payload, user_id: context.userId }).select("id,is_draft,revision,audience").single();
   if (result.error) throw new Error(id ? "Review changed or unavailable. Reload before editing." : result.error.message);
+  if (!id || (data.audience !== undefined && data.audience !== result.data.audience)) {
+    const choice = data.audience ?? "public";
+    const privacy = await db.rpc("set_my_media_controls", { _post: result.data.id, _visibility: choice === "only_me" ? "private" : choice, _download: choice === "public" });
+    if (privacy.error) throw new Error("Post privacy could not be saved");
+  }
   if (result.data.is_draft) return { id: result.data.id, revision: result.data.revision, status: "draft", reason: "Draft saved privately." };
   const { moderateSubmission } = await import("./submission-moderation.server");
   return { id: result.data.id, revision: result.data.revision, ...await moderateSubmission(db, context.userId, "post", result.data.id) };

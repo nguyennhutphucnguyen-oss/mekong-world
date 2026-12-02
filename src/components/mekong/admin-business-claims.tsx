@@ -1,3 +1,4 @@
+import { MemberIdentity } from "./identity-badge";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
@@ -69,7 +70,7 @@ export function AdminBusinessClaims() {
         <div className="admin-row" key={claim.id}>
           <div>
             <p>
-              {claim.places?.name} · {claim.profiles?.username}
+              {claim.places?.name} · <MemberIdentity name={claim.profiles?.username} userId={claim.user_id}/>
             </p>
             <small>{claim.contact}</small>
             <p className="mt-3 whitespace-pre-wrap">{claim.evidence}</p>

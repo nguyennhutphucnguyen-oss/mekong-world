@@ -1,3 +1,4 @@
+import { MemberIdentity } from "./identity-badge";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { CountryField } from "./country-select";
@@ -145,7 +146,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
             <div className="founder-member-identity">
               <span className="avatar">{member.username.slice(0, 1).toUpperCase()}</span>
               <div>
-                <h3>{member.username}</h3>
+                <h3><MemberIdentity name={member.username} userId={member.id}/></h3>
                 <p>{member.email ?? member.country}</p>
                 <small>
                   {en ? "Joined" : "Tham gia"}{" "}
@@ -229,7 +230,7 @@ export function AdminUsers({ founder }: { founder: boolean }) {
           <DialogHeader>
             <DialogTitle>{selection ? titles[selection.action] : ""}</DialogTitle>
             <DialogDescription>
-              {selection?.member.username} ·{" "}
+              <MemberIdentity name={selection?.member.username} userId={selection?.member.id}/> ·{" "}
               {selection?.action === "suspend"
                 ? en
                   ? uiCopy.u_f377355905

@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+import { MemberIdentity } from "./identity-badge";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { sc } from "@/lib/mekong/share-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
@@ -109,11 +111,11 @@ function UsersPanel({ days, en, go }: { days: 1 | 7 | 30; en: boolean; go: Go })
     <Card title={en ? uiCopy.u_d3bf36a611 : uiCopy.u_d3bf36a611}><ul className="fc-ranks">{RANK_THEMES.map((r, i) => <li key={r.key}><RankEmblem index={i} size={28} en={en} /><span>{en ? r.en : r.vi}</span><strong>{ranks[i] ?? 0}</strong></li>)}</ul></Card>
     <Card title={en ? uiCopy.u_b67d284946 : uiCopy.u_b67d284946}>
       <div className="fc-table-wrap"><table className="fc-table"><thead><tr><th>{en ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</th><th>{en ? uiCopy.u_c9f6aa5bf0 : uiCopy.u_c9f6aa5bf0}</th><th>{en ? uiCopy.u_5d160d225d : uiCopy.u_5d160d225d}</th><th>{uiCopy.u_48431e7fc6}</th></tr></thead>
-        <tbody>{(d.top as Any[]).map(t => <tr key={t.id}><td><button type="button" className="fc-link" onClick={() => setOpen(t.id)}>{t.username}</button></td><td>{t.posts}</td><td>{t.reactions}</td><td>{t.checkins}</td></tr>)}</tbody></table></div>
+        <tbody>{(d.top as Any[]).map(t => <tr key={t.id}><td><button type="button" className="fc-link" onClick={() => setOpen(t.id)}><MemberIdentity name={t.username} userId={t.id}/></button></td><td>{t.posts}</td><td>{t.reactions}</td><td>{t.checkins}</td></tr>)}</tbody></table></div>
     </Card>
     <Card title={en ? uiCopy.u_bffdd0faf3 : uiCopy.u_bffdd0faf3}>
       <label className="fc-search"><Search size={16} /><span className="sr-only">{en ? uiCopy.u_bffdd0faf3 : uiCopy.u_bffdd0faf3}</span><Input value={term} onChange={e => setTerm(e.target.value)} placeholder={en ? uiCopy.u_a6af42d571 : uiCopy.u_a6af42d571} className="h-11" /></label>
-      {found.data && <ul className="fc-results">{found.data.map(u => <li key={u.id}><button type="button" onClick={() => setOpen(u.id)}><strong>{u.username}</strong><small>@{u.handle}</small><ChevronRight size={16} /></button></li>)}{!found.data.length && <li className="muted-note">{en ? uiCopy.u_cb892c67e0 : uiCopy.u_cb892c67e0}</li>}</ul>}
+      {found.data && <ul className="fc-results">{found.data.map(u => <li key={u.id}><button type="button" onClick={() => setOpen(u.id)}><MemberIdentity name={u.username} userId={u.id}/><small>@{u.handle}</small><ChevronRight size={16} /></button></li>)}{!found.data.length && <li className="muted-note">{en ? uiCopy.u_cb892c67e0 : uiCopy.u_cb892c67e0}</li>}</ul>}
     </Card>
     {open && <UserDetail id={open} en={en} go={go} onClose={() => setOpen(null)} />}
   </>;
@@ -128,7 +130,7 @@ function UserDetail({ id, en, go, onClose }: { id: string; en: boolean; go: Go; 
   const q = useQuery({ queryKey: ["private", "founder-user-detail", id], queryFn: async () => JSON.parse((await fn({ data: { id } })).json) as Any, staleTime: 0, gcTime: 0, retry: false });
   const d = q.data;
   return <section className="fc-card fc-detail" aria-label={en ? uiCopy.u_30186bf21f : uiCopy.u_30186bf21f}>
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><h2 className="truncate">{d?.profile?.username ?? "…"}</h2><Button variant="ghost" className="h-11" onClick={onClose}>{en ? uiCopy.u_d2b73ab2ad : uiCopy.u_d2b73ab2ad}</Button></div>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><h2 className="min-w-0"><MemberIdentity name={d?.profile?.username ?? "…"} userId={id}/></h2><Button variant="ghost" className="h-11" onClick={onClose}>{en ? uiCopy.u_d2b73ab2ad : uiCopy.u_d2b73ab2ad}</Button></div>
     {!d ? <State q={q} en={en} /> : <>
       <p className="muted-note">@{d.profile?.handle} · {d.profile?.country || "—"} · {d.pi ? uiCopy.u_6c74ac9f72 : (en ? uiCopy.u_7f3291ca40 : uiCopy.u_7f3291ca40)} · {d.suspended ? <strong className="text-destructive">{en ? uiCopy.u_772be3a48d : uiCopy.u_772be3a48d}</strong> : (en ? uiCopy.u_ad939f0450 : uiCopy.u_ad939f0450)}</p>
       <div className="fc-mini">{Object.entries(d.counts as Record<string, number>).map(([k, v]) => <span key={k}><strong>{v}</strong>{({ posts: en ? "posts" : "posts", comments: en ? "comments" : uiCopy.u_caacda7b9a, reactions: en ? uiCopy.u_695c0e2ab2 : uiCopy.u_695c0e2ab2, checkins: uiCopy.u_94c0fbc3a9, journeys: en ? "journeys" : uiCopy.u_b9f368d16f, quotes: en ? "quotes" : "quotes", reports: en ? "reports" : "reports" } as Record<string, string>)[k]}</span>)}</div>
@@ -143,6 +145,8 @@ function Content({ days, en, go }: { days: 1 | 7 | 30; en: boolean; go: Go }) {
  const uiCopy = useUiCopy();
 
   const { language } = useMekong(), q = useAnalytics("content", days), d = q.data;
+  const ids = (d?.top_posts ?? []).map((p: { id: string }) => p.id) as string[];
+  const authors = useQuery({ queryKey: ["private", "top-post-author-ids", ids], enabled: !!ids.length, queryFn: async () => { const r = await supabase.from("posts").select("id,user_id").in("id", ids.slice(0,10)); return Object.fromEntries((r.data ?? []).map(p => [p.id,p.user_id])); } });
   if (!d) return <State q={q} en={en} />;
   const m = d.moderation as Any;
   return <>
@@ -150,7 +154,7 @@ function Content({ days, en, go }: { days: 1 | 7 | 30; en: boolean; go: Go }) {
     <p className="muted-note">{en ? uiCopy.u_06e05ac4bb : uiCopy.u_06e05ac4bb}</p>
     <Card title={en ? uiCopy.u_1d8cca04ca : uiCopy.u_1d8cca04ca}><div className="h-44"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.per_day}><XAxis dataKey="day" tickFormatter={day} fontSize={11} minTickGap={16} /><YAxis allowDecimals={false} width={28} fontSize={11} /><Tooltip labelFormatter={(v) => day(String(v))} /><Bar dataKey={"posts"} fill="var(--primary)" radius={3} name={en ? uiCopy.u_c9f6aa5bf0 : uiCopy.u_c9f6aa5bf0} /></BarChart></ResponsiveContainer></div></Card>
     <Card title={en ? uiCopy.u_7013ca8bfd : uiCopy.u_7013ca8bfd}><button type="button" className="fc-row" onClick={() => go("reports")}><span>{en ? uiCopy.u_e1108d2ce4 : uiCopy.u_e1108d2ce4}</span><strong>{d.reports}</strong><ChevronRight size={16} /></button></Card>
-    <Card title={en ? uiCopy.u_01a7bca2d1 : uiCopy.u_01a7bca2d1}><ol className="fc-list">{(d.top_posts as Any[]).map(p => <li key={p.id}><span className="truncate">{p.body || "—"} <small>· {p.username}</small></span><strong>{p.reactions}</strong></li>)}{!(d.top_posts as Any[]).length && <li className="muted-note">—</li>}</ol></Card>
+    <Card title={en ? uiCopy.u_01a7bca2d1 : uiCopy.u_01a7bca2d1}><ol className="fc-list">{(d.top_posts as Any[]).map(p => <li key={p.id}><span className="truncate">{p.body || "—"} <small>· <MemberIdentity name={p.username} userId={authors.data?.[p.id]}/></small></span><strong>{p.reactions}</strong></li>)}{!(d.top_posts as Any[]).length && <li className="muted-note">—</li>}</ol></Card>
     <Card title={en ? uiCopy.u_fa8f0f9ca6 : uiCopy.u_fa8f0f9ca6}><ol className="fc-list">{(d.top_countries as Any[]).map(c => <li key={c.country_code}><span>{countryName(c.country_code, language)}</span><strong>{c.n}</strong></li>)}{!(d.top_countries as Any[]).length && <li className="muted-note">—</li>}</ol></Card>
     <Card title={en ? uiCopy.u_c0038885b9 : uiCopy.u_c0038885b9}><ol className="fc-list">{(d.top_places as Any[]).map(c => <li key={c.name}><span className="truncate">{c.name}</span><strong>{c.n}</strong></li>)}{!(d.top_places as Any[]).length && <li className="muted-note">—</li>}</ol></Card>
   </>;

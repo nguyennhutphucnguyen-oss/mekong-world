@@ -1,3 +1,4 @@
+import { MemberIdentity } from "./identity-badge";
 import { toast } from "sonner";
 import { notificationWords } from "@/lib/mekong/notification-target";
 import { resolveNotificationTarget } from "@/lib/mekong/notification-target.functions";
@@ -166,7 +167,7 @@ function SocialRowView({n,actors,en,onOpen,onActor,onFollow}:{n:SocialRow;actors
  const action=lead?notificationText(n,null,en).replace(en?/^Someone /:/^Ai đó /,""):notificationText(n,null,en);
  return <div className={`notif-row${n.read_at?"":" unread"}`}>
    <span className="notif-avatars">{lead&&leadId?<Button variant="ghost" size="icon" className="notif-actor-avatar" aria-label={formatUi(copy.openProfile,[lead.username])} onClick={()=>onActor(leadId)}><Avatar url={lead.avatarUrl} name={lead.username} badge={<IdentityCorner identity={identity}/>}/>{identity&&identity.kind!=="business"&&<span className="notif-avatar-rank"><RankEmblem index={identity.level} size={14} en={en}/></span>}</Button>:<span className="notif-system"><Bell size={18}/></span>}{second&&<span className="notif-avatar-2"><Avatar url={second.avatarUrl} name={second.username}/></span>}</span>
-   <div className="min-w-0 flex-1">{lead&&leadId&&<Button variant="ghost" className="notif-actor-name" onClick={()=>onActor(leadId)}><strong className="truncate">{lead.username}</strong><small className="truncate text-muted-foreground">@{lead.handle}</small></Button>}
+   <div className="min-w-0 flex-1">{lead&&leadId&&<Button variant="ghost" className="notif-actor-name" onClick={()=>onActor(leadId)}><MemberIdentity name={lead.username} identity={identity}/><small className="truncate text-muted-foreground">@{lead.handle}</small></Button>}
      <Button variant="ghost" className="notif-main" aria-label={copy.openNotification} onClick={onOpen}><span className="min-w-0 flex-1 text-left"><span className="block text-sm leading-snug">{action}</span><small className="text-xs text-muted-foreground">{shortAgo(n.updated_at,en)}</small></span>{n.thumb&&<img src={n.thumb} alt="" width={44} height={44} loading="lazy" className="notif-thumb"/>}{!n.read_at&&<span className="notif-unread-dot" aria-label={uiCopy.u_a900732f94}/>}</Button>
      {n.type==="follow"&&lead&&leadId&&!lead.following&&<Button size="sm" variant="outline" className="mt-2" disabled={following} onClick={()=>{setFollowing(true);void onFollow(leadId).finally(()=>setFollowing(false));}}>{copy.followBack}</Button>}
    </div>

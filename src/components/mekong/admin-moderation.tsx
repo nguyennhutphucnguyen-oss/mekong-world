@@ -1,3 +1,4 @@
+import { MemberIdentity } from "./identity-badge";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useState } from "react";
@@ -129,7 +130,7 @@ export function AdminModeration({ module, galleryOnly = false, forumOnly = false
           <div className="admin-row" key={post.id}>
             <div>
               <small>
-                {post.profiles?.username} · {post.status}
+                <MemberIdentity name={post.profiles?.username} userId={post.user_id}/> · {post.status}
               </small>
               <p className="mt-2">{post.body}</p>
               <p className="muted-note">{post.moderation_decision} · {post.moderation_reason}</p>

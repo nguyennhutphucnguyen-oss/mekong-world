@@ -78,13 +78,11 @@ export function GlobalCoverImage({ cover, language, reduced = false, className, 
 export function GlobalCoverBadge({ cover, language }: { cover: GlobalCover; language: string }) {
   const country = language === "vi" ? cover.country_vi : cover.country_en;
   const label = coverLabel(cover, language);
-  const author = cover.author || (language === "vi" ? "Chưa có tên tác giả" : "Author not supplied");
   return <div className="global-cover-badge" data-cover-country={cover.code}>
     <Link to="/world/$country" params={{ country: cover.code }} search={{}} className="global-cover-destination" title={`${country} · ${label}`}>
       <strong className="global-cover-country"><CountryFlag code={cover.code} language={language} size="sm"/><span className="global-cover-country-name">{country}</span></strong>
       <span className="global-cover-explore"><span className="global-cover-landmark">{language === "vi" ? "Khám phá" : "Explore"} {label}</span><ChevronRight size={12} aria-hidden="true"/></span>
     </Link>
-    <a className="global-cover-attribution" href={cover.source} target="_blank" rel="noopener noreferrer" title={`© ${author} · ${cover.license}`}>© {author} · {cover.license}</a>
   </div>;
 }
 
@@ -92,6 +90,6 @@ export function CountryCoverCredit({ cover, language }: { cover: GlobalCover; la
   const title = language === "vi" ? "Nguồn ảnh" : "Photo credit";
   const author = cover.author || (language === "vi" ? "Chưa có tên tác giả" : "Author not supplied");
   return <Popover><PopoverTrigger asChild><Button variant="ghost" size="icon" className="country-cover-info" aria-label={title} title={title}><Info size={14}/></Button></PopoverTrigger>
-    <PopoverContent align="end" className="w-64 text-xs"><a href={cover.source} target="_blank" rel="noopener noreferrer" className="underline">© {author} · {cover.license}</a></PopoverContent>
+    <PopoverContent align="end" className="w-64 text-xs"><a href={cover.source} target="_blank" rel="noopener noreferrer" className="underline">© {author} · {cover.license}</a>{cover.license_url && <a href={cover.license_url} target="_blank" rel="noopener noreferrer" className="mt-2 block underline">{language === "vi" ? "Giấy phép" : "License"}</a>}</PopoverContent>
   </Popover>;
 }

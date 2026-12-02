@@ -40,9 +40,14 @@ export const saveGalleryPhoto = createServerFn({ method: "POST" }).middleware([r
       media_path: data.path, media_type: "image", attachments: [{ path: data.path, type: "image", caption: data.body }], latitude: data.latitude, longitude: data.longitude, gps_consent: data.gps_consent,
       status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, is_draft: false, rating: null, price_vnd: null, visit_date: null, review_items: [], address: data.provenance.locality, business_name: "", food_name: "" };
     const r = data.id
-      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).eq("is_gallery", true).eq("revision", data.revision).select("id,revision").single()
-      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision").single();
+      ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).eq("is_gallery", true).eq("revision", data.revision).select("id,revision,audience").single()
+      : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision,audience").single();
     if (r.error) throw new Error(data.id ? "Photo changed or unavailable; reload before editing" : r.error.message);
+    if (!data.id || (data.audience !== undefined && data.audience !== r.data.audience)) {
+      const choice = data.audience ?? "public";
+      const privacy = await context.supabase.rpc("set_my_media_controls", { _post: r.data.id, _visibility: choice === "only_me" ? "private" : choice, _download: choice === "public" });
+      if (privacy.error) throw new Error("Post privacy could not be saved");
+    }
     const { moderateSubmission } = await import("./submission-moderation.server");
     return { ...r.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
   });

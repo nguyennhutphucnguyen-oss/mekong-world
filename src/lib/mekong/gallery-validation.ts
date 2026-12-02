@@ -1,3 +1,4 @@
+import { audienceSchema } from "./content-privacy";
 import { z } from "zod";
 export const provenanceSchema = z.object({
   source: z.enum(["original", "external"]),
@@ -14,11 +15,11 @@ function secureSource(value: string) {
 export const gallerySchema = z.object({
   id: z.uuid().nullable(), revision: z.number().int().min(0),
   body: z.string().trim().max(300), path: z.string().min(1).max(300),
-  provenance: provenanceSchema, language: z.enum(["en", "vi"]),
+  provenance: provenanceSchema, language: z.enum(["en", "vi"]), audience: audienceSchema.optional(),
   latitude: z.number().min(-90).max(90).nullable(), longitude: z.number().min(-180).max(180).nullable(),
   gps_consent: z.boolean(),
 }).refine(p => (p.latitude === null) === (p.longitude === null), "Both coordinates required")
-  .refine(p => p.latitude === null || p.gps_consent, "Consent required for public GPS");
+  .refine(p => p.latitude === null || p.gps_consent, "Consent required for public GPS").refine(p => !!p.id || p.audience !== "followers", "Choose public or private for a new post");
 export function readProvenance(value: unknown) {
   const p = provenanceSchema.safeParse(value); return p.success ? p.data : null;
 }

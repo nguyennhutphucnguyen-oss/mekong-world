@@ -26,7 +26,7 @@ function RowBody({ icon: I, label, sub, value, danger }: RowProps) {
 }
 const rowCls = "settings-row";
 function Row(p: RowProps & { onClick: () => void }) { return <li><Button type="button" variant="ghost" className={rowCls} onClick={p.onClick}><RowBody {...p} /></Button></li>; }
-function LinkRow(p: RowProps & { to: "/journey" | "/policies" | "/privacy" | "/terms" | "/guidelines" | "/integration" | "/admin" | "/connect" | "/business" }) { return <li><Link to={p.to} className={rowCls}><RowBody {...p} /></Link></li>; }
+function LinkRow(p: RowProps & { to: "/journey" | "/policies" | "/privacy" | "/terms" | "/guidelines" | "/integration" | "/admin" | "/connect" | "/business" | "/photo-credits" }) { return <li><Link to={p.to} className={rowCls}><RowBody {...p} /></Link></li>; }
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section className="settings-group"><h3>{title}</h3><ul>{children}</ul></section>;
 }
@@ -67,6 +67,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
     <Group title={en ? uiCopy.u_ed2a55ae3b : uiCopy.u_ed2a55ae3b}>
       <li><Button asChild variant="ghost" className={rowCls}><a href="mailto:nguyennhutphucnguyen@gmail.com?subject=MEKONG%20WORLD%20feedback"><RowBody icon={CircleHelp} label={en ? uiCopy.u_479580d1b3 : uiCopy.u_479580d1b3}/></a></Button></li>
       <LinkRow to="/policies" icon={FileText} label={en ? uiCopy.u_3e9a03bcba : uiCopy.u_3e9a03bcba} />
+      <LinkRow to="/photo-credits" icon={ImagePlus} label={en ? "Photo credits" : "Nguồn ảnh"}/>
       <Row icon={Info} label={en ? uiCopy.u_a598b6c56f : uiCopy.u_a598b6c56f} value={APP_VERSION} onClick={() => setPicker("about")} />
     </Group>
     {founder.data && <section className="settings-group"><ul><LinkRow to="/admin" icon={Settings2} label={en ? uiCopy.u_4623fc8c85 : uiCopy.u_4623fc8c85} value={<span className="pf-chip">{en ? uiCopy.u_152f9b37b1 : uiCopy.u_152f9b37b1}</span>} /></ul></section>}
@@ -75,7 +76,7 @@ export function ProfileSettingsList({ profile, onOpen, onSignOut, showRewards }:
     <Sheet open={picker !== null} onOpenChange={o => { if (!o) setPicker(null); }}>
       <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto">
         <SheetHeader><SheetTitle>{picker === "about" ? (en ? uiCopy.u_fab57af0e8 : uiCopy.u_fab57af0e8) : (en ? uiCopy.u_65074a8565 : uiCopy.u_65074a8565)}</SheetTitle></SheetHeader>
-        <>{picker === "about" ? <div className="grid gap-3 py-5"><strong>{uiCopy.u_ad6016449d}</strong><p>{uiCopy.u_1b34623f1c}</p><p className="text-sm text-muted-foreground">{en ? uiCopy.u_ba3f384884 : uiCopy.u_ba3f384884} {APP_VERSION}</p><TipPi /></div> : <ul className="settings-group mt-3">{INTERFACE_LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { setLanguage(l.code); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{language === l.code && <Check size={18} className="text-primary" />}</button></li>)}</ul>}</>
+        <>{picker === "about" ? <div className="grid gap-3 py-5"><strong>{uiCopy.u_ad6016449d}</strong><p>{uiCopy.u_1b34623f1c}</p><p className="text-sm text-muted-foreground">{en ? uiCopy.u_ba3f384884 : uiCopy.u_ba3f384884} {APP_VERSION}</p><Button asChild variant="outline"><Link to="/photo-credits" onClick={() => setPicker(null)}><ImagePlus size={18}/>{en ? "Photo credits" : "Nguồn ảnh"}</Link></Button><TipPi /></div> : <ul className="settings-group mt-3">{INTERFACE_LANGUAGES.map(l => <li key={l.code}><button type="button" className={rowCls} onClick={() => { setLanguage(l.code); setPicker(null); }}><span className="flex-1 text-left text-base">{l.name}</span>{language === l.code && <Check size={18} className="text-primary" />}</button></li>)}</ul>}</>
         </SheetContent>
     </Sheet>
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent>

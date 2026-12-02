@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireActiveAccount } from "./account-middleware";
 import { readAttachments } from "./feedback-validation";
 import { canReadMomentMedia } from "./media-access";
+import { postReuseDefaults } from "./content-privacy";
 const inputSchema = z.object({ postId: z.uuid(), index: z.number().int().min(0).max(7).optional(), attachmentPath: z.string().min(1).max(300).optional() });
 export const getPublishedMomentMedia = createServerFn({ method: "GET" })
   .inputValidator((input) => inputSchema.parse(input))
@@ -64,9 +65,9 @@ export const getMemberMomentMedia = createServerFn({ method: "GET" })
     return signAuthorizedMedia(attachment?.path ?? post.media_path);
   });
 export const setMyMediaControls = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
-  .inputValidator(input => z.object({ postId: z.uuid(), visibility: z.enum(["public", "private", "withdrawn"]), allowDownload: z.boolean() }).strict().parse(input))
+  .inputValidator(input => z.object({ postId: z.uuid(), audience: z.enum(["public", "followers", "only_me"]) }).strict().parse(input))
   .handler(async ({ data, context }) => {
-    const result = await context.supabase.rpc("set_my_media_controls", { _post: data.postId, _visibility: data.visibility, _download: data.allowDownload });
+    const result = await context.supabase.rpc("set_my_media_controls", { _post: data.postId, _visibility: data.audience === "only_me" ? "private" : data.audience, _download: postReuseDefaults(data.audience).allowDownload });
     if (result.error || !result.data) throw new Error("Your media controls could not be saved");
     return true;
   });

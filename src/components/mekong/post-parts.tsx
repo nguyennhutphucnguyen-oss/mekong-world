@@ -1,4 +1,6 @@
 import { PostLocationChip } from "./post-location-chip";
+import { MemberIdentity } from "./identity-badge";
+import { Button } from "@/components/ui/button";
 import { postLocation } from "@/lib/mekong/post-location";
 import { UI_COPY, formatUi } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
@@ -29,23 +31,20 @@ export function ReactionButton({ current, pending, onReact }: { current: Reactio
       onPointerUp={() => { if (timer.current) clearTimeout(timer.current); }} onPointerLeave={() => { if (timer.current) clearTimeout(timer.current); }}
       onContextMenu={e => e.preventDefault()}
       onClick={() => { if (long.current) return; choose(current ?? "love"); }}>
-      {current ? <span className="reaction-emoji">{emojiOf(current)}</span> : <Heart />}
+      <Heart fill={current ? "currentColor" : "none"}/>
     </button>
   </div>;
 }
 
-/** Top-3 emojis + total; opens who-reacted sheet filterable by emoji. */
-export function ReactionSummary({ likes }: { likes: Moment["likes"] }) {
+/** One adjacent count; the existing who-reacted sheet remains available. */
+export function ReactionCount({ likes }: { likes: Moment["likes"] }) {
  const uiCopy = useUiCopy();
 
   const { language } = useMekong(), en = language === "en";
   const s = reactionSummary(likes), [open, setOpen] = useState(false), [filter, setFilter] = useState<ReactionId | "all">("all");
-  if (!s.total) return null;
   const rows = likes.filter(l => filter === "all" || (l.reaction ?? "love") === filter);
   return <>
-    <button type="button" className="reaction-summary" onClick={() => setOpen(true)} aria-label={en ? formatUi(uiCopy.u_fce083dac6, [s.total]) : formatUi(uiCopy.u_fce083dac6, [s.total])}>
-      <span>{s.top.map(id => <i key={id}>{emojiOf(id)}</i>)}</span>{s.total.toLocaleString(uiCopy.locale)}
-    </button>
+    <Button type="button" variant="ghost" className="reaction-count" onClick={() => setOpen(true)} aria-label={en ? formatUi(uiCopy.u_fce083dac6, [s.total]) : formatUi(uiCopy.u_fce083dac6, [s.total])}>{s.total.toLocaleString(uiCopy.locale)}</Button>
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
       <SheetHeader><SheetTitle>{en ? uiCopy.u_5d160d225d : uiCopy.u_5d160d225d}</SheetTitle></SheetHeader>
       <div className="reaction-filters">
@@ -64,7 +63,7 @@ function ReactorList({ ids, reactions }: { ids: string[]; reactions: Record<stri
   useEffect(() => { let on = true; if (!ids.length) return;
     void import("@/integrations/supabase/client").then(async ({ supabase }) => { const r = await supabase.from("profiles").select("id, username, handle").in("id", ids.slice(0, 200)); if (on && r.data) setPeople(Object.fromEntries(r.data.map(p => [p.id, p]))); });
     return () => { on = false; }; }, [ids.join(",")]);
-  return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji">{emojiOf(reactions[id])}</span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><strong>{p.username}</strong> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
+  return <ul className="reactor-list">{ids.map(id => { const p = people[id]; return <li key={id}><span className="reactor-emoji">{emojiOf(reactions[id])}</span>{p ? <Link to="/u/$handle" params={{ handle: p.handle }}><MemberIdentity name={p.username} userId={id}/> <small>@{p.handle}</small></Link> : <span>{language === "en" ? uiCopy.u_cd264c4a8f : uiCopy.u_cd264c4a8f}</span>}</li>; })}</ul>;
 }
 
 /** Clamped original media: stable carousel ratio, double-tap heart and existing video behavior. */

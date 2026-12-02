@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MemberIdentity } from "./identity-badge";
 import { sc } from "@/lib/mekong/share-copy";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export function ResharedCard({ id }: { id: string }) {
   if (!q.data) return <div className="share-quote is-missing"><Repeat2 size={16} aria-hidden="true" />{sc(en, "s_60e7d174")}</div>;
   const o = q.data;
   return <div className="share-quote">
-    <p className="share-quote-author"><Repeat2 size={14} aria-hidden="true" />{o.profiles?.handle ? <Link to="/u/$handle" params={{ handle: o.profiles.handle }}>{o.profiles.username}</Link> : o.profiles?.username} · <time dateTime={o.created_at}>{relativeTime(o.created_at, language)}</time></p>
+    <p className="share-quote-author"><Repeat2 size={14} aria-hidden="true" />{o.profiles?.handle ? <Link to="/u/$handle" params={{ handle: o.profiles.handle }}><MemberIdentity name={o.profiles.username} userId={o.user_id}/></Link> : <MemberIdentity name={o.profiles?.username} userId={o.user_id}/>} · <time dateTime={o.created_at}>{relativeTime(o.created_at, language)}</time></p>
     {o.body && <p className="line-clamp-3 whitespace-pre-wrap">{o.body}</p>}
     {o.media_path && <div className="share-quote-media"><MomentMedia postId={o.id} path={o.media_path} type={o.media_type} alt={o.body.slice(0, 80)} /></div>}
   </div>;

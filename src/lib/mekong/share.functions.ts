@@ -14,6 +14,10 @@ async function withAvatars<T extends { user_id: string; profiles: { avatar_path:
 }
 /** One composer for Home, Profile and Create: rows live in posts with is_share and pass the shared moderation pipeline. */
 export const saveSharePost = createServerFn({ method: "POST" }).middleware([requireActiveAccount]).inputValidator(i => sharePostSchema.parse(i)).handler(async ({ data, context }) => {
+  if (data.place_id) {
+    const place = await context.supabase.from("places").select("country_code,is_demo,is_published,deleted_at").eq("id", data.place_id).single();
+    if (place.error || place.data.is_demo || !place.data.is_published || place.data.deleted_at || place.data.country_code !== data.country) throw new Error("Confirm a genuine place in the selected country");
+  }
   for (const item of data.media) {
     if (!ownsProfilePath(item.path, context.userId)) throw new Error("Use your own media");
     const r = await context.supabase.storage.from("community-media").download(item.path);
@@ -22,7 +26,7 @@ export const saveSharePost = createServerFn({ method: "POST" }).middleware([requ
   }
   if (data.reshare_of) { const o = await context.supabase.from("posts").select("id,sharing_policy").eq("id", data.reshare_of).eq("status", "published").maybeSingle(); if (o.error || !o.data || o.data.sharing_policy === "nobody") throw new Error("The original post cannot be shared"); }
   const first = data.media[0];
-  const values = { is_share: true, body: data.body, language: data.language, feeling: data.feeling, link_url: data.link_url, reshare_of: data.reshare_of, poll: data.poll, attachments: data.media, media_path: first?.path ?? null, media_type: first?.type ?? null, audience: data.audience, photo_provenance: { source: "original", rights_confirmed: true }, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, is_draft: false };
+  const values = { is_share: true, body: data.body, language: data.language, feeling: data.feeling, link_url: data.link_url, reshare_of: data.reshare_of, poll: data.poll, attachments: data.media, media_path: first?.path ?? null, media_type: first?.type ?? null, audience: data.audience, gallery_country: data.country, place_id: data.place_id, location_visibility: data.visibility, photo_provenance: { source: "original", rights_confirmed: true, locality: data.locality }, status: "pending", moderation_decision: "unchecked", moderation_reason: "", reward_eligible: false, is_draft: false };
   const r = data.id
     ? await context.supabase.from("posts").update(values).eq("id", data.id).eq("user_id", context.userId).eq("is_share", true).eq("revision", data.revision).select("id,revision").single()
     : await context.supabase.from("posts").insert({ ...values, user_id: context.userId }).select("id,revision").single();
@@ -34,7 +38,7 @@ export const saveSharePost = createServerFn({ method: "POST" }).middleware([requ
   return { ...aud.data, ...await moderateSubmission(context.supabase, context.userId, "post", r.data.id) };
 });
 export const getEditableSharePost = createServerFn({ method: "GET" }).middleware([requireActiveAccount]).inputValidator(i => z.uuid().parse(i)).handler(async ({ data, context }) => {
-  const r = await context.supabase.from("posts").select("id,revision,body,language,feeling,link_url,reshare_of,poll,attachments,audience").eq("id", data).eq("user_id", context.userId).eq("is_share", true).single();
+  const r = await context.supabase.from("posts").select("id,revision,body,language,feeling,link_url,reshare_of,poll,attachments,audience,gallery_country,place_id,location_visibility,photo_provenance").eq("id", data).eq("user_id", context.userId).eq("is_share", true).single();
   if (r.error) throw new Error("Your post is unavailable"); return r.data;
 });
 /** Privacy is enforced by RLS on the viewer's own session. */

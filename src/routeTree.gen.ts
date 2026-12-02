@@ -22,6 +22,7 @@ import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IntegrationRouteImport } from './routes/integration'
 import { Route as JourneyRouteImport } from './routes/journey'
+import { Route as PhotoCreditsRouteImport } from './routes/photo-credits'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -105,6 +106,11 @@ const IntegrationRoute = IntegrationRouteImport.update({
 const JourneyRoute = JourneyRouteImport.update({
   id: '/journey',
   path: '/journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotoCreditsRoute = PhotoCreditsRouteImport.update({
+  id: '/photo-credits',
+  path: '/photo-credits',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliciesRoute = PoliciesRouteImport.update({
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/photo-credits': typeof PhotoCreditsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/photo-credits': typeof PhotoCreditsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/guidelines': typeof GuidelinesRoute
   '/integration': typeof IntegrationRoute
   '/journey': typeof JourneyRoute
+  '/photo-credits': typeof PhotoCreditsRoute
   '/policies': typeof PoliciesRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/photo-credits'
     | '/policies'
     | '/privacy'
     | '/profile'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/photo-credits'
     | '/policies'
     | '/privacy'
     | '/profile'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/guidelines'
     | '/integration'
     | '/journey'
+    | '/photo-credits'
     | '/policies'
     | '/privacy'
     | '/profile'
@@ -428,6 +440,7 @@ export interface RootRouteChildren {
   GuidelinesRoute: typeof GuidelinesRoute
   IntegrationRoute: typeof IntegrationRoute
   JourneyRoute: typeof JourneyRoute
+  PhotoCreditsRoute: typeof PhotoCreditsRoute
   PoliciesRoute: typeof PoliciesRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
@@ -540,6 +553,13 @@ declare module '@tanstack/react-router' {
       path: '/journey'
       fullPath: '/journey'
       preLoaderRoute: typeof JourneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photo-credits': {
+      id: '/photo-credits'
+      path: '/photo-credits'
+      fullPath: '/photo-credits'
+      preLoaderRoute: typeof PhotoCreditsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policies': {
@@ -692,6 +712,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidelinesRoute: GuidelinesRoute,
   IntegrationRoute: IntegrationRoute,
   JourneyRoute: JourneyRoute,
+  PhotoCreditsRoute: PhotoCreditsRoute,
   PoliciesRoute: PoliciesRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,

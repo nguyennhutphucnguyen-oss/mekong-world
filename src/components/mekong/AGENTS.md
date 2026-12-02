@@ -40,3 +40,10 @@
 - Chia sẻ posts are `posts.is_share` rows from one composer (`share-composer.tsx`) for Home/Profile/Create; pins live in `post_pins` (max 3), polls in `posts.poll` + `post_poll_votes`, so moment/feed triggers stay untouched.
 - CountryChat serves ISO rooms and reserved ZZ World Square through one private broadcast/presence channel per room; text/emoji writes use free server filters and atomic rate/mute guards. Chat translation uses only visible-message browser Translator/LanguageDetector calls, never remote AI.
 - Home is guest-readable; account/composer actions retain existing server authentication and Pi/owner guards. Post cards use physical author/caption/location/media/actions/comment order, with clamped media and detail-only always-open comment composition.
+
+## Removed by owner – do not re-add
+- World Square's loose header, relative-time line, original-text labels, composer translation-status line and permanent oversized message menu are retired; country-room shared presentation remains intact.
+- World Square uses a compact header/message/action/composer presentation inside CountryChat; retain real data and unchanged translation, realtime and moderation paths to avoid a second chat implementation.
+- Separate-line member ranks, duplicate-heart/spread-out post actions, Home-bar Create navigation and the Home badge author line are retired. MemberIdentity owns name/badge/rank rows; ShareComposer expands inline; legal photo attribution stays in the credit popover and Photo credits page.
+- Post-header shield controls, public-feed withdrawal selection and per-post download/repost toggle/footnote are retired. Owner privacy opens under Save in the post menu; public/private saves derive reuse permissions, while existing followers audiences remain preserve-only.
+- Composer followers selectors and duplicate audience sheets are retired; all composers and post controls use PostPrivacySheet/PostPrivacyPill and POST_PRIVACY_COPY. Preserve separate media rights and GPS consent, never infer them from public audience.

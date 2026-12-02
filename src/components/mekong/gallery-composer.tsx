@@ -1,3 +1,5 @@
+import { PostPrivacyPill } from "./post-privacy-sheet";
+import { audienceSchema } from "@/lib/mekong/content-privacy";
 import { UI_COPY } from "@/lib/mekong/ui-copy";
 import { useUiCopy } from "@/components/mekong/use-ui-copy";
 import { useSecureUpload } from "@/components/mekong/use-secure-upload";
@@ -33,6 +35,7 @@ function PhotoForm({ initial }: { initial: Photo | undefined }) {
  const uiCopy = useUiCopy();
 
   const secureUpload = useSecureUpload();
+  const [audience, setAudience] = useState(() => initial?.audience ? audienceSchema.parse(initial.audience) : "public" as const);
   const { user, language, t } = useMekong(); const en = language === "en"; const p = readProvenance(initial?.photo_provenance);
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState("");
   const [path, setPath] = useState(initial?.media_path ?? ""), [body, setBody] = useState(initial?.body ?? "");
@@ -61,7 +64,7 @@ function PhotoForm({ initial }: { initial: Photo | undefined }) {
   }
   const save = useMutation({ mutationFn: async () => {
     if (!user) throw new Error(t.authNeeded);
-    const values = gallerySchema.parse({ id: initial?.id ?? null, revision: initial?.revision ?? 0, body, path: path || "pending-upload", provenance: { source, rights_confirmed: rights, province, locality, credit, source_url: url, license }, language, latitude: consent ? latitude : null, longitude: consent ? longitude : null, gps_consent: consent });
+    const values = gallerySchema.parse({ id: initial?.id ?? null, revision: initial?.revision ?? 0, body, path: path || "pending-upload", provenance: { source, rights_confirmed: rights, province, locality, credit, source_url: url, license }, language, audience, latitude: consent ? latitude : null, longitude: consent ? longitude : null, gps_consent: consent });
     let next = path;
     if (file) {
       const ext = PHOTO_FILE_TYPES[file.type]; if (!ext || file.size > 20 * 1024 * 1024) throw new Error(en ? uiCopy.u_c8ffb128f2 : uiCopy.u_c8ffb128f2);
@@ -74,7 +77,7 @@ function PhotoForm({ initial }: { initial: Photo | undefined }) {
   }, onSuccess: r => { setOutcome(r); refreshMomentQueries(client); }, onError: e => toast.error(e.message) });
   if (outcome) return <div className="page-width py-16"><CheckCircle2 className="text-primary mb-5"/><h1 className="section-title">{outcome.status === "published" ? t.published : outcome.status === "hidden" ? (en ? uiCopy.u_52af35a4b3 : uiCopy.u_52af35a4b3) : t.pending}</h1><p className="my-5" role="status">{outcome.reason}</p><div className="flex gap-3"><Button asChild><Link to="/gallery">{en ? uiCopy.u_37857fa551 : uiCopy.u_37857fa551}</Link></Button><Button asChild variant="outline"><Link to="/profile">{t.posts}</Link></Button></div></div>;
   return <div className="page-width"><div className="form-layout gallery-upload-layout"><Link to="/gallery" className="text-primary">← {en ? uiCopy.u_37857fa551 : uiCopy.u_37857fa551}</Link><h1 className="section-title my-5">{initial ? (en ? uiCopy.u_b1771cca28 : uiCopy.u_b1771cca28) : (en ? uiCopy.u_091ec772b2 : uiCopy.u_091ec772b2)}</h1>
-    <form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset disabled={save.isPending} className="feedback-fields">
+    <form onSubmit={e => { e.preventDefault(); save.mutate(); }}><fieldset disabled={save.isPending} className="feedback-fields"><PostPrivacyPill audience={audience} onChange={setAudience}/>
       <div className="upload-zone"><Camera/><label htmlFor="gallery-photo">{en ? uiCopy.u_524d805417 : uiCopy.u_524d805417}</label><input id="gallery-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => setFile(e.target.files?.[0] ?? null)}/><small>{uiCopy.u_b63a847843}</small></div>
       {preview ? <img className="gallery-upload-preview" src={preview} alt={en ? uiCopy.u_d1e5382e51 : uiCopy.u_d1e5382e51}/> : initial && path ? <MomentMedia path={path} postId={initial.id} type="image" alt={body || province}/> : null}
       <label className="field">{en ? uiCopy.u_76169f2e3f : uiCopy.u_76169f2e3f}<Textarea value={body} maxLength={300} rows={3} onChange={e => setBody(e.target.value)}/></label>
